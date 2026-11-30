@@ -12,8 +12,10 @@ import type { AtomicRepository } from 'nodeatomic' with { 'resolution-mode': 'im
 import { AtomicDiffEditor } from './diffEditor';
 import { revisionText } from './fileDiff';
 import type { Status } from './model';
+import { publishViewReview, type ReviewRuntime } from './review';
+import { AtomicReviewPanel } from './reviewPanel';
 
-type Consumer = { openRepository(root: string): Promise<AtomicRepository>; resolveRuntime(): unknown };
+type Consumer = { openRepository(root: string): Promise<AtomicRepository>; resolveRuntime(): ReviewRuntime };
 type Resource = vscode.SourceControlResourceState & { atomicPath: string; owner: RepositoryUI };
 type RepositoryUI = {
   session: RepositorySession;
@@ -42,9 +44,10 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
   private readonly output = vscode.window.createOutputChannel('Atomic Version Control');
   private readonly diffs = new AtomicDiffEditor();
   private readonly installGuide = new AtomicInstallGuide();
+  private readonly reviews = new AtomicReviewPanel();
 
   constructor(private readonly context: vscode.ExtensionContext) {
-    this.disposables.push(this.output, this.diffs, this.installGuide,
+    this.disposables.push(this.output, this.diffs, this.installGuide, this.reviews,
       vscode.window.registerTreeDataProvider('sherpaAtomic.repository', this),
       vscode.workspace.onDidChangeWorkspaceFolders(() => { void this.discover(); }),
       vscode.workspace.onDidGrantWorkspaceTrust(() => { void this.discover(); })
@@ -135,6 +138,34 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
       const owner = node?.owner;
       if (!owner || !this.isOwner(owner) || !owner.session.views?.views.some((view) => view.name === node?.viewName)) return;
       this.openGraph(owner, undefined, node!.viewName);
+    });
+    command('reviewView', async (node?: Node) => {
+      this.requireTrusted();
+      const owner = node?.owner ?? await this.pick();
+      if (!owner || !this.isOwner(owner)) return;
+      const view = node?.viewName ?? await this.pickView(owner, 'Choose an Atomic view to review');
+      if (view === undefined) return;
+      if (!owner.session.views?.views.some((item) => item.name === view)) throw new Error('This view is no longer available. Refresh Atomic before reviewing.');
+      await vscode.window.withProgress(
+        { location: vscode.ProgressLocation.Notification, title: `Atomic: Create review for ${view}`, cancellable: false },
+        () => owner.session.run(async () => {
+          this.requireTrusted();
+          if (!this.isOwner(owner)) return;
+          const views = await owner.session.client.views.list();
+          if (!views.views.some((item) => item.name === view)) throw new Error('This view is no longer available. Refresh Atomic before reviewing.');
+          // Never switch to the clicked view or infer a different CLI from PATH.
+          const runtime = (await this.loadConsumer()).resolveRuntime();
+          this.requireTrusted();
+          if (!this.isOwner(owner)) return;
+          this.output.appendLine(`Create review: ${owner.session.root} (view: ${view}; recorded content only)`);
+          const result = await publishViewReview(owner.session.root, view, runtime);
+          if (result.diagnostics) this.output.appendLine(result.diagnostics);
+          this.requireTrusted();
+          if (!this.isOwner(owner)) return;
+          this.reviews.show(view, result.html, result.review);
+          await this.update(owner);
+        })
+      );
     });
     command('showChange', async (owner: RepositoryUI, hash: Uint8Array, viewName?: string) => {
       if (this.isOwner(owner)) this.openGraph(owner, hash, viewName);

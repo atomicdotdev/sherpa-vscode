@@ -339,8 +339,8 @@ async function put(path, content) {
   await mkdir(dirname(path), { recursive: true });
   await writeFile(path, content);
 }
-function markdown({ id, title, status, priority, created_at, updated_at } = {}) {
-  const fields = { entry_type: 'intent', id, title, status, priority, created_at, updated_at };
+function markdown({ id, title, kind, status, priority, created_at, updated_at } = {}) {
+  const fields = { entry_type: 'intent', id, title, kind, status, priority, created_at, updated_at };
   return `---\n${Object.entries(fields).filter(([, value]) => value !== undefined)
     .map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join('\n')}\n---\n\nIntent body.\n`;
 }
@@ -550,6 +550,48 @@ try {
     assert.equal(findFilesCalls, callsAtDispose, 'Disposed listeners must not schedule more scans');
     assert.equal(treeChanges, changesAtDispose);
   } finally { disposalBarrier.release(); }
+
+  const iconProject = join(root, 'type-icons');
+  const iconCases = [
+    { key: 'feature', kind: 'feature', icon: 'lightbulb' },
+    { key: 'bug', kind: 'bug', icon: 'bug' },
+    { key: 'chore', kind: 'chore', icon: 'tools' },
+    { key: 'remediation', kind: 'remediation', icon: 'wrench' },
+    { key: 'review', kind: 'review', icon: 'code-review' },
+    { key: 'legacy-review-named', icon: 'lightbulb' },
+    { key: 'custom', kind: 'research', icon: 'note' },
+    { key: 'prototype', kind: 'constructor', icon: 'note' },
+    { key: 'blank', kind: '', icon: 'note' },
+    { key: 'non-string', kind: ['review'], icon: 'note' },
+  ];
+  for (const item of iconCases) {
+    item.path = join(iconProject, `${item.key}.intent.md`);
+    await put(item.path, markdown({ id: item.key, title: `Icon ${item.key}`, kind: item.kind, status: 'needs-review' }));
+  }
+  workspace.workspaceFolders = [folder(iconProject, 0)];
+  startExtension(registerIntentExplorer);
+  await refresh();
+  state = await snapshot();
+  for (const item of iconCases) {
+    const row = state.rows.find((row) => row.path === item.path);
+    assert.equal(row.item.iconPath.id, item.icon, `Classify ${item.key} by kind, never by needs-review status or filename`);
+    assert.ok(String(row.item.description).includes('needs-review'), 'Status remains visible separately from the type icon');
+  }
+  const reviewIconCase = iconCases.find((item) => item.key === 'review');
+  const reviewRow = state.rows.find((row) => row.path === reviewIconCase.path);
+  assert.ok(String(reviewRow.item.tooltip).includes('Type: review'), 'Review classification is available without implying approval');
+  assert.ok(reviewRow.item.accessibilityInformation.label.includes('type review'), 'Screen readers can distinguish review work from review status');
+  await watched('change', reviewIconCase.path, () => put(reviewIconCase.path,
+    markdown({ id: 'review', title: 'Icon review', kind: 'review', status: 'done' })),
+    (current) => {
+      const row = current.rows.find((row) => row.path === reviewIconCase.path);
+      return row?.item.iconPath.id === 'code-review' && String(row.item.description).includes('done');
+    });
+  const bugIconCase = iconCases.find((item) => item.key === 'bug');
+  await watched('change', bugIconCase.path, () => put(bugIconCase.path,
+    markdown({ id: 'bug', title: 'Icon bug', kind: 'review', status: 'needs-review' })),
+    (current) => current.rows.find((row) => row.path === bugIconCase.path)?.item.iconPath.id === 'code-review');
+  disposeExtension();
 
   const sortingProject = join(root, 'zeta-sorting');
   const untitledProject = join(root, 'alpha-sorting');

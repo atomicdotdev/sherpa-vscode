@@ -17,6 +17,7 @@ test('non-string metadata values are empty rather than coerced', () => {
   const values = parseIntentMetadata(`entry_type: intent
 title: 42
 id: true
+kind: [review]
 status: null
 priority: [high]
 project: {name: demo}
@@ -27,7 +28,7 @@ view: []
 created_at: 2026-11-23
 updated_at: "2026-11-23"
 content_hash: 123abc`);
-  for (const field of ['title', 'id', 'status', 'priority', 'project', 'author', 'created_by', 'uid', 'view']) {
+  for (const field of ['title', 'id', 'kind', 'status', 'priority', 'project', 'author', 'created_by', 'uid', 'view']) {
     expect(values[field]).toBe('');
   }
   expect(values.created_at).toBe('2026-11-23');

@@ -1,7 +1,7 @@
 import { isMap, parseDocument } from 'yaml';
 
 const metadataFields = [
-  'title', 'id', 'status', 'priority', 'project', 'author', 'created_by',
+  'title', 'id', 'kind', 'status', 'priority', 'project', 'author', 'created_by',
   'uid', 'view', 'created_at', 'updated_at', 'content_hash'
 ] as const;
 
@@ -16,6 +16,8 @@ export function parseIntentMetadata(yamlSource: string): Record<string, string> 
     const value = document.get(field);
     metadata[field] = typeof value === 'string' ? value : '';
   }
+  // Atomic omits kind for its default feature classification.
+  if (!document.has('kind')) metadata.kind = 'feature';
   return metadata;
 }
 

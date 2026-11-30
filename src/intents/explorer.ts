@@ -6,9 +6,8 @@ import { readIntentMetadata } from '../shared/intentMetadata';
 const INTENT_FILES = '**/{intent.md,*.intent.md}';
 const EXCLUDED_DIRECTORY = /(?:^|[/\\])(?:\.git|\.atomic|node_modules)(?:[/\\]|$)/;
 const decoder = new TextDecoder();
-const STATUS_ICONS: Record<string, string> = {
-  backlog: 'circle-outline', planned: 'calendar', in_progress: 'play-circle',
-  'needs-review': 'eye', done: 'check',
+const KIND_ICONS: Record<string, string> = {
+  feature: 'lightbulb', bug: 'bug', chore: 'tools', remediation: 'wrench', review: 'code-review',
 };
 
 type SortField = 'title' | 'id' | 'status' | 'priority' | 'created' | 'updated';
@@ -51,6 +50,7 @@ type Intent = {
   title: string;
   sortTitle: string;
   id: string;
+  kind: string;
   status: string;
   priority: string;
   priorityKey: string;
@@ -222,7 +222,7 @@ class IntentExplorer implements vscode.TreeDataProvider<Node>, vscode.Disposable
 
   private async readIntent(uri: vscode.Uri, relativePath: string, canonicalRoot: string | undefined,
     token: vscode.CancellationToken): Promise<Intent | undefined> {
-    const intent: Intent = { uri, relativePath, title: relativePath, sortTitle: '', id: '', status: '', priority: '',
+    const intent: Intent = { uri, relativePath, title: relativePath, sortTitle: '', id: '', kind: '', status: '', priority: '',
       priorityKey: '', priorityRank: 4, declaredProject: '' };
     try {
       if (canonicalRoot !== undefined) {
@@ -243,6 +243,7 @@ class IntentExplorer implements vscode.TreeDataProvider<Node>, vscode.Disposable
         intent.title = metadata.title || relativePath;
         intent.sortTitle = metadata.title;
         intent.id = metadata.id;
+        intent.kind = metadata.kind;
         intent.status = metadata.status;
         intent.priority = metadata.priority;
         intent.priorityKey = metadata.priority.trim().toLowerCase();
@@ -294,15 +295,15 @@ class IntentExplorer implements vscode.TreeDataProvider<Node>, vscode.Disposable
       const nodes: Node[] = [];
       if (node.project.issue) nodes.push({ label: 'Unable to list intents', tooltip: node.project.issue, iconPath: new vscode.ThemeIcon('warning') });
       for (const intent of node.project.intents) if (this.matches(intent)) {
-        const details = [intent.title, intent.id && `ID: ${intent.id}`, `Declared status: ${intent.status || 'Unspecified'}`,
+        const details = [intent.title, intent.id && `ID: ${intent.id}`, `Type: ${intent.kind || 'Unspecified'}`, `Declared status: ${intent.status || 'Unspecified'}`,
           intent.priority && `Priority: ${intent.priority}`, intent.declaredProject && `Declared project: ${intent.declaredProject}`,
           intent.relativePath, intent.issue].filter(Boolean).join('\n');
         nodes.push({ id: `intent:${intent.uri.toString()}`, label: intent.title,
           description: [intent.id, intent.issue ? 'Metadata unavailable' : intent.status || 'Unspecified'].filter(Boolean).join(' · '),
           tooltip: details, resourceUri: intent.uri, contextValue: 'workspaceIntent',
-          iconPath: new vscode.ThemeIcon(intent.issue ? 'warning' : Object.hasOwn(STATUS_ICONS, intent.status) ? STATUS_ICONS[intent.status] : 'note'),
+          iconPath: new vscode.ThemeIcon(intent.issue ? 'warning' : Object.hasOwn(KIND_ICONS, intent.kind) ? KIND_ICONS[intent.kind] : 'note'),
           command: { command: 'sherpaIntent.open', title: 'Open Intent as Ticket', arguments: [intent.uri] },
-          accessibilityInformation: { label: `${intent.id} ${intent.title}, declared status ${intent.status || 'unspecified'}` } });
+          accessibilityInformation: { label: `${intent.id} ${intent.title}, type ${intent.kind || 'unspecified'}, declared status ${intent.status || 'unspecified'}` } });
       }
       return nodes;
     }

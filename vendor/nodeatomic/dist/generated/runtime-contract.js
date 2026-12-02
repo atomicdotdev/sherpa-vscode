@@ -1,2 +1,2 @@
 // Generated from the producer's full embedded descriptor.
-export const descriptorSha256 = '7f20692aca8ff40b81361a190672cbd4aa0d1388420c0b5e9f6fc86b8018e8dd';
+export const descriptorSha256 = 'c9e38c199c8f7aa3bd2533346c3202498ecd2e407f024437940945afef704985';

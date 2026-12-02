@@ -135,7 +135,7 @@ export function parseAtomicIntent(source: string): AtomicIntentDocument {
           result.directives.push(directive);
           collect(node.children as RootContent[], directive.from);
         }
-      } else if (node.type === 'leafDirective' && node.name === 'file-ref') {
+      } else if (node.type === 'leafDirective' && (node.name === 'file-ref' || node.name === 'review-card')) {
         const directive = asDirective(source, node);
         if (directive) {
           directive.parentFrom = parentFrom;

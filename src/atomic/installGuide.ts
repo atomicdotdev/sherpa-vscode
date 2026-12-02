@@ -55,7 +55,8 @@ export class AtomicInstallGuide implements vscode.Disposable {
 <p>Use the instructions for your platform. Installation happens outside Sherpa, under your control.</p>
 <p class="actions"><a class="button" href="https://docs.atomic.dev/getting-started/installation">Open official installation guide</a></p>
 <p class="note">Opens docs.atomic.dev in your browser.</p>
-<p>This Sherpa build targets the complete <a href="https://github.com/atomicdotdev/atomic/releases/tag/v0.22.0">Atomic v0.22.0 release</a>. Keep its CLI, platform library, and <code>libatomic-runtime.json</code> together. A CLI-only installation or a different native contract is not compatible.</p>
+<p>This Sherpa build requires the review-enabled <code>GenerateReview</code> contract and an exact descriptor match with its bundled nodeatomic consumer. Keep the matching CLI, platform library, and <code>libatomic-runtime.json</code> together. A CLI-only installation or a matching version label alone is not sufficient.</p>
+<p class="note">The current consumer was generated from a local review-enabled Atomic development build. Neither the older v0.22.0 release nor an arbitrary v0.22.1 archive is a guaranteed match. Distribution requires a verified matching complete producer release; Sherpa does not bypass compatibility checks.</p>
 </section>
 <section aria-labelledby="extension-host">
 <h2 id="extension-host">2. Install where this extension runs</h2>

@@ -1,4 +1,18 @@
-# Graph webview third-party notices
+# Webview third-party notices
+
+## React Review frontend
+
+Review bundles React, React DOM and Scheduler (Meta Platforms, Inc. and affiliates,
+MIT), VSCode Elements (Adam Bender, MIT), and Lit (Google LLC, BSD-3-Clause).
+Tailwind CSS (Tailwind Labs, Inc., MIT) compiles the local token-based stylesheet.
+Exact installed versions and complete license/copyright notices ship with the
+extension in `dist/review/THIRD_PARTY_LICENSES.txt`.
+
+The unmodified Codicons font and stylesheet are from
+[Microsoft's vscode-codicons](https://github.com/microsoft/vscode-codicons),
+Copyright Microsoft Corporation. Icon artwork is licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and code under MIT;
+both complete licenses are included in that same file. No endorsement is implied.
 
 ## Atomic query graph adaptation
 
@@ -38,10 +52,12 @@ THIS SOFTWARE.
 ## nodeatomic
 
 The bundled `dist/nodeatomic/index.mjs` consumer is generated from
-[`atomicdotdev/nodeatomic`](https://github.com/atomicdotdev/nodeatomic), revision
-`ac76e68d3d7facd8aefe26ef04baf3350509b115`, with generated codecs from the matching
+[`atomicdotdev/nodeatomic`](https://github.com/atomicdotdev/nodeatomic), with local
+complete-review work recorded as `NODE::continuouslee::6` on checkout
+`30c3bda6685465d9f1dbab8cc6ad675ed243fedb`, and generated codecs from the matching
 libatomic descriptor. The vendored build under
 `vendor/nodeatomic` is used only at build time and is excluded from the VSIX.
+Its NOTICE records the exact packed artifact checksum and producer descriptor.
 
 nodeatomic is licensed under MIT OR Apache-2.0. The repository MIT license is in
 `LICENSE`; the Apache-2.0 text is in `THIRD_PARTY_APACHE_LICENSE.txt`.

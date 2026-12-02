@@ -10066,6 +10066,1444 @@ $root.atomic = (function() {
         return RecordFileError;
     })();
 
+    atomic.DispatchTurnEventRequest = (function() {
+
+        /**
+         * Properties of a DispatchTurnEventRequest.
+         * @typedef {Object} atomic.DispatchTurnEventRequest.$Properties
+         * @property {atomic.RepositoryRef.$Properties|null} [repository] DispatchTurnEventRequest repository
+         * @property {atomic.RequestMeta.$Properties|null} [meta] DispatchTurnEventRequest meta
+         * @property {string|null} [agentId] DispatchTurnEventRequest agentId
+         * @property {string|null} [agentDisplayName] DispatchTurnEventRequest agentDisplayName
+         * @property {string|null} [agentIdentity] DispatchTurnEventRequest agentIdentity
+         * @property {atomic.TurnEventBody.$Properties|null} [event] DispatchTurnEventRequest event
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+
+        /**
+         * Properties of a DispatchTurnEventRequest.
+         * @memberof atomic
+         * @interface IDispatchTurnEventRequest
+         * @augments atomic.DispatchTurnEventRequest.$Properties
+         * @deprecated Use atomic.DispatchTurnEventRequest.$Properties instead.
+         */
+
+        /**
+         * Shape of a DispatchTurnEventRequest.
+         * @typedef {atomic.DispatchTurnEventRequest.$Properties} atomic.DispatchTurnEventRequest.$Shape
+         */
+
+        /**
+         * Constructs a new DispatchTurnEventRequest.
+         * @memberof atomic
+         * @classdesc Represents a DispatchTurnEventRequest.
+         * @constructor
+         * @param {atomic.DispatchTurnEventRequest.$Properties=} [properties] Properties to set
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+        var DispatchTurnEventRequest = function (properties) {
+            if (properties)
+                for (var keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        };
+
+        /**
+         * DispatchTurnEventRequest repository.
+         * @member {atomic.RepositoryRef.$Properties|null|undefined} repository
+         * @memberof atomic.DispatchTurnEventRequest
+         * @instance
+         */
+        DispatchTurnEventRequest.prototype.repository = null;
+
+        /**
+         * DispatchTurnEventRequest meta.
+         * @member {atomic.RequestMeta.$Properties|null|undefined} meta
+         * @memberof atomic.DispatchTurnEventRequest
+         * @instance
+         */
+        DispatchTurnEventRequest.prototype.meta = null;
+
+        /**
+         * DispatchTurnEventRequest agentId.
+         * @member {string} agentId
+         * @memberof atomic.DispatchTurnEventRequest
+         * @instance
+         */
+        DispatchTurnEventRequest.prototype.agentId = "";
+
+        /**
+         * DispatchTurnEventRequest agentDisplayName.
+         * @member {string|null|undefined} agentDisplayName
+         * @memberof atomic.DispatchTurnEventRequest
+         * @instance
+         */
+        DispatchTurnEventRequest.prototype.agentDisplayName = null;
+
+        /**
+         * DispatchTurnEventRequest agentIdentity.
+         * @member {string|null|undefined} agentIdentity
+         * @memberof atomic.DispatchTurnEventRequest
+         * @instance
+         */
+        DispatchTurnEventRequest.prototype.agentIdentity = null;
+
+        /**
+         * DispatchTurnEventRequest event.
+         * @member {atomic.TurnEventBody.$Properties|null|undefined} event
+         * @memberof atomic.DispatchTurnEventRequest
+         * @instance
+         */
+        DispatchTurnEventRequest.prototype.event = null;
+
+        // OneOf field names bound to virtual getters and setters
+        var $oneOfFields;
+
+        // Virtual OneOf for proto3 optional field
+        $Object.defineProperty(DispatchTurnEventRequest.prototype, "_agent_display_name", {
+            get: $util.oneOfGetter($oneOfFields = ["agentDisplayName"]),
+            set: $util.oneOfSetter($oneOfFields)
+        });
+
+        // Virtual OneOf for proto3 optional field
+        $Object.defineProperty(DispatchTurnEventRequest.prototype, "_agent_identity", {
+            get: $util.oneOfGetter($oneOfFields = ["agentIdentity"]),
+            set: $util.oneOfSetter($oneOfFields)
+        });
+
+        /**
+         * Creates a new DispatchTurnEventRequest instance using the specified properties.
+         * @function create
+         * @memberof atomic.DispatchTurnEventRequest
+         * @static
+         * @param {atomic.DispatchTurnEventRequest.$Properties=} [properties] Properties to set
+         * @returns {atomic.DispatchTurnEventRequest} DispatchTurnEventRequest instance
+         * @type {{
+         *   (properties: atomic.DispatchTurnEventRequest.$Shape): atomic.DispatchTurnEventRequest & atomic.DispatchTurnEventRequest.$Shape;
+         *   (properties?: atomic.DispatchTurnEventRequest.$Properties): atomic.DispatchTurnEventRequest;
+         * }}
+         */
+        DispatchTurnEventRequest.create = function(properties) {
+            return new DispatchTurnEventRequest(properties);
+        };
+
+        /**
+         * Encodes the specified DispatchTurnEventRequest message. Does not implicitly {@link atomic.DispatchTurnEventRequest.verify|verify} messages.
+         * @function encode
+         * @memberof atomic.DispatchTurnEventRequest
+         * @static
+         * @param {atomic.DispatchTurnEventRequest.$Properties} message DispatchTurnEventRequest message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        DispatchTurnEventRequest.encode = function (message, writer, _depth) {
+            if (!writer)
+                writer = $Writer.create();
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            if (message.repository != null && $Object.hasOwnProperty.call(message, "repository"))
+                $root.atomic.RepositoryRef.encode(message.repository, writer.uint32(/* id 1, wireType 2 =*/10).fork(), _depth + 1).ldelim();
+            if (message.meta != null && $Object.hasOwnProperty.call(message, "meta"))
+                $root.atomic.RequestMeta.encode(message.meta, writer.uint32(/* id 2, wireType 2 =*/18).fork(), _depth + 1).ldelim();
+            if (message.agentId != null && $Object.hasOwnProperty.call(message, "agentId") && message.agentId !== "")
+                writer.uint32(/* id 3, wireType 2 =*/26).string(message.agentId);
+            if (message.agentDisplayName != null && $Object.hasOwnProperty.call(message, "agentDisplayName"))
+                writer.uint32(/* id 4, wireType 2 =*/34).string(message.agentDisplayName);
+            if (message.agentIdentity != null && $Object.hasOwnProperty.call(message, "agentIdentity"))
+                writer.uint32(/* id 5, wireType 2 =*/42).string(message.agentIdentity);
+            if (message.event != null && $Object.hasOwnProperty.call(message, "event"))
+                $root.atomic.TurnEventBody.encode(message.event, writer.uint32(/* id 6, wireType 2 =*/50).fork(), _depth + 1).ldelim();
+            if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                for (var i = 0; i < message.$unknowns.length; ++i)
+                    writer.raw(message.$unknowns[i]);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified DispatchTurnEventRequest message, length delimited. Does not implicitly {@link atomic.DispatchTurnEventRequest.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof atomic.DispatchTurnEventRequest
+         * @static
+         * @param {atomic.DispatchTurnEventRequest.$Properties} message DispatchTurnEventRequest message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        DispatchTurnEventRequest.encodeDelimited = function(message, writer) {
+            return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+        };
+
+        /**
+         * Decodes a DispatchTurnEventRequest message from the specified reader or buffer.
+         * @function decode
+         * @memberof atomic.DispatchTurnEventRequest
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {atomic.DispatchTurnEventRequest & atomic.DispatchTurnEventRequest.$Shape} DispatchTurnEventRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        DispatchTurnEventRequest.decode = function (reader, length, _end, _depth, _target) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $Reader.recursionLimit)
+                throw $Error("max depth exceeded");
+            var end, message, value;
+            if (length === $undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw $RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = _target || new $root.atomic.DispatchTurnEventRequest();
+            while (reader.pos < end) {
+                var start = reader.pos;
+                var tag = reader.tag();
+                if (tag === _end) {
+                    _end = $undefined;
+                    break;
+                }
+                var wireType = tag & 7;
+                switch (tag >>>= 3) {
+                case 1: {
+                        if (wireType !== 2)
+                            break;
+                        message.repository = $root.atomic.RepositoryRef.decode(reader, reader.size(), $undefined, _depth + 1, message.repository);
+                        continue;
+                    }
+                case 2: {
+                        if (wireType !== 2)
+                            break;
+                        message.meta = $root.atomic.RequestMeta.decode(reader, reader.size(), $undefined, _depth + 1, message.meta);
+                        continue;
+                    }
+                case 3: {
+                        if (wireType !== 2)
+                            break;
+                        if ((value = reader.stringVerify()).length)
+                            message.agentId = value;
+                        else
+                            delete message.agentId;
+                        continue;
+                    }
+                case 4: {
+                        if (wireType !== 2)
+                            break;
+                        message.agentDisplayName = reader.stringVerify();
+                        message._agent_display_name = "agentDisplayName";
+                        continue;
+                    }
+                case 5: {
+                        if (wireType !== 2)
+                            break;
+                        message.agentIdentity = reader.stringVerify();
+                        message._agent_identity = "agentIdentity";
+                        continue;
+                    }
+                case 6: {
+                        if (wireType !== 2)
+                            break;
+                        message.event = $root.atomic.TurnEventBody.decode(reader, reader.size(), $undefined, _depth + 1, message.event);
+                        continue;
+                    }
+                }
+                reader.skipType(wireType, _depth, tag);
+                if (!reader.discardUnknown) {
+                    $util.makeProp(message, "$unknowns", false);
+                    (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                }
+            }
+            if (length !== $undefined) {
+                if (reader.pos !== end)
+                    throw $RangeError("index out of range");
+                reader.len = length;
+            }
+            if (_end !== $undefined)
+                throw $Error("missing end group");
+            return message;
+        };
+
+        /**
+         * Decodes a DispatchTurnEventRequest message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof atomic.DispatchTurnEventRequest
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {atomic.DispatchTurnEventRequest & atomic.DispatchTurnEventRequest.$Shape} DispatchTurnEventRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        DispatchTurnEventRequest.decodeDelimited = function(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.size());
+        };
+
+        /**
+         * Verifies a DispatchTurnEventRequest message.
+         * @function verify
+         * @memberof atomic.DispatchTurnEventRequest
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        DispatchTurnEventRequest.verify = function (message, _depth) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                return "max depth exceeded";
+            var properties = {};
+            if (message.repository != null && $Object.hasOwnProperty.call(message, "repository")) {
+                var error = $root.atomic.RepositoryRef.verify(message.repository, _depth + 1);
+                if (error)
+                    return "repository." + error;
+            }
+            if (message.meta != null && $Object.hasOwnProperty.call(message, "meta")) {
+                var error = $root.atomic.RequestMeta.verify(message.meta, _depth + 1);
+                if (error)
+                    return "meta." + error;
+            }
+            if (message.agentId != null && $Object.hasOwnProperty.call(message, "agentId"))
+                if (!$util.isString(message.agentId))
+                    return "agentId: string expected";
+            if (message.agentDisplayName != null && $Object.hasOwnProperty.call(message, "agentDisplayName")) {
+                properties._agent_display_name = 1;
+                if (!$util.isString(message.agentDisplayName))
+                    return "agentDisplayName: string expected";
+            }
+            if (message.agentIdentity != null && $Object.hasOwnProperty.call(message, "agentIdentity")) {
+                properties._agent_identity = 1;
+                if (!$util.isString(message.agentIdentity))
+                    return "agentIdentity: string expected";
+            }
+            if (message.event != null && $Object.hasOwnProperty.call(message, "event")) {
+                var error = $root.atomic.TurnEventBody.verify(message.event, _depth + 1);
+                if (error)
+                    return "event." + error;
+            }
+            return null;
+        };
+
+        /**
+         * Creates a DispatchTurnEventRequest message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof atomic.DispatchTurnEventRequest
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {atomic.DispatchTurnEventRequest} DispatchTurnEventRequest
+         */
+        DispatchTurnEventRequest.fromObject = function (object, _depth) {
+            if (object instanceof $root.atomic.DispatchTurnEventRequest)
+                return object;
+            if (!$util.isObject(object))
+                throw $TypeError(".atomic.DispatchTurnEventRequest: object expected");
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var message = new $root.atomic.DispatchTurnEventRequest();
+            if (object.repository != null) {
+                if (!$util.isObject(object.repository))
+                    throw $TypeError(".atomic.DispatchTurnEventRequest.repository: object expected");
+                message.repository = $root.atomic.RepositoryRef.fromObject(object.repository, _depth + 1);
+            }
+            if (object.meta != null) {
+                if (!$util.isObject(object.meta))
+                    throw $TypeError(".atomic.DispatchTurnEventRequest.meta: object expected");
+                message.meta = $root.atomic.RequestMeta.fromObject(object.meta, _depth + 1);
+            }
+            if (object.agentId != null)
+                if (typeof object.agentId !== "string" || object.agentId.length)
+                    message.agentId = $String(object.agentId);
+            if (object.agentDisplayName != null)
+                message.agentDisplayName = $String(object.agentDisplayName);
+            if (object.agentIdentity != null)
+                message.agentIdentity = $String(object.agentIdentity);
+            if (object.event != null) {
+                if (!$util.isObject(object.event))
+                    throw $TypeError(".atomic.DispatchTurnEventRequest.event: object expected");
+                message.event = $root.atomic.TurnEventBody.fromObject(object.event, _depth + 1);
+            }
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a DispatchTurnEventRequest message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof atomic.DispatchTurnEventRequest
+         * @static
+         * @param {atomic.DispatchTurnEventRequest} message DispatchTurnEventRequest
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        DispatchTurnEventRequest.toObject = function (message, options, _depth) {
+            if (!options)
+                options = {};
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var object = {};
+            if (options.defaults) {
+                object.repository = null;
+                object.meta = null;
+                object.agentId = "";
+                object.event = null;
+            }
+            if (message.repository != null && $Object.hasOwnProperty.call(message, "repository"))
+                object.repository = $root.atomic.RepositoryRef.toObject(message.repository, options, _depth + 1);
+            if (message.meta != null && $Object.hasOwnProperty.call(message, "meta"))
+                object.meta = $root.atomic.RequestMeta.toObject(message.meta, options, _depth + 1);
+            if (message.agentId != null && $Object.hasOwnProperty.call(message, "agentId"))
+                object.agentId = message.agentId;
+            if (message.agentDisplayName != null && $Object.hasOwnProperty.call(message, "agentDisplayName"))
+                object.agentDisplayName = message.agentDisplayName;
+            if (message.agentIdentity != null && $Object.hasOwnProperty.call(message, "agentIdentity"))
+                object.agentIdentity = message.agentIdentity;
+            if (message.event != null && $Object.hasOwnProperty.call(message, "event"))
+                object.event = $root.atomic.TurnEventBody.toObject(message.event, options, _depth + 1);
+            return object;
+        };
+
+        /**
+         * Converts this DispatchTurnEventRequest to JSON.
+         * @function toJSON
+         * @memberof atomic.DispatchTurnEventRequest
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        DispatchTurnEventRequest.prototype.toJSON = function() {
+            return DispatchTurnEventRequest.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the type url for DispatchTurnEventRequest
+         * @function getTypeUrl
+         * @memberof atomic.DispatchTurnEventRequest
+         * @static
+         * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns {string} The type url
+         */
+        DispatchTurnEventRequest.getTypeUrl = function(prefix) {
+            if (prefix === $undefined)
+                prefix = "type.googleapis.com";
+            return prefix + "/atomic.DispatchTurnEventRequest";
+        };
+
+        return DispatchTurnEventRequest;
+    })();
+
+    atomic.TurnEventBody = (function() {
+
+        /**
+         * Properties of a TurnEventBody.
+         * @typedef {Object} atomic.TurnEventBody.$Properties
+         * @property {string|null} [sessionId] TurnEventBody sessionId
+         * @property {string|null} [eventType] TurnEventBody eventType
+         * @property {string|null} [prompt] TurnEventBody prompt
+         * @property {string|null} [toolName] TurnEventBody toolName
+         * @property {string|null} [toolUseId] TurnEventBody toolUseId
+         * @property {google.protobuf.Timestamp.$Properties|null} [timestamp] TurnEventBody timestamp
+         * @property {Uint8Array|null} [rawJson] TurnEventBody rawJson
+         * @property {string|null} [parentSessionId] TurnEventBody parentSessionId
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+
+        /**
+         * Properties of a TurnEventBody.
+         * @memberof atomic
+         * @interface ITurnEventBody
+         * @augments atomic.TurnEventBody.$Properties
+         * @deprecated Use atomic.TurnEventBody.$Properties instead.
+         */
+
+        /**
+         * Shape of a TurnEventBody.
+         * @typedef {atomic.TurnEventBody.$Properties} atomic.TurnEventBody.$Shape
+         */
+
+        /**
+         * Constructs a new TurnEventBody.
+         * @memberof atomic
+         * @classdesc Represents a TurnEventBody.
+         * @constructor
+         * @param {atomic.TurnEventBody.$Properties=} [properties] Properties to set
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+        var TurnEventBody = function (properties) {
+            if (properties)
+                for (var keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        };
+
+        /**
+         * TurnEventBody sessionId.
+         * @member {string} sessionId
+         * @memberof atomic.TurnEventBody
+         * @instance
+         */
+        TurnEventBody.prototype.sessionId = "";
+
+        /**
+         * TurnEventBody eventType.
+         * @member {string} eventType
+         * @memberof atomic.TurnEventBody
+         * @instance
+         */
+        TurnEventBody.prototype.eventType = "";
+
+        /**
+         * TurnEventBody prompt.
+         * @member {string|null|undefined} prompt
+         * @memberof atomic.TurnEventBody
+         * @instance
+         */
+        TurnEventBody.prototype.prompt = null;
+
+        /**
+         * TurnEventBody toolName.
+         * @member {string|null|undefined} toolName
+         * @memberof atomic.TurnEventBody
+         * @instance
+         */
+        TurnEventBody.prototype.toolName = null;
+
+        /**
+         * TurnEventBody toolUseId.
+         * @member {string|null|undefined} toolUseId
+         * @memberof atomic.TurnEventBody
+         * @instance
+         */
+        TurnEventBody.prototype.toolUseId = null;
+
+        /**
+         * TurnEventBody timestamp.
+         * @member {google.protobuf.Timestamp.$Properties|null|undefined} timestamp
+         * @memberof atomic.TurnEventBody
+         * @instance
+         */
+        TurnEventBody.prototype.timestamp = null;
+
+        /**
+         * TurnEventBody rawJson.
+         * @member {Uint8Array|null|undefined} rawJson
+         * @memberof atomic.TurnEventBody
+         * @instance
+         */
+        TurnEventBody.prototype.rawJson = null;
+
+        /**
+         * TurnEventBody parentSessionId.
+         * @member {string|null|undefined} parentSessionId
+         * @memberof atomic.TurnEventBody
+         * @instance
+         */
+        TurnEventBody.prototype.parentSessionId = null;
+
+        // OneOf field names bound to virtual getters and setters
+        var $oneOfFields;
+
+        // Virtual OneOf for proto3 optional field
+        $Object.defineProperty(TurnEventBody.prototype, "_prompt", {
+            get: $util.oneOfGetter($oneOfFields = ["prompt"]),
+            set: $util.oneOfSetter($oneOfFields)
+        });
+
+        // Virtual OneOf for proto3 optional field
+        $Object.defineProperty(TurnEventBody.prototype, "_tool_name", {
+            get: $util.oneOfGetter($oneOfFields = ["toolName"]),
+            set: $util.oneOfSetter($oneOfFields)
+        });
+
+        // Virtual OneOf for proto3 optional field
+        $Object.defineProperty(TurnEventBody.prototype, "_tool_use_id", {
+            get: $util.oneOfGetter($oneOfFields = ["toolUseId"]),
+            set: $util.oneOfSetter($oneOfFields)
+        });
+
+        // Virtual OneOf for proto3 optional field
+        $Object.defineProperty(TurnEventBody.prototype, "_raw_json", {
+            get: $util.oneOfGetter($oneOfFields = ["rawJson"]),
+            set: $util.oneOfSetter($oneOfFields)
+        });
+
+        // Virtual OneOf for proto3 optional field
+        $Object.defineProperty(TurnEventBody.prototype, "_parent_session_id", {
+            get: $util.oneOfGetter($oneOfFields = ["parentSessionId"]),
+            set: $util.oneOfSetter($oneOfFields)
+        });
+
+        /**
+         * Creates a new TurnEventBody instance using the specified properties.
+         * @function create
+         * @memberof atomic.TurnEventBody
+         * @static
+         * @param {atomic.TurnEventBody.$Properties=} [properties] Properties to set
+         * @returns {atomic.TurnEventBody} TurnEventBody instance
+         * @type {{
+         *   (properties: atomic.TurnEventBody.$Shape): atomic.TurnEventBody & atomic.TurnEventBody.$Shape;
+         *   (properties?: atomic.TurnEventBody.$Properties): atomic.TurnEventBody;
+         * }}
+         */
+        TurnEventBody.create = function(properties) {
+            return new TurnEventBody(properties);
+        };
+
+        /**
+         * Encodes the specified TurnEventBody message. Does not implicitly {@link atomic.TurnEventBody.verify|verify} messages.
+         * @function encode
+         * @memberof atomic.TurnEventBody
+         * @static
+         * @param {atomic.TurnEventBody.$Properties} message TurnEventBody message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        TurnEventBody.encode = function (message, writer, _depth) {
+            if (!writer)
+                writer = $Writer.create();
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            if (message.sessionId != null && $Object.hasOwnProperty.call(message, "sessionId") && message.sessionId !== "")
+                writer.uint32(/* id 1, wireType 2 =*/10).string(message.sessionId);
+            if (message.eventType != null && $Object.hasOwnProperty.call(message, "eventType") && message.eventType !== "")
+                writer.uint32(/* id 2, wireType 2 =*/18).string(message.eventType);
+            if (message.prompt != null && $Object.hasOwnProperty.call(message, "prompt"))
+                writer.uint32(/* id 3, wireType 2 =*/26).string(message.prompt);
+            if (message.toolName != null && $Object.hasOwnProperty.call(message, "toolName"))
+                writer.uint32(/* id 4, wireType 2 =*/34).string(message.toolName);
+            if (message.toolUseId != null && $Object.hasOwnProperty.call(message, "toolUseId"))
+                writer.uint32(/* id 5, wireType 2 =*/42).string(message.toolUseId);
+            if (message.timestamp != null && $Object.hasOwnProperty.call(message, "timestamp"))
+                $root.google.protobuf.Timestamp.encode(message.timestamp, writer.uint32(/* id 6, wireType 2 =*/50).fork(), _depth + 1).ldelim();
+            if (message.rawJson != null && $Object.hasOwnProperty.call(message, "rawJson"))
+                writer.uint32(/* id 7, wireType 2 =*/58).bytes(message.rawJson);
+            if (message.parentSessionId != null && $Object.hasOwnProperty.call(message, "parentSessionId"))
+                writer.uint32(/* id 8, wireType 2 =*/66).string(message.parentSessionId);
+            if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                for (var i = 0; i < message.$unknowns.length; ++i)
+                    writer.raw(message.$unknowns[i]);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified TurnEventBody message, length delimited. Does not implicitly {@link atomic.TurnEventBody.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof atomic.TurnEventBody
+         * @static
+         * @param {atomic.TurnEventBody.$Properties} message TurnEventBody message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        TurnEventBody.encodeDelimited = function(message, writer) {
+            return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+        };
+
+        /**
+         * Decodes a TurnEventBody message from the specified reader or buffer.
+         * @function decode
+         * @memberof atomic.TurnEventBody
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {atomic.TurnEventBody & atomic.TurnEventBody.$Shape} TurnEventBody
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        TurnEventBody.decode = function (reader, length, _end, _depth, _target) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $Reader.recursionLimit)
+                throw $Error("max depth exceeded");
+            var end, message, value;
+            if (length === $undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw $RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = _target || new $root.atomic.TurnEventBody();
+            while (reader.pos < end) {
+                var start = reader.pos;
+                var tag = reader.tag();
+                if (tag === _end) {
+                    _end = $undefined;
+                    break;
+                }
+                var wireType = tag & 7;
+                switch (tag >>>= 3) {
+                case 1: {
+                        if (wireType !== 2)
+                            break;
+                        if ((value = reader.stringVerify()).length)
+                            message.sessionId = value;
+                        else
+                            delete message.sessionId;
+                        continue;
+                    }
+                case 2: {
+                        if (wireType !== 2)
+                            break;
+                        if ((value = reader.stringVerify()).length)
+                            message.eventType = value;
+                        else
+                            delete message.eventType;
+                        continue;
+                    }
+                case 3: {
+                        if (wireType !== 2)
+                            break;
+                        message.prompt = reader.stringVerify();
+                        message._prompt = "prompt";
+                        continue;
+                    }
+                case 4: {
+                        if (wireType !== 2)
+                            break;
+                        message.toolName = reader.stringVerify();
+                        message._tool_name = "toolName";
+                        continue;
+                    }
+                case 5: {
+                        if (wireType !== 2)
+                            break;
+                        message.toolUseId = reader.stringVerify();
+                        message._tool_use_id = "toolUseId";
+                        continue;
+                    }
+                case 6: {
+                        if (wireType !== 2)
+                            break;
+                        message.timestamp = $root.google.protobuf.Timestamp.decode(reader, reader.size(), $undefined, _depth + 1, message.timestamp);
+                        continue;
+                    }
+                case 7: {
+                        if (wireType !== 2)
+                            break;
+                        message.rawJson = reader.bytes();
+                        message._raw_json = "rawJson";
+                        continue;
+                    }
+                case 8: {
+                        if (wireType !== 2)
+                            break;
+                        message.parentSessionId = reader.stringVerify();
+                        message._parent_session_id = "parentSessionId";
+                        continue;
+                    }
+                }
+                reader.skipType(wireType, _depth, tag);
+                if (!reader.discardUnknown) {
+                    $util.makeProp(message, "$unknowns", false);
+                    (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                }
+            }
+            if (length !== $undefined) {
+                if (reader.pos !== end)
+                    throw $RangeError("index out of range");
+                reader.len = length;
+            }
+            if (_end !== $undefined)
+                throw $Error("missing end group");
+            return message;
+        };
+
+        /**
+         * Decodes a TurnEventBody message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof atomic.TurnEventBody
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {atomic.TurnEventBody & atomic.TurnEventBody.$Shape} TurnEventBody
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        TurnEventBody.decodeDelimited = function(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.size());
+        };
+
+        /**
+         * Verifies a TurnEventBody message.
+         * @function verify
+         * @memberof atomic.TurnEventBody
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        TurnEventBody.verify = function (message, _depth) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                return "max depth exceeded";
+            var properties = {};
+            if (message.sessionId != null && $Object.hasOwnProperty.call(message, "sessionId"))
+                if (!$util.isString(message.sessionId))
+                    return "sessionId: string expected";
+            if (message.eventType != null && $Object.hasOwnProperty.call(message, "eventType"))
+                if (!$util.isString(message.eventType))
+                    return "eventType: string expected";
+            if (message.prompt != null && $Object.hasOwnProperty.call(message, "prompt")) {
+                properties._prompt = 1;
+                if (!$util.isString(message.prompt))
+                    return "prompt: string expected";
+            }
+            if (message.toolName != null && $Object.hasOwnProperty.call(message, "toolName")) {
+                properties._tool_name = 1;
+                if (!$util.isString(message.toolName))
+                    return "toolName: string expected";
+            }
+            if (message.toolUseId != null && $Object.hasOwnProperty.call(message, "toolUseId")) {
+                properties._tool_use_id = 1;
+                if (!$util.isString(message.toolUseId))
+                    return "toolUseId: string expected";
+            }
+            if (message.timestamp != null && $Object.hasOwnProperty.call(message, "timestamp")) {
+                var error = $root.google.protobuf.Timestamp.verify(message.timestamp, _depth + 1);
+                if (error)
+                    return "timestamp." + error;
+            }
+            if (message.rawJson != null && $Object.hasOwnProperty.call(message, "rawJson")) {
+                properties._raw_json = 1;
+                if (!(message.rawJson && typeof message.rawJson.length === "number" || $util.isString(message.rawJson)))
+                    return "rawJson: buffer expected";
+            }
+            if (message.parentSessionId != null && $Object.hasOwnProperty.call(message, "parentSessionId")) {
+                properties._parent_session_id = 1;
+                if (!$util.isString(message.parentSessionId))
+                    return "parentSessionId: string expected";
+            }
+            return null;
+        };
+
+        /**
+         * Creates a TurnEventBody message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof atomic.TurnEventBody
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {atomic.TurnEventBody} TurnEventBody
+         */
+        TurnEventBody.fromObject = function (object, _depth) {
+            if (object instanceof $root.atomic.TurnEventBody)
+                return object;
+            if (!$util.isObject(object))
+                throw $TypeError(".atomic.TurnEventBody: object expected");
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var message = new $root.atomic.TurnEventBody();
+            if (object.sessionId != null)
+                if (typeof object.sessionId !== "string" || object.sessionId.length)
+                    message.sessionId = $String(object.sessionId);
+            if (object.eventType != null)
+                if (typeof object.eventType !== "string" || object.eventType.length)
+                    message.eventType = $String(object.eventType);
+            if (object.prompt != null)
+                message.prompt = $String(object.prompt);
+            if (object.toolName != null)
+                message.toolName = $String(object.toolName);
+            if (object.toolUseId != null)
+                message.toolUseId = $String(object.toolUseId);
+            if (object.timestamp != null) {
+                if (!$util.isObject(object.timestamp))
+                    throw $TypeError(".atomic.TurnEventBody.timestamp: object expected");
+                message.timestamp = $root.google.protobuf.Timestamp.fromObject(object.timestamp, _depth + 1);
+            }
+            if (object.rawJson != null)
+                if (typeof object.rawJson === "string")
+                    $util.base64.decode(object.rawJson, message.rawJson = $util.newBuffer($util.base64.length(object.rawJson)), 0);
+                else if (object.rawJson.length >= 0)
+                    message.rawJson = object.rawJson;
+            if (object.parentSessionId != null)
+                message.parentSessionId = $String(object.parentSessionId);
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a TurnEventBody message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof atomic.TurnEventBody
+         * @static
+         * @param {atomic.TurnEventBody} message TurnEventBody
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        TurnEventBody.toObject = function (message, options, _depth) {
+            if (!options)
+                options = {};
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var object = {};
+            if (options.defaults) {
+                object.sessionId = "";
+                object.eventType = "";
+                object.timestamp = null;
+            }
+            if (message.sessionId != null && $Object.hasOwnProperty.call(message, "sessionId"))
+                object.sessionId = message.sessionId;
+            if (message.eventType != null && $Object.hasOwnProperty.call(message, "eventType"))
+                object.eventType = message.eventType;
+            if (message.prompt != null && $Object.hasOwnProperty.call(message, "prompt"))
+                object.prompt = message.prompt;
+            if (message.toolName != null && $Object.hasOwnProperty.call(message, "toolName"))
+                object.toolName = message.toolName;
+            if (message.toolUseId != null && $Object.hasOwnProperty.call(message, "toolUseId"))
+                object.toolUseId = message.toolUseId;
+            if (message.timestamp != null && $Object.hasOwnProperty.call(message, "timestamp"))
+                object.timestamp = $root.google.protobuf.Timestamp.toObject(message.timestamp, options, _depth + 1);
+            if (message.rawJson != null && $Object.hasOwnProperty.call(message, "rawJson"))
+                object.rawJson = options.bytes === $String ? $util.base64.encode(message.rawJson, 0, message.rawJson.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.rawJson) : message.rawJson;
+            if (message.parentSessionId != null && $Object.hasOwnProperty.call(message, "parentSessionId"))
+                object.parentSessionId = message.parentSessionId;
+            return object;
+        };
+
+        /**
+         * Converts this TurnEventBody to JSON.
+         * @function toJSON
+         * @memberof atomic.TurnEventBody
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        TurnEventBody.prototype.toJSON = function() {
+            return TurnEventBody.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the type url for TurnEventBody
+         * @function getTypeUrl
+         * @memberof atomic.TurnEventBody
+         * @static
+         * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns {string} The type url
+         */
+        TurnEventBody.getTypeUrl = function(prefix) {
+            if (prefix === $undefined)
+                prefix = "type.googleapis.com";
+            return prefix + "/atomic.TurnEventBody";
+        };
+
+        return TurnEventBody;
+    })();
+
+    atomic.DispatchTurnEventResponse = (function() {
+
+        /**
+         * Properties of a DispatchTurnEventResponse.
+         * @typedef {Object} atomic.DispatchTurnEventResponse.$Properties
+         * @property {string|null} [sessionId] DispatchTurnEventResponse sessionId
+         * @property {boolean|null} [recorded] DispatchTurnEventResponse recorded
+         * @property {atomic.Hash.$Properties|null} [changeHash] DispatchTurnEventResponse changeHash
+         * @property {string|null} [view] DispatchTurnEventResponse view
+         * @property {Array.<string>|null} [files] DispatchTurnEventResponse files
+         * @property {Array.<string>|null} [warnings] DispatchTurnEventResponse warnings
+         * @property {atomic.ResponseMeta.$Properties|null} [meta] DispatchTurnEventResponse meta
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+
+        /**
+         * Properties of a DispatchTurnEventResponse.
+         * @memberof atomic
+         * @interface IDispatchTurnEventResponse
+         * @augments atomic.DispatchTurnEventResponse.$Properties
+         * @deprecated Use atomic.DispatchTurnEventResponse.$Properties instead.
+         */
+
+        /**
+         * Shape of a DispatchTurnEventResponse.
+         * @typedef {atomic.DispatchTurnEventResponse.$Properties} atomic.DispatchTurnEventResponse.$Shape
+         */
+
+        /**
+         * Constructs a new DispatchTurnEventResponse.
+         * @memberof atomic
+         * @classdesc Represents a DispatchTurnEventResponse.
+         * @constructor
+         * @param {atomic.DispatchTurnEventResponse.$Properties=} [properties] Properties to set
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+        var DispatchTurnEventResponse = function (properties) {
+            this.files = [];
+            this.warnings = [];
+            if (properties)
+                for (var keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        };
+
+        /**
+         * DispatchTurnEventResponse sessionId.
+         * @member {string} sessionId
+         * @memberof atomic.DispatchTurnEventResponse
+         * @instance
+         */
+        DispatchTurnEventResponse.prototype.sessionId = "";
+
+        /**
+         * DispatchTurnEventResponse recorded.
+         * @member {boolean} recorded
+         * @memberof atomic.DispatchTurnEventResponse
+         * @instance
+         */
+        DispatchTurnEventResponse.prototype.recorded = false;
+
+        /**
+         * DispatchTurnEventResponse changeHash.
+         * @member {atomic.Hash.$Properties|null|undefined} changeHash
+         * @memberof atomic.DispatchTurnEventResponse
+         * @instance
+         */
+        DispatchTurnEventResponse.prototype.changeHash = null;
+
+        /**
+         * DispatchTurnEventResponse view.
+         * @member {string|null|undefined} view
+         * @memberof atomic.DispatchTurnEventResponse
+         * @instance
+         */
+        DispatchTurnEventResponse.prototype.view = null;
+
+        /**
+         * DispatchTurnEventResponse files.
+         * @member {Array.<string>} files
+         * @memberof atomic.DispatchTurnEventResponse
+         * @instance
+         */
+        DispatchTurnEventResponse.prototype.files = $util.emptyArray;
+
+        /**
+         * DispatchTurnEventResponse warnings.
+         * @member {Array.<string>} warnings
+         * @memberof atomic.DispatchTurnEventResponse
+         * @instance
+         */
+        DispatchTurnEventResponse.prototype.warnings = $util.emptyArray;
+
+        /**
+         * DispatchTurnEventResponse meta.
+         * @member {atomic.ResponseMeta.$Properties|null|undefined} meta
+         * @memberof atomic.DispatchTurnEventResponse
+         * @instance
+         */
+        DispatchTurnEventResponse.prototype.meta = null;
+
+        // OneOf field names bound to virtual getters and setters
+        var $oneOfFields;
+
+        // Virtual OneOf for proto3 optional field
+        $Object.defineProperty(DispatchTurnEventResponse.prototype, "_change_hash", {
+            get: $util.oneOfGetter($oneOfFields = ["changeHash"]),
+            set: $util.oneOfSetter($oneOfFields)
+        });
+
+        // Virtual OneOf for proto3 optional field
+        $Object.defineProperty(DispatchTurnEventResponse.prototype, "_view", {
+            get: $util.oneOfGetter($oneOfFields = ["view"]),
+            set: $util.oneOfSetter($oneOfFields)
+        });
+
+        /**
+         * Creates a new DispatchTurnEventResponse instance using the specified properties.
+         * @function create
+         * @memberof atomic.DispatchTurnEventResponse
+         * @static
+         * @param {atomic.DispatchTurnEventResponse.$Properties=} [properties] Properties to set
+         * @returns {atomic.DispatchTurnEventResponse} DispatchTurnEventResponse instance
+         * @type {{
+         *   (properties: atomic.DispatchTurnEventResponse.$Shape): atomic.DispatchTurnEventResponse & atomic.DispatchTurnEventResponse.$Shape;
+         *   (properties?: atomic.DispatchTurnEventResponse.$Properties): atomic.DispatchTurnEventResponse;
+         * }}
+         */
+        DispatchTurnEventResponse.create = function(properties) {
+            return new DispatchTurnEventResponse(properties);
+        };
+
+        /**
+         * Encodes the specified DispatchTurnEventResponse message. Does not implicitly {@link atomic.DispatchTurnEventResponse.verify|verify} messages.
+         * @function encode
+         * @memberof atomic.DispatchTurnEventResponse
+         * @static
+         * @param {atomic.DispatchTurnEventResponse.$Properties} message DispatchTurnEventResponse message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        DispatchTurnEventResponse.encode = function (message, writer, _depth) {
+            if (!writer)
+                writer = $Writer.create();
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            if (message.sessionId != null && $Object.hasOwnProperty.call(message, "sessionId") && message.sessionId !== "")
+                writer.uint32(/* id 1, wireType 2 =*/10).string(message.sessionId);
+            if (message.recorded != null && $Object.hasOwnProperty.call(message, "recorded") && message.recorded !== false)
+                writer.uint32(/* id 2, wireType 0 =*/16).bool(message.recorded);
+            if (message.changeHash != null && $Object.hasOwnProperty.call(message, "changeHash"))
+                $root.atomic.Hash.encode(message.changeHash, writer.uint32(/* id 3, wireType 2 =*/26).fork(), _depth + 1).ldelim();
+            if (message.view != null && $Object.hasOwnProperty.call(message, "view"))
+                writer.uint32(/* id 4, wireType 2 =*/34).string(message.view);
+            if (message.files != null && message.files.length)
+                for (var i = 0; i < message.files.length; ++i)
+                    writer.uint32(/* id 5, wireType 2 =*/42).string(message.files[i]);
+            if (message.warnings != null && message.warnings.length)
+                for (var i = 0; i < message.warnings.length; ++i)
+                    writer.uint32(/* id 6, wireType 2 =*/50).string(message.warnings[i]);
+            if (message.meta != null && $Object.hasOwnProperty.call(message, "meta"))
+                $root.atomic.ResponseMeta.encode(message.meta, writer.uint32(/* id 100, wireType 2 =*/802).fork(), _depth + 1).ldelim();
+            if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                for (var i = 0; i < message.$unknowns.length; ++i)
+                    writer.raw(message.$unknowns[i]);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified DispatchTurnEventResponse message, length delimited. Does not implicitly {@link atomic.DispatchTurnEventResponse.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof atomic.DispatchTurnEventResponse
+         * @static
+         * @param {atomic.DispatchTurnEventResponse.$Properties} message DispatchTurnEventResponse message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        DispatchTurnEventResponse.encodeDelimited = function(message, writer) {
+            return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+        };
+
+        /**
+         * Decodes a DispatchTurnEventResponse message from the specified reader or buffer.
+         * @function decode
+         * @memberof atomic.DispatchTurnEventResponse
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {atomic.DispatchTurnEventResponse & atomic.DispatchTurnEventResponse.$Shape} DispatchTurnEventResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        DispatchTurnEventResponse.decode = function (reader, length, _end, _depth, _target) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $Reader.recursionLimit)
+                throw $Error("max depth exceeded");
+            var end, message, value;
+            if (length === $undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw $RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = _target || new $root.atomic.DispatchTurnEventResponse();
+            while (reader.pos < end) {
+                var start = reader.pos;
+                var tag = reader.tag();
+                if (tag === _end) {
+                    _end = $undefined;
+                    break;
+                }
+                var wireType = tag & 7;
+                switch (tag >>>= 3) {
+                case 1: {
+                        if (wireType !== 2)
+                            break;
+                        if ((value = reader.stringVerify()).length)
+                            message.sessionId = value;
+                        else
+                            delete message.sessionId;
+                        continue;
+                    }
+                case 2: {
+                        if (wireType !== 0)
+                            break;
+                        if (value = reader.bool())
+                            message.recorded = value;
+                        else
+                            delete message.recorded;
+                        continue;
+                    }
+                case 3: {
+                        if (wireType !== 2)
+                            break;
+                        message.changeHash = $root.atomic.Hash.decode(reader, reader.size(), $undefined, _depth + 1, message.changeHash);
+                        message._change_hash = "changeHash";
+                        continue;
+                    }
+                case 4: {
+                        if (wireType !== 2)
+                            break;
+                        message.view = reader.stringVerify();
+                        message._view = "view";
+                        continue;
+                    }
+                case 5: {
+                        if (wireType !== 2)
+                            break;
+                        if (!(message.files && message.files.length))
+                            message.files = [];
+                        message.files.push(reader.stringVerify());
+                        continue;
+                    }
+                case 6: {
+                        if (wireType !== 2)
+                            break;
+                        if (!(message.warnings && message.warnings.length))
+                            message.warnings = [];
+                        message.warnings.push(reader.stringVerify());
+                        continue;
+                    }
+                case 100: {
+                        if (wireType !== 2)
+                            break;
+                        message.meta = $root.atomic.ResponseMeta.decode(reader, reader.size(), $undefined, _depth + 1, message.meta);
+                        continue;
+                    }
+                }
+                reader.skipType(wireType, _depth, tag);
+                if (!reader.discardUnknown) {
+                    $util.makeProp(message, "$unknowns", false);
+                    (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                }
+            }
+            if (length !== $undefined) {
+                if (reader.pos !== end)
+                    throw $RangeError("index out of range");
+                reader.len = length;
+            }
+            if (_end !== $undefined)
+                throw $Error("missing end group");
+            return message;
+        };
+
+        /**
+         * Decodes a DispatchTurnEventResponse message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof atomic.DispatchTurnEventResponse
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {atomic.DispatchTurnEventResponse & atomic.DispatchTurnEventResponse.$Shape} DispatchTurnEventResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        DispatchTurnEventResponse.decodeDelimited = function(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.size());
+        };
+
+        /**
+         * Verifies a DispatchTurnEventResponse message.
+         * @function verify
+         * @memberof atomic.DispatchTurnEventResponse
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        DispatchTurnEventResponse.verify = function (message, _depth) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                return "max depth exceeded";
+            var properties = {};
+            if (message.sessionId != null && $Object.hasOwnProperty.call(message, "sessionId"))
+                if (!$util.isString(message.sessionId))
+                    return "sessionId: string expected";
+            if (message.recorded != null && $Object.hasOwnProperty.call(message, "recorded"))
+                if (typeof message.recorded !== "boolean")
+                    return "recorded: boolean expected";
+            if (message.changeHash != null && $Object.hasOwnProperty.call(message, "changeHash")) {
+                properties._change_hash = 1;
+                {
+                    var error = $root.atomic.Hash.verify(message.changeHash, _depth + 1);
+                    if (error)
+                        return "changeHash." + error;
+                }
+            }
+            if (message.view != null && $Object.hasOwnProperty.call(message, "view")) {
+                properties._view = 1;
+                if (!$util.isString(message.view))
+                    return "view: string expected";
+            }
+            if (message.files != null && $Object.hasOwnProperty.call(message, "files")) {
+                if (!$Array.isArray(message.files))
+                    return "files: array expected";
+                for (var i = 0; i < message.files.length; ++i)
+                    if (!$util.isString(message.files[i]))
+                        return "files: string[] expected";
+            }
+            if (message.warnings != null && $Object.hasOwnProperty.call(message, "warnings")) {
+                if (!$Array.isArray(message.warnings))
+                    return "warnings: array expected";
+                for (var i = 0; i < message.warnings.length; ++i)
+                    if (!$util.isString(message.warnings[i]))
+                        return "warnings: string[] expected";
+            }
+            if (message.meta != null && $Object.hasOwnProperty.call(message, "meta")) {
+                var error = $root.atomic.ResponseMeta.verify(message.meta, _depth + 1);
+                if (error)
+                    return "meta." + error;
+            }
+            return null;
+        };
+
+        /**
+         * Creates a DispatchTurnEventResponse message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof atomic.DispatchTurnEventResponse
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {atomic.DispatchTurnEventResponse} DispatchTurnEventResponse
+         */
+        DispatchTurnEventResponse.fromObject = function (object, _depth) {
+            if (object instanceof $root.atomic.DispatchTurnEventResponse)
+                return object;
+            if (!$util.isObject(object))
+                throw $TypeError(".atomic.DispatchTurnEventResponse: object expected");
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var message = new $root.atomic.DispatchTurnEventResponse();
+            if (object.sessionId != null)
+                if (typeof object.sessionId !== "string" || object.sessionId.length)
+                    message.sessionId = $String(object.sessionId);
+            if (object.recorded != null)
+                if (object.recorded)
+                    message.recorded = $Boolean(object.recorded);
+            if (object.changeHash != null) {
+                if (!$util.isObject(object.changeHash))
+                    throw $TypeError(".atomic.DispatchTurnEventResponse.changeHash: object expected");
+                message.changeHash = $root.atomic.Hash.fromObject(object.changeHash, _depth + 1);
+            }
+            if (object.view != null)
+                message.view = $String(object.view);
+            if (object.files) {
+                if (!$Array.isArray(object.files))
+                    throw $TypeError(".atomic.DispatchTurnEventResponse.files: array expected");
+                message.files = $Array(object.files.length);
+                for (var i = 0; i < object.files.length; ++i)
+                    message.files[i] = $String(object.files[i]);
+            }
+            if (object.warnings) {
+                if (!$Array.isArray(object.warnings))
+                    throw $TypeError(".atomic.DispatchTurnEventResponse.warnings: array expected");
+                message.warnings = $Array(object.warnings.length);
+                for (var i = 0; i < object.warnings.length; ++i)
+                    message.warnings[i] = $String(object.warnings[i]);
+            }
+            if (object.meta != null) {
+                if (!$util.isObject(object.meta))
+                    throw $TypeError(".atomic.DispatchTurnEventResponse.meta: object expected");
+                message.meta = $root.atomic.ResponseMeta.fromObject(object.meta, _depth + 1);
+            }
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a DispatchTurnEventResponse message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof atomic.DispatchTurnEventResponse
+         * @static
+         * @param {atomic.DispatchTurnEventResponse} message DispatchTurnEventResponse
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        DispatchTurnEventResponse.toObject = function (message, options, _depth) {
+            if (!options)
+                options = {};
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var object = {};
+            if (options.arrays || options.defaults) {
+                object.files = [];
+                object.warnings = [];
+            }
+            if (options.defaults) {
+                object.sessionId = "";
+                object.recorded = false;
+                object.meta = null;
+            }
+            if (message.sessionId != null && $Object.hasOwnProperty.call(message, "sessionId"))
+                object.sessionId = message.sessionId;
+            if (message.recorded != null && $Object.hasOwnProperty.call(message, "recorded"))
+                object.recorded = message.recorded;
+            if (message.changeHash != null && $Object.hasOwnProperty.call(message, "changeHash"))
+                object.changeHash = $root.atomic.Hash.toObject(message.changeHash, options, _depth + 1);
+            if (message.view != null && $Object.hasOwnProperty.call(message, "view"))
+                object.view = message.view;
+            if (message.files && message.files.length) {
+                object.files = $Array(message.files.length);
+                for (var j = 0; j < message.files.length; ++j)
+                    object.files[j] = message.files[j];
+            }
+            if (message.warnings && message.warnings.length) {
+                object.warnings = $Array(message.warnings.length);
+                for (var j = 0; j < message.warnings.length; ++j)
+                    object.warnings[j] = message.warnings[j];
+            }
+            if (message.meta != null && $Object.hasOwnProperty.call(message, "meta"))
+                object.meta = $root.atomic.ResponseMeta.toObject(message.meta, options, _depth + 1);
+            return object;
+        };
+
+        /**
+         * Converts this DispatchTurnEventResponse to JSON.
+         * @function toJSON
+         * @memberof atomic.DispatchTurnEventResponse
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        DispatchTurnEventResponse.prototype.toJSON = function() {
+            return DispatchTurnEventResponse.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the type url for DispatchTurnEventResponse
+         * @function getTypeUrl
+         * @memberof atomic.DispatchTurnEventResponse
+         * @static
+         * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns {string} The type url
+         */
+        DispatchTurnEventResponse.getTypeUrl = function(prefix) {
+            if (prefix === $undefined)
+                prefix = "type.googleapis.com";
+            return prefix + "/atomic.DispatchTurnEventResponse";
+        };
+
+        return DispatchTurnEventResponse;
+    })();
+
     atomic.LogRequest = (function() {
 
         /**
@@ -36714,6 +38152,8 @@ $root.atomic = (function() {
          * @property {number|Long|null} [filesUpdated] InsertChangesResponse filesUpdated
          * @property {number|Long|null} [directoriesCreated] InsertChangesResponse directoriesCreated
          * @property {boolean|null} [hasConflicts] InsertChangesResponse hasConflicts
+         * @property {atomic.NativeReviewDecisionEvidence.$Properties|null} [reviewDecision] InsertChangesResponse reviewDecision
+         * @property {atomic.NativeReviewApprovalEvidence.$Properties|null} [reviewApproval] InsertChangesResponse reviewApproval
          * @property {atomic.ResponseMeta.$Properties|null} [meta] InsertChangesResponse meta
          * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
          */
@@ -36837,6 +38277,22 @@ $root.atomic = (function() {
         InsertChangesResponse.prototype.hasConflicts = false;
 
         /**
+         * InsertChangesResponse reviewDecision.
+         * @member {atomic.NativeReviewDecisionEvidence.$Properties|null|undefined} reviewDecision
+         * @memberof atomic.InsertChangesResponse
+         * @instance
+         */
+        InsertChangesResponse.prototype.reviewDecision = null;
+
+        /**
+         * InsertChangesResponse reviewApproval.
+         * @member {atomic.NativeReviewApprovalEvidence.$Properties|null|undefined} reviewApproval
+         * @memberof atomic.InsertChangesResponse
+         * @instance
+         */
+        InsertChangesResponse.prototype.reviewApproval = null;
+
+        /**
          * InsertChangesResponse meta.
          * @member {atomic.ResponseMeta.$Properties|null|undefined} meta
          * @memberof atomic.InsertChangesResponse
@@ -36886,6 +38342,18 @@ $root.atomic = (function() {
         // Virtual OneOf for proto3 optional field
         $Object.defineProperty(InsertChangesResponse.prototype, "_directories_created", {
             get: $util.oneOfGetter($oneOfFields = ["directoriesCreated"]),
+            set: $util.oneOfSetter($oneOfFields)
+        });
+
+        // Virtual OneOf for proto3 optional field
+        $Object.defineProperty(InsertChangesResponse.prototype, "_review_decision", {
+            get: $util.oneOfGetter($oneOfFields = ["reviewDecision"]),
+            set: $util.oneOfSetter($oneOfFields)
+        });
+
+        // Virtual OneOf for proto3 optional field
+        $Object.defineProperty(InsertChangesResponse.prototype, "_review_approval", {
+            get: $util.oneOfGetter($oneOfFields = ["reviewApproval"]),
             set: $util.oneOfSetter($oneOfFields)
         });
 
@@ -36945,6 +38413,10 @@ $root.atomic = (function() {
                 writer.uint32(/* id 11, wireType 0 =*/88).uint64(message.directoriesCreated);
             if (message.hasConflicts != null && $Object.hasOwnProperty.call(message, "hasConflicts") && message.hasConflicts !== false)
                 writer.uint32(/* id 12, wireType 0 =*/96).bool(message.hasConflicts);
+            if (message.reviewDecision != null && $Object.hasOwnProperty.call(message, "reviewDecision"))
+                $root.atomic.NativeReviewDecisionEvidence.encode(message.reviewDecision, writer.uint32(/* id 13, wireType 2 =*/106).fork(), _depth + 1).ldelim();
+            if (message.reviewApproval != null && $Object.hasOwnProperty.call(message, "reviewApproval"))
+                $root.atomic.NativeReviewApprovalEvidence.encode(message.reviewApproval, writer.uint32(/* id 14, wireType 2 =*/114).fork(), _depth + 1).ldelim();
             if (message.meta != null && $Object.hasOwnProperty.call(message, "meta"))
                 $root.atomic.ResponseMeta.encode(message.meta, writer.uint32(/* id 100, wireType 2 =*/802).fork(), _depth + 1).ldelim();
             if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
@@ -37087,6 +38559,20 @@ $root.atomic = (function() {
                             delete message.hasConflicts;
                         continue;
                     }
+                case 13: {
+                        if (wireType !== 2)
+                            break;
+                        message.reviewDecision = $root.atomic.NativeReviewDecisionEvidence.decode(reader, reader.size(), $undefined, _depth + 1, message.reviewDecision);
+                        message._review_decision = "reviewDecision";
+                        continue;
+                    }
+                case 14: {
+                        if (wireType !== 2)
+                            break;
+                        message.reviewApproval = $root.atomic.NativeReviewApprovalEvidence.decode(reader, reader.size(), $undefined, _depth + 1, message.reviewApproval);
+                        message._review_approval = "reviewApproval";
+                        continue;
+                    }
                 case 100: {
                         if (wireType !== 2)
                             break;
@@ -37207,6 +38693,22 @@ $root.atomic = (function() {
             if (message.hasConflicts != null && $Object.hasOwnProperty.call(message, "hasConflicts"))
                 if (typeof message.hasConflicts !== "boolean")
                     return "hasConflicts: boolean expected";
+            if (message.reviewDecision != null && $Object.hasOwnProperty.call(message, "reviewDecision")) {
+                properties._review_decision = 1;
+                {
+                    var error = $root.atomic.NativeReviewDecisionEvidence.verify(message.reviewDecision, _depth + 1);
+                    if (error)
+                        return "reviewDecision." + error;
+                }
+            }
+            if (message.reviewApproval != null && $Object.hasOwnProperty.call(message, "reviewApproval")) {
+                properties._review_approval = 1;
+                {
+                    var error = $root.atomic.NativeReviewApprovalEvidence.verify(message.reviewApproval, _depth + 1);
+                    if (error)
+                        return "reviewApproval." + error;
+                }
+            }
             if (message.meta != null && $Object.hasOwnProperty.call(message, "meta")) {
                 var error = $root.atomic.ResponseMeta.verify(message.meta, _depth + 1);
                 if (error)
@@ -37293,6 +38795,16 @@ $root.atomic = (function() {
             if (object.hasConflicts != null)
                 if (object.hasConflicts)
                     message.hasConflicts = $Boolean(object.hasConflicts);
+            if (object.reviewDecision != null) {
+                if (!$util.isObject(object.reviewDecision))
+                    throw $TypeError(".atomic.InsertChangesResponse.reviewDecision: object expected");
+                message.reviewDecision = $root.atomic.NativeReviewDecisionEvidence.fromObject(object.reviewDecision, _depth + 1);
+            }
+            if (object.reviewApproval != null) {
+                if (!$util.isObject(object.reviewApproval))
+                    throw $TypeError(".atomic.InsertChangesResponse.reviewApproval: object expected");
+                message.reviewApproval = $root.atomic.NativeReviewApprovalEvidence.fromObject(object.reviewApproval, _depth + 1);
+            }
             if (object.meta != null) {
                 if (!$util.isObject(object.meta))
                     throw $TypeError(".atomic.InsertChangesResponse.meta: object expected");
@@ -37365,6 +38877,10 @@ $root.atomic = (function() {
                     object.directoriesCreated = options.longs === $String ? $util.Long.prototype.toString.call(message.directoriesCreated) : options.longs === $Number ? new $util.LongBits(message.directoriesCreated.low >>> 0, message.directoriesCreated.high >>> 0).toNumber(true) : message.directoriesCreated;
             if (message.hasConflicts != null && $Object.hasOwnProperty.call(message, "hasConflicts"))
                 object.hasConflicts = message.hasConflicts;
+            if (message.reviewDecision != null && $Object.hasOwnProperty.call(message, "reviewDecision"))
+                object.reviewDecision = $root.atomic.NativeReviewDecisionEvidence.toObject(message.reviewDecision, options, _depth + 1);
+            if (message.reviewApproval != null && $Object.hasOwnProperty.call(message, "reviewApproval"))
+                object.reviewApproval = $root.atomic.NativeReviewApprovalEvidence.toObject(message.reviewApproval, options, _depth + 1);
             if (message.meta != null && $Object.hasOwnProperty.call(message, "meta"))
                 object.meta = $root.atomic.ResponseMeta.toObject(message.meta, options, _depth + 1);
             return object;
@@ -37396,6 +38912,806 @@ $root.atomic = (function() {
         };
 
         return InsertChangesResponse;
+    })();
+
+    atomic.NativeReviewDecisionEvidence = (function() {
+
+        /**
+         * Properties of a NativeReviewDecisionEvidence.
+         * @typedef {Object} atomic.NativeReviewDecisionEvidence.$Properties
+         * @property {string|null} [decision] NativeReviewDecisionEvidence decision
+         * @property {string|null} [reportHash] NativeReviewDecisionEvidence reportHash
+         * @property {string|null} [readiness] NativeReviewDecisionEvidence readiness
+         * @property {string|null} [disposition] NativeReviewDecisionEvidence disposition
+         * @property {number|Long|null} [acceptedDegradations] NativeReviewDecisionEvidence acceptedDegradations
+         * @property {string|null} [signer] NativeReviewDecisionEvidence signer
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+
+        /**
+         * Properties of a NativeReviewDecisionEvidence.
+         * @memberof atomic
+         * @interface INativeReviewDecisionEvidence
+         * @augments atomic.NativeReviewDecisionEvidence.$Properties
+         * @deprecated Use atomic.NativeReviewDecisionEvidence.$Properties instead.
+         */
+
+        /**
+         * Shape of a NativeReviewDecisionEvidence.
+         * @typedef {atomic.NativeReviewDecisionEvidence.$Properties} atomic.NativeReviewDecisionEvidence.$Shape
+         */
+
+        /**
+         * Constructs a new NativeReviewDecisionEvidence.
+         * @memberof atomic
+         * @classdesc Represents a NativeReviewDecisionEvidence.
+         * @constructor
+         * @param {atomic.NativeReviewDecisionEvidence.$Properties=} [properties] Properties to set
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+        var NativeReviewDecisionEvidence = function (properties) {
+            if (properties)
+                for (var keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        };
+
+        /**
+         * NativeReviewDecisionEvidence decision.
+         * @member {string} decision
+         * @memberof atomic.NativeReviewDecisionEvidence
+         * @instance
+         */
+        NativeReviewDecisionEvidence.prototype.decision = "";
+
+        /**
+         * NativeReviewDecisionEvidence reportHash.
+         * @member {string} reportHash
+         * @memberof atomic.NativeReviewDecisionEvidence
+         * @instance
+         */
+        NativeReviewDecisionEvidence.prototype.reportHash = "";
+
+        /**
+         * NativeReviewDecisionEvidence readiness.
+         * @member {string} readiness
+         * @memberof atomic.NativeReviewDecisionEvidence
+         * @instance
+         */
+        NativeReviewDecisionEvidence.prototype.readiness = "";
+
+        /**
+         * NativeReviewDecisionEvidence disposition.
+         * @member {string} disposition
+         * @memberof atomic.NativeReviewDecisionEvidence
+         * @instance
+         */
+        NativeReviewDecisionEvidence.prototype.disposition = "";
+
+        /**
+         * NativeReviewDecisionEvidence acceptedDegradations.
+         * @member {number|Long} acceptedDegradations
+         * @memberof atomic.NativeReviewDecisionEvidence
+         * @instance
+         */
+        NativeReviewDecisionEvidence.prototype.acceptedDegradations = $util.Long ? $util.Long.fromBits(0,0,true) : 0;
+
+        /**
+         * NativeReviewDecisionEvidence signer.
+         * @member {string} signer
+         * @memberof atomic.NativeReviewDecisionEvidence
+         * @instance
+         */
+        NativeReviewDecisionEvidence.prototype.signer = "";
+
+        /**
+         * Creates a new NativeReviewDecisionEvidence instance using the specified properties.
+         * @function create
+         * @memberof atomic.NativeReviewDecisionEvidence
+         * @static
+         * @param {atomic.NativeReviewDecisionEvidence.$Properties=} [properties] Properties to set
+         * @returns {atomic.NativeReviewDecisionEvidence} NativeReviewDecisionEvidence instance
+         * @type {{
+         *   (properties: atomic.NativeReviewDecisionEvidence.$Shape): atomic.NativeReviewDecisionEvidence & atomic.NativeReviewDecisionEvidence.$Shape;
+         *   (properties?: atomic.NativeReviewDecisionEvidence.$Properties): atomic.NativeReviewDecisionEvidence;
+         * }}
+         */
+        NativeReviewDecisionEvidence.create = function(properties) {
+            return new NativeReviewDecisionEvidence(properties);
+        };
+
+        /**
+         * Encodes the specified NativeReviewDecisionEvidence message. Does not implicitly {@link atomic.NativeReviewDecisionEvidence.verify|verify} messages.
+         * @function encode
+         * @memberof atomic.NativeReviewDecisionEvidence
+         * @static
+         * @param {atomic.NativeReviewDecisionEvidence.$Properties} message NativeReviewDecisionEvidence message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        NativeReviewDecisionEvidence.encode = function (message, writer, _depth) {
+            if (!writer)
+                writer = $Writer.create();
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            if (message.decision != null && $Object.hasOwnProperty.call(message, "decision") && message.decision !== "")
+                writer.uint32(/* id 1, wireType 2 =*/10).string(message.decision);
+            if (message.reportHash != null && $Object.hasOwnProperty.call(message, "reportHash") && message.reportHash !== "")
+                writer.uint32(/* id 2, wireType 2 =*/18).string(message.reportHash);
+            if (message.readiness != null && $Object.hasOwnProperty.call(message, "readiness") && message.readiness !== "")
+                writer.uint32(/* id 3, wireType 2 =*/26).string(message.readiness);
+            if (message.disposition != null && $Object.hasOwnProperty.call(message, "disposition") && message.disposition !== "")
+                writer.uint32(/* id 4, wireType 2 =*/34).string(message.disposition);
+            if (message.acceptedDegradations != null && $Object.hasOwnProperty.call(message, "acceptedDegradations") && (typeof message.acceptedDegradations === "object" ? message.acceptedDegradations.low || message.acceptedDegradations.high : message.acceptedDegradations !== 0))
+                writer.uint32(/* id 5, wireType 0 =*/40).uint64(message.acceptedDegradations);
+            if (message.signer != null && $Object.hasOwnProperty.call(message, "signer") && message.signer !== "")
+                writer.uint32(/* id 6, wireType 2 =*/50).string(message.signer);
+            if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                for (var i = 0; i < message.$unknowns.length; ++i)
+                    writer.raw(message.$unknowns[i]);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified NativeReviewDecisionEvidence message, length delimited. Does not implicitly {@link atomic.NativeReviewDecisionEvidence.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof atomic.NativeReviewDecisionEvidence
+         * @static
+         * @param {atomic.NativeReviewDecisionEvidence.$Properties} message NativeReviewDecisionEvidence message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        NativeReviewDecisionEvidence.encodeDelimited = function(message, writer) {
+            return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+        };
+
+        /**
+         * Decodes a NativeReviewDecisionEvidence message from the specified reader or buffer.
+         * @function decode
+         * @memberof atomic.NativeReviewDecisionEvidence
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {atomic.NativeReviewDecisionEvidence & atomic.NativeReviewDecisionEvidence.$Shape} NativeReviewDecisionEvidence
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        NativeReviewDecisionEvidence.decode = function (reader, length, _end, _depth, _target) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $Reader.recursionLimit)
+                throw $Error("max depth exceeded");
+            var end, message, value;
+            if (length === $undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw $RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = _target || new $root.atomic.NativeReviewDecisionEvidence();
+            while (reader.pos < end) {
+                var start = reader.pos;
+                var tag = reader.tag();
+                if (tag === _end) {
+                    _end = $undefined;
+                    break;
+                }
+                var wireType = tag & 7;
+                switch (tag >>>= 3) {
+                case 1: {
+                        if (wireType !== 2)
+                            break;
+                        if ((value = reader.stringVerify()).length)
+                            message.decision = value;
+                        else
+                            delete message.decision;
+                        continue;
+                    }
+                case 2: {
+                        if (wireType !== 2)
+                            break;
+                        if ((value = reader.stringVerify()).length)
+                            message.reportHash = value;
+                        else
+                            delete message.reportHash;
+                        continue;
+                    }
+                case 3: {
+                        if (wireType !== 2)
+                            break;
+                        if ((value = reader.stringVerify()).length)
+                            message.readiness = value;
+                        else
+                            delete message.readiness;
+                        continue;
+                    }
+                case 4: {
+                        if (wireType !== 2)
+                            break;
+                        if ((value = reader.stringVerify()).length)
+                            message.disposition = value;
+                        else
+                            delete message.disposition;
+                        continue;
+                    }
+                case 5: {
+                        if (wireType !== 0)
+                            break;
+                        if (typeof (value = reader.uint64()) === "object" ? value.low || value.high : value !== 0)
+                            message.acceptedDegradations = value;
+                        else
+                            delete message.acceptedDegradations;
+                        continue;
+                    }
+                case 6: {
+                        if (wireType !== 2)
+                            break;
+                        if ((value = reader.stringVerify()).length)
+                            message.signer = value;
+                        else
+                            delete message.signer;
+                        continue;
+                    }
+                }
+                reader.skipType(wireType, _depth, tag);
+                if (!reader.discardUnknown) {
+                    $util.makeProp(message, "$unknowns", false);
+                    (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                }
+            }
+            if (length !== $undefined) {
+                if (reader.pos !== end)
+                    throw $RangeError("index out of range");
+                reader.len = length;
+            }
+            if (_end !== $undefined)
+                throw $Error("missing end group");
+            return message;
+        };
+
+        /**
+         * Decodes a NativeReviewDecisionEvidence message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof atomic.NativeReviewDecisionEvidence
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {atomic.NativeReviewDecisionEvidence & atomic.NativeReviewDecisionEvidence.$Shape} NativeReviewDecisionEvidence
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        NativeReviewDecisionEvidence.decodeDelimited = function(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.size());
+        };
+
+        /**
+         * Verifies a NativeReviewDecisionEvidence message.
+         * @function verify
+         * @memberof atomic.NativeReviewDecisionEvidence
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        NativeReviewDecisionEvidence.verify = function (message, _depth) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                return "max depth exceeded";
+            if (message.decision != null && $Object.hasOwnProperty.call(message, "decision"))
+                if (!$util.isString(message.decision))
+                    return "decision: string expected";
+            if (message.reportHash != null && $Object.hasOwnProperty.call(message, "reportHash"))
+                if (!$util.isString(message.reportHash))
+                    return "reportHash: string expected";
+            if (message.readiness != null && $Object.hasOwnProperty.call(message, "readiness"))
+                if (!$util.isString(message.readiness))
+                    return "readiness: string expected";
+            if (message.disposition != null && $Object.hasOwnProperty.call(message, "disposition"))
+                if (!$util.isString(message.disposition))
+                    return "disposition: string expected";
+            if (message.acceptedDegradations != null && $Object.hasOwnProperty.call(message, "acceptedDegradations"))
+                if (!$util.isInteger(message.acceptedDegradations) && !(message.acceptedDegradations && $util.isInteger(message.acceptedDegradations.low) && $util.isInteger(message.acceptedDegradations.high)))
+                    return "acceptedDegradations: integer|Long expected";
+            if (message.signer != null && $Object.hasOwnProperty.call(message, "signer"))
+                if (!$util.isString(message.signer))
+                    return "signer: string expected";
+            return null;
+        };
+
+        /**
+         * Creates a NativeReviewDecisionEvidence message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof atomic.NativeReviewDecisionEvidence
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {atomic.NativeReviewDecisionEvidence} NativeReviewDecisionEvidence
+         */
+        NativeReviewDecisionEvidence.fromObject = function (object, _depth) {
+            if (object instanceof $root.atomic.NativeReviewDecisionEvidence)
+                return object;
+            if (!$util.isObject(object))
+                throw $TypeError(".atomic.NativeReviewDecisionEvidence: object expected");
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var message = new $root.atomic.NativeReviewDecisionEvidence();
+            if (object.decision != null)
+                if (typeof object.decision !== "string" || object.decision.length)
+                    message.decision = $String(object.decision);
+            if (object.reportHash != null)
+                if (typeof object.reportHash !== "string" || object.reportHash.length)
+                    message.reportHash = $String(object.reportHash);
+            if (object.readiness != null)
+                if (typeof object.readiness !== "string" || object.readiness.length)
+                    message.readiness = $String(object.readiness);
+            if (object.disposition != null)
+                if (typeof object.disposition !== "string" || object.disposition.length)
+                    message.disposition = $String(object.disposition);
+            if (object.acceptedDegradations != null)
+                if (typeof object.acceptedDegradations === "object" ? object.acceptedDegradations.low || object.acceptedDegradations.high : $Number(object.acceptedDegradations) !== 0)
+                    if ($util.Long)
+                        message.acceptedDegradations = $util.Long.fromValue(object.acceptedDegradations, true);
+                    else if (typeof object.acceptedDegradations === "string")
+                        message.acceptedDegradations = $parseInt(object.acceptedDegradations, 10);
+                    else if (typeof object.acceptedDegradations === "number")
+                        message.acceptedDegradations = object.acceptedDegradations;
+                    else if (typeof object.acceptedDegradations === "object")
+                        message.acceptedDegradations = new $util.LongBits(object.acceptedDegradations.low >>> 0, object.acceptedDegradations.high >>> 0).toNumber(true);
+            if (object.signer != null)
+                if (typeof object.signer !== "string" || object.signer.length)
+                    message.signer = $String(object.signer);
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a NativeReviewDecisionEvidence message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof atomic.NativeReviewDecisionEvidence
+         * @static
+         * @param {atomic.NativeReviewDecisionEvidence} message NativeReviewDecisionEvidence
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        NativeReviewDecisionEvidence.toObject = function (message, options, _depth) {
+            if (!options)
+                options = {};
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var object = {};
+            if (options.defaults) {
+                object.decision = "";
+                object.reportHash = "";
+                object.readiness = "";
+                object.disposition = "";
+                if ($util.Long) {
+                    var long = new $util.Long(0, 0, true);
+                    object.acceptedDegradations = options.longs === $String ? long.toString() : options.longs === $Number ? long.toNumber() : typeof $BigInt !== "undefined" && options.longs === $BigInt ? long.toBigInt() : long;
+                } else
+                    object.acceptedDegradations = options.longs === $String ? "0" : typeof $BigInt !== "undefined" && options.longs === $BigInt ? $BigInt("0") : 0;
+                object.signer = "";
+            }
+            if (message.decision != null && $Object.hasOwnProperty.call(message, "decision"))
+                object.decision = message.decision;
+            if (message.reportHash != null && $Object.hasOwnProperty.call(message, "reportHash"))
+                object.reportHash = message.reportHash;
+            if (message.readiness != null && $Object.hasOwnProperty.call(message, "readiness"))
+                object.readiness = message.readiness;
+            if (message.disposition != null && $Object.hasOwnProperty.call(message, "disposition"))
+                object.disposition = message.disposition;
+            if (message.acceptedDegradations != null && $Object.hasOwnProperty.call(message, "acceptedDegradations"))
+                if (typeof $BigInt !== "undefined" && options.longs === $BigInt)
+                    object.acceptedDegradations = typeof message.acceptedDegradations === "number" ? $BigInt(message.acceptedDegradations) : $util.Long.fromBits(message.acceptedDegradations.low >>> 0, message.acceptedDegradations.high >>> 0, true).toBigInt();
+                else if (typeof message.acceptedDegradations === "number")
+                    object.acceptedDegradations = options.longs === $String ? $String(message.acceptedDegradations) : message.acceptedDegradations;
+                else
+                    object.acceptedDegradations = options.longs === $String ? $util.Long.prototype.toString.call(message.acceptedDegradations) : options.longs === $Number ? new $util.LongBits(message.acceptedDegradations.low >>> 0, message.acceptedDegradations.high >>> 0).toNumber(true) : message.acceptedDegradations;
+            if (message.signer != null && $Object.hasOwnProperty.call(message, "signer"))
+                object.signer = message.signer;
+            return object;
+        };
+
+        /**
+         * Converts this NativeReviewDecisionEvidence to JSON.
+         * @function toJSON
+         * @memberof atomic.NativeReviewDecisionEvidence
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        NativeReviewDecisionEvidence.prototype.toJSON = function() {
+            return NativeReviewDecisionEvidence.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the type url for NativeReviewDecisionEvidence
+         * @function getTypeUrl
+         * @memberof atomic.NativeReviewDecisionEvidence
+         * @static
+         * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns {string} The type url
+         */
+        NativeReviewDecisionEvidence.getTypeUrl = function(prefix) {
+            if (prefix === $undefined)
+                prefix = "type.googleapis.com";
+            return prefix + "/atomic.NativeReviewDecisionEvidence";
+        };
+
+        return NativeReviewDecisionEvidence;
+    })();
+
+    atomic.NativeReviewApprovalEvidence = (function() {
+
+        /**
+         * Properties of a NativeReviewApprovalEvidence.
+         * @typedef {Object} atomic.NativeReviewApprovalEvidence.$Properties
+         * @property {string|null} [approval] NativeReviewApprovalEvidence approval
+         * @property {string|null} [review] NativeReviewApprovalEvidence review
+         * @property {string|null} [contentHash] NativeReviewApprovalEvidence contentHash
+         * @property {string|null} [signer] NativeReviewApprovalEvidence signer
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+
+        /**
+         * Properties of a NativeReviewApprovalEvidence.
+         * @memberof atomic
+         * @interface INativeReviewApprovalEvidence
+         * @augments atomic.NativeReviewApprovalEvidence.$Properties
+         * @deprecated Use atomic.NativeReviewApprovalEvidence.$Properties instead.
+         */
+
+        /**
+         * Shape of a NativeReviewApprovalEvidence.
+         * @typedef {atomic.NativeReviewApprovalEvidence.$Properties} atomic.NativeReviewApprovalEvidence.$Shape
+         */
+
+        /**
+         * Constructs a new NativeReviewApprovalEvidence.
+         * @memberof atomic
+         * @classdesc Represents a NativeReviewApprovalEvidence.
+         * @constructor
+         * @param {atomic.NativeReviewApprovalEvidence.$Properties=} [properties] Properties to set
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+        var NativeReviewApprovalEvidence = function (properties) {
+            if (properties)
+                for (var keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        };
+
+        /**
+         * NativeReviewApprovalEvidence approval.
+         * @member {string} approval
+         * @memberof atomic.NativeReviewApprovalEvidence
+         * @instance
+         */
+        NativeReviewApprovalEvidence.prototype.approval = "";
+
+        /**
+         * NativeReviewApprovalEvidence review.
+         * @member {string} review
+         * @memberof atomic.NativeReviewApprovalEvidence
+         * @instance
+         */
+        NativeReviewApprovalEvidence.prototype.review = "";
+
+        /**
+         * NativeReviewApprovalEvidence contentHash.
+         * @member {string} contentHash
+         * @memberof atomic.NativeReviewApprovalEvidence
+         * @instance
+         */
+        NativeReviewApprovalEvidence.prototype.contentHash = "";
+
+        /**
+         * NativeReviewApprovalEvidence signer.
+         * @member {string} signer
+         * @memberof atomic.NativeReviewApprovalEvidence
+         * @instance
+         */
+        NativeReviewApprovalEvidence.prototype.signer = "";
+
+        /**
+         * Creates a new NativeReviewApprovalEvidence instance using the specified properties.
+         * @function create
+         * @memberof atomic.NativeReviewApprovalEvidence
+         * @static
+         * @param {atomic.NativeReviewApprovalEvidence.$Properties=} [properties] Properties to set
+         * @returns {atomic.NativeReviewApprovalEvidence} NativeReviewApprovalEvidence instance
+         * @type {{
+         *   (properties: atomic.NativeReviewApprovalEvidence.$Shape): atomic.NativeReviewApprovalEvidence & atomic.NativeReviewApprovalEvidence.$Shape;
+         *   (properties?: atomic.NativeReviewApprovalEvidence.$Properties): atomic.NativeReviewApprovalEvidence;
+         * }}
+         */
+        NativeReviewApprovalEvidence.create = function(properties) {
+            return new NativeReviewApprovalEvidence(properties);
+        };
+
+        /**
+         * Encodes the specified NativeReviewApprovalEvidence message. Does not implicitly {@link atomic.NativeReviewApprovalEvidence.verify|verify} messages.
+         * @function encode
+         * @memberof atomic.NativeReviewApprovalEvidence
+         * @static
+         * @param {atomic.NativeReviewApprovalEvidence.$Properties} message NativeReviewApprovalEvidence message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        NativeReviewApprovalEvidence.encode = function (message, writer, _depth) {
+            if (!writer)
+                writer = $Writer.create();
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            if (message.approval != null && $Object.hasOwnProperty.call(message, "approval") && message.approval !== "")
+                writer.uint32(/* id 1, wireType 2 =*/10).string(message.approval);
+            if (message.review != null && $Object.hasOwnProperty.call(message, "review") && message.review !== "")
+                writer.uint32(/* id 2, wireType 2 =*/18).string(message.review);
+            if (message.contentHash != null && $Object.hasOwnProperty.call(message, "contentHash") && message.contentHash !== "")
+                writer.uint32(/* id 3, wireType 2 =*/26).string(message.contentHash);
+            if (message.signer != null && $Object.hasOwnProperty.call(message, "signer") && message.signer !== "")
+                writer.uint32(/* id 4, wireType 2 =*/34).string(message.signer);
+            if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                for (var i = 0; i < message.$unknowns.length; ++i)
+                    writer.raw(message.$unknowns[i]);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified NativeReviewApprovalEvidence message, length delimited. Does not implicitly {@link atomic.NativeReviewApprovalEvidence.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof atomic.NativeReviewApprovalEvidence
+         * @static
+         * @param {atomic.NativeReviewApprovalEvidence.$Properties} message NativeReviewApprovalEvidence message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        NativeReviewApprovalEvidence.encodeDelimited = function(message, writer) {
+            return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+        };
+
+        /**
+         * Decodes a NativeReviewApprovalEvidence message from the specified reader or buffer.
+         * @function decode
+         * @memberof atomic.NativeReviewApprovalEvidence
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {atomic.NativeReviewApprovalEvidence & atomic.NativeReviewApprovalEvidence.$Shape} NativeReviewApprovalEvidence
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        NativeReviewApprovalEvidence.decode = function (reader, length, _end, _depth, _target) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $Reader.recursionLimit)
+                throw $Error("max depth exceeded");
+            var end, message, value;
+            if (length === $undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw $RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = _target || new $root.atomic.NativeReviewApprovalEvidence();
+            while (reader.pos < end) {
+                var start = reader.pos;
+                var tag = reader.tag();
+                if (tag === _end) {
+                    _end = $undefined;
+                    break;
+                }
+                var wireType = tag & 7;
+                switch (tag >>>= 3) {
+                case 1: {
+                        if (wireType !== 2)
+                            break;
+                        if ((value = reader.stringVerify()).length)
+                            message.approval = value;
+                        else
+                            delete message.approval;
+                        continue;
+                    }
+                case 2: {
+                        if (wireType !== 2)
+                            break;
+                        if ((value = reader.stringVerify()).length)
+                            message.review = value;
+                        else
+                            delete message.review;
+                        continue;
+                    }
+                case 3: {
+                        if (wireType !== 2)
+                            break;
+                        if ((value = reader.stringVerify()).length)
+                            message.contentHash = value;
+                        else
+                            delete message.contentHash;
+                        continue;
+                    }
+                case 4: {
+                        if (wireType !== 2)
+                            break;
+                        if ((value = reader.stringVerify()).length)
+                            message.signer = value;
+                        else
+                            delete message.signer;
+                        continue;
+                    }
+                }
+                reader.skipType(wireType, _depth, tag);
+                if (!reader.discardUnknown) {
+                    $util.makeProp(message, "$unknowns", false);
+                    (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                }
+            }
+            if (length !== $undefined) {
+                if (reader.pos !== end)
+                    throw $RangeError("index out of range");
+                reader.len = length;
+            }
+            if (_end !== $undefined)
+                throw $Error("missing end group");
+            return message;
+        };
+
+        /**
+         * Decodes a NativeReviewApprovalEvidence message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof atomic.NativeReviewApprovalEvidence
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {atomic.NativeReviewApprovalEvidence & atomic.NativeReviewApprovalEvidence.$Shape} NativeReviewApprovalEvidence
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        NativeReviewApprovalEvidence.decodeDelimited = function(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.size());
+        };
+
+        /**
+         * Verifies a NativeReviewApprovalEvidence message.
+         * @function verify
+         * @memberof atomic.NativeReviewApprovalEvidence
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        NativeReviewApprovalEvidence.verify = function (message, _depth) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                return "max depth exceeded";
+            if (message.approval != null && $Object.hasOwnProperty.call(message, "approval"))
+                if (!$util.isString(message.approval))
+                    return "approval: string expected";
+            if (message.review != null && $Object.hasOwnProperty.call(message, "review"))
+                if (!$util.isString(message.review))
+                    return "review: string expected";
+            if (message.contentHash != null && $Object.hasOwnProperty.call(message, "contentHash"))
+                if (!$util.isString(message.contentHash))
+                    return "contentHash: string expected";
+            if (message.signer != null && $Object.hasOwnProperty.call(message, "signer"))
+                if (!$util.isString(message.signer))
+                    return "signer: string expected";
+            return null;
+        };
+
+        /**
+         * Creates a NativeReviewApprovalEvidence message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof atomic.NativeReviewApprovalEvidence
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {atomic.NativeReviewApprovalEvidence} NativeReviewApprovalEvidence
+         */
+        NativeReviewApprovalEvidence.fromObject = function (object, _depth) {
+            if (object instanceof $root.atomic.NativeReviewApprovalEvidence)
+                return object;
+            if (!$util.isObject(object))
+                throw $TypeError(".atomic.NativeReviewApprovalEvidence: object expected");
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var message = new $root.atomic.NativeReviewApprovalEvidence();
+            if (object.approval != null)
+                if (typeof object.approval !== "string" || object.approval.length)
+                    message.approval = $String(object.approval);
+            if (object.review != null)
+                if (typeof object.review !== "string" || object.review.length)
+                    message.review = $String(object.review);
+            if (object.contentHash != null)
+                if (typeof object.contentHash !== "string" || object.contentHash.length)
+                    message.contentHash = $String(object.contentHash);
+            if (object.signer != null)
+                if (typeof object.signer !== "string" || object.signer.length)
+                    message.signer = $String(object.signer);
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a NativeReviewApprovalEvidence message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof atomic.NativeReviewApprovalEvidence
+         * @static
+         * @param {atomic.NativeReviewApprovalEvidence} message NativeReviewApprovalEvidence
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        NativeReviewApprovalEvidence.toObject = function (message, options, _depth) {
+            if (!options)
+                options = {};
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var object = {};
+            if (options.defaults) {
+                object.approval = "";
+                object.review = "";
+                object.contentHash = "";
+                object.signer = "";
+            }
+            if (message.approval != null && $Object.hasOwnProperty.call(message, "approval"))
+                object.approval = message.approval;
+            if (message.review != null && $Object.hasOwnProperty.call(message, "review"))
+                object.review = message.review;
+            if (message.contentHash != null && $Object.hasOwnProperty.call(message, "contentHash"))
+                object.contentHash = message.contentHash;
+            if (message.signer != null && $Object.hasOwnProperty.call(message, "signer"))
+                object.signer = message.signer;
+            return object;
+        };
+
+        /**
+         * Converts this NativeReviewApprovalEvidence to JSON.
+         * @function toJSON
+         * @memberof atomic.NativeReviewApprovalEvidence
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        NativeReviewApprovalEvidence.prototype.toJSON = function() {
+            return NativeReviewApprovalEvidence.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the type url for NativeReviewApprovalEvidence
+         * @function getTypeUrl
+         * @memberof atomic.NativeReviewApprovalEvidence
+         * @static
+         * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns {string} The type url
+         */
+        NativeReviewApprovalEvidence.getTypeUrl = function(prefix) {
+            if (prefix === $undefined)
+                prefix = "type.googleapis.com";
+            return prefix + "/atomic.NativeReviewApprovalEvidence";
+        };
+
+        return NativeReviewApprovalEvidence;
     })();
 
     atomic.GetVaultEntryRequest = (function() {
@@ -51956,6 +54272,7 @@ $root.atomic = (function() {
          * Properties of a GetWorkflowSnapshotRequest.
          * @typedef {Object} atomic.GetWorkflowSnapshotRequest.$Properties
          * @property {atomic.RepositoryRef.$Properties|null} [repository] GetWorkflowSnapshotRequest repository
+         * @property {Uint8Array|null} [reviewDocument] GetWorkflowSnapshotRequest reviewDocument
          * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
          */
 
@@ -51996,6 +54313,23 @@ $root.atomic = (function() {
         GetWorkflowSnapshotRequest.prototype.repository = null;
 
         /**
+         * GetWorkflowSnapshotRequest reviewDocument.
+         * @member {Uint8Array|null|undefined} reviewDocument
+         * @memberof atomic.GetWorkflowSnapshotRequest
+         * @instance
+         */
+        GetWorkflowSnapshotRequest.prototype.reviewDocument = null;
+
+        // OneOf field names bound to virtual getters and setters
+        var $oneOfFields;
+
+        // Virtual OneOf for proto3 optional field
+        $Object.defineProperty(GetWorkflowSnapshotRequest.prototype, "_review_document", {
+            get: $util.oneOfGetter($oneOfFields = ["reviewDocument"]),
+            set: $util.oneOfSetter($oneOfFields)
+        });
+
+        /**
          * Creates a new GetWorkflowSnapshotRequest instance using the specified properties.
          * @function create
          * @memberof atomic.GetWorkflowSnapshotRequest
@@ -52029,6 +54363,8 @@ $root.atomic = (function() {
                 throw $Error("max depth exceeded");
             if (message.repository != null && $Object.hasOwnProperty.call(message, "repository"))
                 $root.atomic.RepositoryRef.encode(message.repository, writer.uint32(/* id 1, wireType 2 =*/10).fork(), _depth + 1).ldelim();
+            if (message.reviewDocument != null && $Object.hasOwnProperty.call(message, "reviewDocument"))
+                writer.uint32(/* id 2, wireType 2 =*/18).bytes(message.reviewDocument);
             if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                 for (var i = 0; i < message.$unknowns.length; ++i)
                     writer.raw(message.$unknowns[i]);
@@ -52092,6 +54428,13 @@ $root.atomic = (function() {
                         message.repository = $root.atomic.RepositoryRef.decode(reader, reader.size(), $undefined, _depth + 1, message.repository);
                         continue;
                     }
+                case 2: {
+                        if (wireType !== 2)
+                            break;
+                        message.reviewDocument = reader.bytes();
+                        message._review_document = "reviewDocument";
+                        continue;
+                    }
                 }
                 reader.skipType(wireType, _depth, tag);
                 if (!reader.discardUnknown) {
@@ -52140,10 +54483,16 @@ $root.atomic = (function() {
                 _depth = 0;
             if (_depth > $util.recursionLimit)
                 return "max depth exceeded";
+            var properties = {};
             if (message.repository != null && $Object.hasOwnProperty.call(message, "repository")) {
                 var error = $root.atomic.RepositoryRef.verify(message.repository, _depth + 1);
                 if (error)
                     return "repository." + error;
+            }
+            if (message.reviewDocument != null && $Object.hasOwnProperty.call(message, "reviewDocument")) {
+                properties._review_document = 1;
+                if (!(message.reviewDocument && typeof message.reviewDocument.length === "number" || $util.isString(message.reviewDocument)))
+                    return "reviewDocument: buffer expected";
             }
             return null;
         };
@@ -52171,6 +54520,11 @@ $root.atomic = (function() {
                     throw $TypeError(".atomic.GetWorkflowSnapshotRequest.repository: object expected");
                 message.repository = $root.atomic.RepositoryRef.fromObject(object.repository, _depth + 1);
             }
+            if (object.reviewDocument != null)
+                if (typeof object.reviewDocument === "string")
+                    $util.base64.decode(object.reviewDocument, message.reviewDocument = $util.newBuffer($util.base64.length(object.reviewDocument)), 0);
+                else if (object.reviewDocument.length >= 0)
+                    message.reviewDocument = object.reviewDocument;
             return message;
         };
 
@@ -52195,6 +54549,8 @@ $root.atomic = (function() {
                 object.repository = null;
             if (message.repository != null && $Object.hasOwnProperty.call(message, "repository"))
                 object.repository = $root.atomic.RepositoryRef.toObject(message.repository, options, _depth + 1);
+            if (message.reviewDocument != null && $Object.hasOwnProperty.call(message, "reviewDocument"))
+                object.reviewDocument = options.bytes === $String ? $util.base64.encode(message.reviewDocument, 0, message.reviewDocument.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.reviewDocument) : message.reviewDocument;
             return object;
         };
 
@@ -52237,6 +54593,7 @@ $root.atomic = (function() {
          * @property {string|null} [identity] GetWorkflowSnapshotResponse identity
          * @property {Array.<atomic.KGNode.$Properties>|null} [nodes] GetWorkflowSnapshotResponse nodes
          * @property {Array.<atomic.KGEdge.$Properties>|null} [edges] GetWorkflowSnapshotResponse edges
+         * @property {string|null} [reviewPreviewIdentity] GetWorkflowSnapshotResponse reviewPreviewIdentity
          * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
          */
 
@@ -52319,6 +54676,23 @@ $root.atomic = (function() {
         GetWorkflowSnapshotResponse.prototype.edges = $util.emptyArray;
 
         /**
+         * GetWorkflowSnapshotResponse reviewPreviewIdentity.
+         * @member {string|null|undefined} reviewPreviewIdentity
+         * @memberof atomic.GetWorkflowSnapshotResponse
+         * @instance
+         */
+        GetWorkflowSnapshotResponse.prototype.reviewPreviewIdentity = null;
+
+        // OneOf field names bound to virtual getters and setters
+        var $oneOfFields;
+
+        // Virtual OneOf for proto3 optional field
+        $Object.defineProperty(GetWorkflowSnapshotResponse.prototype, "_review_preview_identity", {
+            get: $util.oneOfGetter($oneOfFields = ["reviewPreviewIdentity"]),
+            set: $util.oneOfSetter($oneOfFields)
+        });
+
+        /**
          * Creates a new GetWorkflowSnapshotResponse instance using the specified properties.
          * @function create
          * @memberof atomic.GetWorkflowSnapshotResponse
@@ -52364,6 +54738,8 @@ $root.atomic = (function() {
             if (message.edges != null && message.edges.length)
                 for (var i = 0; i < message.edges.length; ++i)
                     $root.atomic.KGEdge.encode(message.edges[i], writer.uint32(/* id 6, wireType 2 =*/50).fork(), _depth + 1).ldelim();
+            if (message.reviewPreviewIdentity != null && $Object.hasOwnProperty.call(message, "reviewPreviewIdentity"))
+                writer.uint32(/* id 7, wireType 2 =*/58).string(message.reviewPreviewIdentity);
             if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                 for (var i = 0; i < message.$unknowns.length; ++i)
                     writer.raw(message.$unknowns[i]);
@@ -52473,6 +54849,13 @@ $root.atomic = (function() {
                         message.edges.push($root.atomic.KGEdge.decode(reader, reader.size(), $undefined, _depth + 1));
                         continue;
                     }
+                case 7: {
+                        if (wireType !== 2)
+                            break;
+                        message.reviewPreviewIdentity = reader.stringVerify();
+                        message._review_preview_identity = "reviewPreviewIdentity";
+                        continue;
+                    }
                 }
                 reader.skipType(wireType, _depth, tag);
                 if (!reader.discardUnknown) {
@@ -52521,6 +54904,7 @@ $root.atomic = (function() {
                 _depth = 0;
             if (_depth > $util.recursionLimit)
                 return "max depth exceeded";
+            var properties = {};
             if (message.apiVersion != null && $Object.hasOwnProperty.call(message, "apiVersion"))
                 if (!$util.isInteger(message.apiVersion))
                     return "apiVersion: integer expected";
@@ -52550,6 +54934,11 @@ $root.atomic = (function() {
                     if (error)
                         return "edges." + error;
                 }
+            }
+            if (message.reviewPreviewIdentity != null && $Object.hasOwnProperty.call(message, "reviewPreviewIdentity")) {
+                properties._review_preview_identity = 1;
+                if (!$util.isString(message.reviewPreviewIdentity))
+                    return "reviewPreviewIdentity: string expected";
             }
             return null;
         };
@@ -52604,6 +54993,8 @@ $root.atomic = (function() {
                     message.edges[i] = $root.atomic.KGEdge.fromObject(object.edges[i], _depth + 1);
                 }
             }
+            if (object.reviewPreviewIdentity != null)
+                message.reviewPreviewIdentity = $String(object.reviewPreviewIdentity);
             return message;
         };
 
@@ -52652,6 +55043,8 @@ $root.atomic = (function() {
                 for (var j = 0; j < message.edges.length; ++j)
                     object.edges[j] = $root.atomic.KGEdge.toObject(message.edges[j], options, _depth + 1);
             }
+            if (message.reviewPreviewIdentity != null && $Object.hasOwnProperty.call(message, "reviewPreviewIdentity"))
+                object.reviewPreviewIdentity = message.reviewPreviewIdentity;
             return object;
         };
 
@@ -53674,6 +56067,5626 @@ $root.atomic = (function() {
         };
 
         return MaintainKnowledgeGraphResponse;
+    })();
+
+    atomic.GenerateReviewRequest = (function() {
+
+        /**
+         * Properties of a GenerateReviewRequest.
+         * @typedef {Object} atomic.GenerateReviewRequest.$Properties
+         * @property {atomic.RepositoryRef.$Properties|null} [repository] GenerateReviewRequest repository
+         * @property {string|null} [turn] GenerateReviewRequest turn
+         * @property {string|null} [intent] GenerateReviewRequest intent
+         * @property {string|null} [change] GenerateReviewRequest change
+         * @property {string|null} [view] GenerateReviewRequest view
+         * @property {string|null} [fromView] GenerateReviewRequest fromView
+         * @property {string|null} [toView] GenerateReviewRequest toView
+         * @property {Uint8Array|null} [findings] GenerateReviewRequest findings
+         * @property {Uint8Array|null} [riskProfile] GenerateReviewRequest riskProfile
+         * @property {string|null} [sessionId] GenerateReviewRequest sessionId
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+
+        /**
+         * Properties of a GenerateReviewRequest.
+         * @memberof atomic
+         * @interface IGenerateReviewRequest
+         * @augments atomic.GenerateReviewRequest.$Properties
+         * @deprecated Use atomic.GenerateReviewRequest.$Properties instead.
+         */
+
+        /**
+         * Shape of a GenerateReviewRequest.
+         * @typedef {atomic.GenerateReviewRequest.$Properties} atomic.GenerateReviewRequest.$Shape
+         */
+
+        /**
+         * Constructs a new GenerateReviewRequest.
+         * @memberof atomic
+         * @classdesc Represents a GenerateReviewRequest.
+         * @constructor
+         * @param {atomic.GenerateReviewRequest.$Properties=} [properties] Properties to set
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+        var GenerateReviewRequest = function (properties) {
+            if (properties)
+                for (var keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        };
+
+        /**
+         * GenerateReviewRequest repository.
+         * @member {atomic.RepositoryRef.$Properties|null|undefined} repository
+         * @memberof atomic.GenerateReviewRequest
+         * @instance
+         */
+        GenerateReviewRequest.prototype.repository = null;
+
+        /**
+         * GenerateReviewRequest turn.
+         * @member {string|null|undefined} turn
+         * @memberof atomic.GenerateReviewRequest
+         * @instance
+         */
+        GenerateReviewRequest.prototype.turn = null;
+
+        /**
+         * GenerateReviewRequest intent.
+         * @member {string|null|undefined} intent
+         * @memberof atomic.GenerateReviewRequest
+         * @instance
+         */
+        GenerateReviewRequest.prototype.intent = null;
+
+        /**
+         * GenerateReviewRequest change.
+         * @member {string|null|undefined} change
+         * @memberof atomic.GenerateReviewRequest
+         * @instance
+         */
+        GenerateReviewRequest.prototype.change = null;
+
+        /**
+         * GenerateReviewRequest view.
+         * @member {string|null|undefined} view
+         * @memberof atomic.GenerateReviewRequest
+         * @instance
+         */
+        GenerateReviewRequest.prototype.view = null;
+
+        /**
+         * GenerateReviewRequest fromView.
+         * @member {string|null|undefined} fromView
+         * @memberof atomic.GenerateReviewRequest
+         * @instance
+         */
+        GenerateReviewRequest.prototype.fromView = null;
+
+        /**
+         * GenerateReviewRequest toView.
+         * @member {string|null|undefined} toView
+         * @memberof atomic.GenerateReviewRequest
+         * @instance
+         */
+        GenerateReviewRequest.prototype.toView = null;
+
+        /**
+         * GenerateReviewRequest findings.
+         * @member {Uint8Array|null|undefined} findings
+         * @memberof atomic.GenerateReviewRequest
+         * @instance
+         */
+        GenerateReviewRequest.prototype.findings = null;
+
+        /**
+         * GenerateReviewRequest riskProfile.
+         * @member {Uint8Array|null|undefined} riskProfile
+         * @memberof atomic.GenerateReviewRequest
+         * @instance
+         */
+        GenerateReviewRequest.prototype.riskProfile = null;
+
+        /**
+         * GenerateReviewRequest sessionId.
+         * @member {string|null|undefined} sessionId
+         * @memberof atomic.GenerateReviewRequest
+         * @instance
+         */
+        GenerateReviewRequest.prototype.sessionId = null;
+
+        // OneOf field names bound to virtual getters and setters
+        var $oneOfFields;
+
+        // Virtual OneOf for proto3 optional field
+        $Object.defineProperty(GenerateReviewRequest.prototype, "_turn", {
+            get: $util.oneOfGetter($oneOfFields = ["turn"]),
+            set: $util.oneOfSetter($oneOfFields)
+        });
+
+        // Virtual OneOf for proto3 optional field
+        $Object.defineProperty(GenerateReviewRequest.prototype, "_intent", {
+            get: $util.oneOfGetter($oneOfFields = ["intent"]),
+            set: $util.oneOfSetter($oneOfFields)
+        });
+
+        // Virtual OneOf for proto3 optional field
+        $Object.defineProperty(GenerateReviewRequest.prototype, "_change", {
+            get: $util.oneOfGetter($oneOfFields = ["change"]),
+            set: $util.oneOfSetter($oneOfFields)
+        });
+
+        // Virtual OneOf for proto3 optional field
+        $Object.defineProperty(GenerateReviewRequest.prototype, "_view", {
+            get: $util.oneOfGetter($oneOfFields = ["view"]),
+            set: $util.oneOfSetter($oneOfFields)
+        });
+
+        // Virtual OneOf for proto3 optional field
+        $Object.defineProperty(GenerateReviewRequest.prototype, "_from_view", {
+            get: $util.oneOfGetter($oneOfFields = ["fromView"]),
+            set: $util.oneOfSetter($oneOfFields)
+        });
+
+        // Virtual OneOf for proto3 optional field
+        $Object.defineProperty(GenerateReviewRequest.prototype, "_to_view", {
+            get: $util.oneOfGetter($oneOfFields = ["toView"]),
+            set: $util.oneOfSetter($oneOfFields)
+        });
+
+        // Virtual OneOf for proto3 optional field
+        $Object.defineProperty(GenerateReviewRequest.prototype, "_findings", {
+            get: $util.oneOfGetter($oneOfFields = ["findings"]),
+            set: $util.oneOfSetter($oneOfFields)
+        });
+
+        // Virtual OneOf for proto3 optional field
+        $Object.defineProperty(GenerateReviewRequest.prototype, "_risk_profile", {
+            get: $util.oneOfGetter($oneOfFields = ["riskProfile"]),
+            set: $util.oneOfSetter($oneOfFields)
+        });
+
+        // Virtual OneOf for proto3 optional field
+        $Object.defineProperty(GenerateReviewRequest.prototype, "_session_id", {
+            get: $util.oneOfGetter($oneOfFields = ["sessionId"]),
+            set: $util.oneOfSetter($oneOfFields)
+        });
+
+        /**
+         * Creates a new GenerateReviewRequest instance using the specified properties.
+         * @function create
+         * @memberof atomic.GenerateReviewRequest
+         * @static
+         * @param {atomic.GenerateReviewRequest.$Properties=} [properties] Properties to set
+         * @returns {atomic.GenerateReviewRequest} GenerateReviewRequest instance
+         * @type {{
+         *   (properties: atomic.GenerateReviewRequest.$Shape): atomic.GenerateReviewRequest & atomic.GenerateReviewRequest.$Shape;
+         *   (properties?: atomic.GenerateReviewRequest.$Properties): atomic.GenerateReviewRequest;
+         * }}
+         */
+        GenerateReviewRequest.create = function(properties) {
+            return new GenerateReviewRequest(properties);
+        };
+
+        /**
+         * Encodes the specified GenerateReviewRequest message. Does not implicitly {@link atomic.GenerateReviewRequest.verify|verify} messages.
+         * @function encode
+         * @memberof atomic.GenerateReviewRequest
+         * @static
+         * @param {atomic.GenerateReviewRequest.$Properties} message GenerateReviewRequest message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        GenerateReviewRequest.encode = function (message, writer, _depth) {
+            if (!writer)
+                writer = $Writer.create();
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            if (message.repository != null && $Object.hasOwnProperty.call(message, "repository"))
+                $root.atomic.RepositoryRef.encode(message.repository, writer.uint32(/* id 1, wireType 2 =*/10).fork(), _depth + 1).ldelim();
+            if (message.turn != null && $Object.hasOwnProperty.call(message, "turn"))
+                writer.uint32(/* id 2, wireType 2 =*/18).string(message.turn);
+            if (message.intent != null && $Object.hasOwnProperty.call(message, "intent"))
+                writer.uint32(/* id 3, wireType 2 =*/26).string(message.intent);
+            if (message.change != null && $Object.hasOwnProperty.call(message, "change"))
+                writer.uint32(/* id 4, wireType 2 =*/34).string(message.change);
+            if (message.view != null && $Object.hasOwnProperty.call(message, "view"))
+                writer.uint32(/* id 5, wireType 2 =*/42).string(message.view);
+            if (message.fromView != null && $Object.hasOwnProperty.call(message, "fromView"))
+                writer.uint32(/* id 6, wireType 2 =*/50).string(message.fromView);
+            if (message.toView != null && $Object.hasOwnProperty.call(message, "toView"))
+                writer.uint32(/* id 7, wireType 2 =*/58).string(message.toView);
+            if (message.findings != null && $Object.hasOwnProperty.call(message, "findings"))
+                writer.uint32(/* id 8, wireType 2 =*/66).bytes(message.findings);
+            if (message.riskProfile != null && $Object.hasOwnProperty.call(message, "riskProfile"))
+                writer.uint32(/* id 9, wireType 2 =*/74).bytes(message.riskProfile);
+            if (message.sessionId != null && $Object.hasOwnProperty.call(message, "sessionId"))
+                writer.uint32(/* id 10, wireType 2 =*/82).string(message.sessionId);
+            if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                for (var i = 0; i < message.$unknowns.length; ++i)
+                    writer.raw(message.$unknowns[i]);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified GenerateReviewRequest message, length delimited. Does not implicitly {@link atomic.GenerateReviewRequest.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof atomic.GenerateReviewRequest
+         * @static
+         * @param {atomic.GenerateReviewRequest.$Properties} message GenerateReviewRequest message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        GenerateReviewRequest.encodeDelimited = function(message, writer) {
+            return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+        };
+
+        /**
+         * Decodes a GenerateReviewRequest message from the specified reader or buffer.
+         * @function decode
+         * @memberof atomic.GenerateReviewRequest
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {atomic.GenerateReviewRequest & atomic.GenerateReviewRequest.$Shape} GenerateReviewRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        GenerateReviewRequest.decode = function (reader, length, _end, _depth, _target) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $Reader.recursionLimit)
+                throw $Error("max depth exceeded");
+            var end, message, value;
+            if (length === $undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw $RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = _target || new $root.atomic.GenerateReviewRequest();
+            while (reader.pos < end) {
+                var start = reader.pos;
+                var tag = reader.tag();
+                if (tag === _end) {
+                    _end = $undefined;
+                    break;
+                }
+                var wireType = tag & 7;
+                switch (tag >>>= 3) {
+                case 1: {
+                        if (wireType !== 2)
+                            break;
+                        message.repository = $root.atomic.RepositoryRef.decode(reader, reader.size(), $undefined, _depth + 1, message.repository);
+                        continue;
+                    }
+                case 2: {
+                        if (wireType !== 2)
+                            break;
+                        message.turn = reader.stringVerify();
+                        message._turn = "turn";
+                        continue;
+                    }
+                case 3: {
+                        if (wireType !== 2)
+                            break;
+                        message.intent = reader.stringVerify();
+                        message._intent = "intent";
+                        continue;
+                    }
+                case 4: {
+                        if (wireType !== 2)
+                            break;
+                        message.change = reader.stringVerify();
+                        message._change = "change";
+                        continue;
+                    }
+                case 5: {
+                        if (wireType !== 2)
+                            break;
+                        message.view = reader.stringVerify();
+                        message._view = "view";
+                        continue;
+                    }
+                case 6: {
+                        if (wireType !== 2)
+                            break;
+                        message.fromView = reader.stringVerify();
+                        message._from_view = "fromView";
+                        continue;
+                    }
+                case 7: {
+                        if (wireType !== 2)
+                            break;
+                        message.toView = reader.stringVerify();
+                        message._to_view = "toView";
+                        continue;
+                    }
+                case 8: {
+                        if (wireType !== 2)
+                            break;
+                        message.findings = reader.bytes();
+                        message._findings = "findings";
+                        continue;
+                    }
+                case 9: {
+                        if (wireType !== 2)
+                            break;
+                        message.riskProfile = reader.bytes();
+                        message._risk_profile = "riskProfile";
+                        continue;
+                    }
+                case 10: {
+                        if (wireType !== 2)
+                            break;
+                        message.sessionId = reader.stringVerify();
+                        message._session_id = "sessionId";
+                        continue;
+                    }
+                }
+                reader.skipType(wireType, _depth, tag);
+                if (!reader.discardUnknown) {
+                    $util.makeProp(message, "$unknowns", false);
+                    (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                }
+            }
+            if (length !== $undefined) {
+                if (reader.pos !== end)
+                    throw $RangeError("index out of range");
+                reader.len = length;
+            }
+            if (_end !== $undefined)
+                throw $Error("missing end group");
+            return message;
+        };
+
+        /**
+         * Decodes a GenerateReviewRequest message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof atomic.GenerateReviewRequest
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {atomic.GenerateReviewRequest & atomic.GenerateReviewRequest.$Shape} GenerateReviewRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        GenerateReviewRequest.decodeDelimited = function(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.size());
+        };
+
+        /**
+         * Verifies a GenerateReviewRequest message.
+         * @function verify
+         * @memberof atomic.GenerateReviewRequest
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        GenerateReviewRequest.verify = function (message, _depth) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                return "max depth exceeded";
+            var properties = {};
+            if (message.repository != null && $Object.hasOwnProperty.call(message, "repository")) {
+                var error = $root.atomic.RepositoryRef.verify(message.repository, _depth + 1);
+                if (error)
+                    return "repository." + error;
+            }
+            if (message.turn != null && $Object.hasOwnProperty.call(message, "turn")) {
+                properties._turn = 1;
+                if (!$util.isString(message.turn))
+                    return "turn: string expected";
+            }
+            if (message.intent != null && $Object.hasOwnProperty.call(message, "intent")) {
+                properties._intent = 1;
+                if (!$util.isString(message.intent))
+                    return "intent: string expected";
+            }
+            if (message.change != null && $Object.hasOwnProperty.call(message, "change")) {
+                properties._change = 1;
+                if (!$util.isString(message.change))
+                    return "change: string expected";
+            }
+            if (message.view != null && $Object.hasOwnProperty.call(message, "view")) {
+                properties._view = 1;
+                if (!$util.isString(message.view))
+                    return "view: string expected";
+            }
+            if (message.fromView != null && $Object.hasOwnProperty.call(message, "fromView")) {
+                properties._from_view = 1;
+                if (!$util.isString(message.fromView))
+                    return "fromView: string expected";
+            }
+            if (message.toView != null && $Object.hasOwnProperty.call(message, "toView")) {
+                properties._to_view = 1;
+                if (!$util.isString(message.toView))
+                    return "toView: string expected";
+            }
+            if (message.findings != null && $Object.hasOwnProperty.call(message, "findings")) {
+                properties._findings = 1;
+                if (!(message.findings && typeof message.findings.length === "number" || $util.isString(message.findings)))
+                    return "findings: buffer expected";
+            }
+            if (message.riskProfile != null && $Object.hasOwnProperty.call(message, "riskProfile")) {
+                properties._risk_profile = 1;
+                if (!(message.riskProfile && typeof message.riskProfile.length === "number" || $util.isString(message.riskProfile)))
+                    return "riskProfile: buffer expected";
+            }
+            if (message.sessionId != null && $Object.hasOwnProperty.call(message, "sessionId")) {
+                properties._session_id = 1;
+                if (!$util.isString(message.sessionId))
+                    return "sessionId: string expected";
+            }
+            return null;
+        };
+
+        /**
+         * Creates a GenerateReviewRequest message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof atomic.GenerateReviewRequest
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {atomic.GenerateReviewRequest} GenerateReviewRequest
+         */
+        GenerateReviewRequest.fromObject = function (object, _depth) {
+            if (object instanceof $root.atomic.GenerateReviewRequest)
+                return object;
+            if (!$util.isObject(object))
+                throw $TypeError(".atomic.GenerateReviewRequest: object expected");
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var message = new $root.atomic.GenerateReviewRequest();
+            if (object.repository != null) {
+                if (!$util.isObject(object.repository))
+                    throw $TypeError(".atomic.GenerateReviewRequest.repository: object expected");
+                message.repository = $root.atomic.RepositoryRef.fromObject(object.repository, _depth + 1);
+            }
+            if (object.turn != null)
+                message.turn = $String(object.turn);
+            if (object.intent != null)
+                message.intent = $String(object.intent);
+            if (object.change != null)
+                message.change = $String(object.change);
+            if (object.view != null)
+                message.view = $String(object.view);
+            if (object.fromView != null)
+                message.fromView = $String(object.fromView);
+            if (object.toView != null)
+                message.toView = $String(object.toView);
+            if (object.findings != null)
+                if (typeof object.findings === "string")
+                    $util.base64.decode(object.findings, message.findings = $util.newBuffer($util.base64.length(object.findings)), 0);
+                else if (object.findings.length >= 0)
+                    message.findings = object.findings;
+            if (object.riskProfile != null)
+                if (typeof object.riskProfile === "string")
+                    $util.base64.decode(object.riskProfile, message.riskProfile = $util.newBuffer($util.base64.length(object.riskProfile)), 0);
+                else if (object.riskProfile.length >= 0)
+                    message.riskProfile = object.riskProfile;
+            if (object.sessionId != null)
+                message.sessionId = $String(object.sessionId);
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a GenerateReviewRequest message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof atomic.GenerateReviewRequest
+         * @static
+         * @param {atomic.GenerateReviewRequest} message GenerateReviewRequest
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        GenerateReviewRequest.toObject = function (message, options, _depth) {
+            if (!options)
+                options = {};
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var object = {};
+            if (options.defaults)
+                object.repository = null;
+            if (message.repository != null && $Object.hasOwnProperty.call(message, "repository"))
+                object.repository = $root.atomic.RepositoryRef.toObject(message.repository, options, _depth + 1);
+            if (message.turn != null && $Object.hasOwnProperty.call(message, "turn"))
+                object.turn = message.turn;
+            if (message.intent != null && $Object.hasOwnProperty.call(message, "intent"))
+                object.intent = message.intent;
+            if (message.change != null && $Object.hasOwnProperty.call(message, "change"))
+                object.change = message.change;
+            if (message.view != null && $Object.hasOwnProperty.call(message, "view"))
+                object.view = message.view;
+            if (message.fromView != null && $Object.hasOwnProperty.call(message, "fromView"))
+                object.fromView = message.fromView;
+            if (message.toView != null && $Object.hasOwnProperty.call(message, "toView"))
+                object.toView = message.toView;
+            if (message.findings != null && $Object.hasOwnProperty.call(message, "findings"))
+                object.findings = options.bytes === $String ? $util.base64.encode(message.findings, 0, message.findings.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.findings) : message.findings;
+            if (message.riskProfile != null && $Object.hasOwnProperty.call(message, "riskProfile"))
+                object.riskProfile = options.bytes === $String ? $util.base64.encode(message.riskProfile, 0, message.riskProfile.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.riskProfile) : message.riskProfile;
+            if (message.sessionId != null && $Object.hasOwnProperty.call(message, "sessionId"))
+                object.sessionId = message.sessionId;
+            return object;
+        };
+
+        /**
+         * Converts this GenerateReviewRequest to JSON.
+         * @function toJSON
+         * @memberof atomic.GenerateReviewRequest
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        GenerateReviewRequest.prototype.toJSON = function() {
+            return GenerateReviewRequest.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the type url for GenerateReviewRequest
+         * @function getTypeUrl
+         * @memberof atomic.GenerateReviewRequest
+         * @static
+         * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns {string} The type url
+         */
+        GenerateReviewRequest.getTypeUrl = function(prefix) {
+            if (prefix === $undefined)
+                prefix = "type.googleapis.com";
+            return prefix + "/atomic.GenerateReviewRequest";
+        };
+
+        return GenerateReviewRequest;
+    })();
+
+    atomic.GenerateReviewResponse = (function() {
+
+        /**
+         * Properties of a GenerateReviewResponse.
+         * @typedef {Object} atomic.GenerateReviewResponse.$Properties
+         * @property {atomic.VersionedBytes.$Properties|null} [report] GenerateReviewResponse report
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+
+        /**
+         * Properties of a GenerateReviewResponse.
+         * @memberof atomic
+         * @interface IGenerateReviewResponse
+         * @augments atomic.GenerateReviewResponse.$Properties
+         * @deprecated Use atomic.GenerateReviewResponse.$Properties instead.
+         */
+
+        /**
+         * Shape of a GenerateReviewResponse.
+         * @typedef {atomic.GenerateReviewResponse.$Properties} atomic.GenerateReviewResponse.$Shape
+         */
+
+        /**
+         * Constructs a new GenerateReviewResponse.
+         * @memberof atomic
+         * @classdesc Represents a GenerateReviewResponse.
+         * @constructor
+         * @param {atomic.GenerateReviewResponse.$Properties=} [properties] Properties to set
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+        var GenerateReviewResponse = function (properties) {
+            if (properties)
+                for (var keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        };
+
+        /**
+         * GenerateReviewResponse report.
+         * @member {atomic.VersionedBytes.$Properties|null|undefined} report
+         * @memberof atomic.GenerateReviewResponse
+         * @instance
+         */
+        GenerateReviewResponse.prototype.report = null;
+
+        /**
+         * Creates a new GenerateReviewResponse instance using the specified properties.
+         * @function create
+         * @memberof atomic.GenerateReviewResponse
+         * @static
+         * @param {atomic.GenerateReviewResponse.$Properties=} [properties] Properties to set
+         * @returns {atomic.GenerateReviewResponse} GenerateReviewResponse instance
+         * @type {{
+         *   (properties: atomic.GenerateReviewResponse.$Shape): atomic.GenerateReviewResponse & atomic.GenerateReviewResponse.$Shape;
+         *   (properties?: atomic.GenerateReviewResponse.$Properties): atomic.GenerateReviewResponse;
+         * }}
+         */
+        GenerateReviewResponse.create = function(properties) {
+            return new GenerateReviewResponse(properties);
+        };
+
+        /**
+         * Encodes the specified GenerateReviewResponse message. Does not implicitly {@link atomic.GenerateReviewResponse.verify|verify} messages.
+         * @function encode
+         * @memberof atomic.GenerateReviewResponse
+         * @static
+         * @param {atomic.GenerateReviewResponse.$Properties} message GenerateReviewResponse message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        GenerateReviewResponse.encode = function (message, writer, _depth) {
+            if (!writer)
+                writer = $Writer.create();
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            if (message.report != null && $Object.hasOwnProperty.call(message, "report"))
+                $root.atomic.VersionedBytes.encode(message.report, writer.uint32(/* id 1, wireType 2 =*/10).fork(), _depth + 1).ldelim();
+            if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                for (var i = 0; i < message.$unknowns.length; ++i)
+                    writer.raw(message.$unknowns[i]);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified GenerateReviewResponse message, length delimited. Does not implicitly {@link atomic.GenerateReviewResponse.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof atomic.GenerateReviewResponse
+         * @static
+         * @param {atomic.GenerateReviewResponse.$Properties} message GenerateReviewResponse message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        GenerateReviewResponse.encodeDelimited = function(message, writer) {
+            return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+        };
+
+        /**
+         * Decodes a GenerateReviewResponse message from the specified reader or buffer.
+         * @function decode
+         * @memberof atomic.GenerateReviewResponse
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {atomic.GenerateReviewResponse & atomic.GenerateReviewResponse.$Shape} GenerateReviewResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        GenerateReviewResponse.decode = function (reader, length, _end, _depth, _target) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $Reader.recursionLimit)
+                throw $Error("max depth exceeded");
+            var end, message, value;
+            if (length === $undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw $RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = _target || new $root.atomic.GenerateReviewResponse();
+            while (reader.pos < end) {
+                var start = reader.pos;
+                var tag = reader.tag();
+                if (tag === _end) {
+                    _end = $undefined;
+                    break;
+                }
+                var wireType = tag & 7;
+                switch (tag >>>= 3) {
+                case 1: {
+                        if (wireType !== 2)
+                            break;
+                        message.report = $root.atomic.VersionedBytes.decode(reader, reader.size(), $undefined, _depth + 1, message.report);
+                        continue;
+                    }
+                }
+                reader.skipType(wireType, _depth, tag);
+                if (!reader.discardUnknown) {
+                    $util.makeProp(message, "$unknowns", false);
+                    (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                }
+            }
+            if (length !== $undefined) {
+                if (reader.pos !== end)
+                    throw $RangeError("index out of range");
+                reader.len = length;
+            }
+            if (_end !== $undefined)
+                throw $Error("missing end group");
+            return message;
+        };
+
+        /**
+         * Decodes a GenerateReviewResponse message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof atomic.GenerateReviewResponse
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {atomic.GenerateReviewResponse & atomic.GenerateReviewResponse.$Shape} GenerateReviewResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        GenerateReviewResponse.decodeDelimited = function(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.size());
+        };
+
+        /**
+         * Verifies a GenerateReviewResponse message.
+         * @function verify
+         * @memberof atomic.GenerateReviewResponse
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        GenerateReviewResponse.verify = function (message, _depth) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                return "max depth exceeded";
+            if (message.report != null && $Object.hasOwnProperty.call(message, "report")) {
+                var error = $root.atomic.VersionedBytes.verify(message.report, _depth + 1);
+                if (error)
+                    return "report." + error;
+            }
+            return null;
+        };
+
+        /**
+         * Creates a GenerateReviewResponse message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof atomic.GenerateReviewResponse
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {atomic.GenerateReviewResponse} GenerateReviewResponse
+         */
+        GenerateReviewResponse.fromObject = function (object, _depth) {
+            if (object instanceof $root.atomic.GenerateReviewResponse)
+                return object;
+            if (!$util.isObject(object))
+                throw $TypeError(".atomic.GenerateReviewResponse: object expected");
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var message = new $root.atomic.GenerateReviewResponse();
+            if (object.report != null) {
+                if (!$util.isObject(object.report))
+                    throw $TypeError(".atomic.GenerateReviewResponse.report: object expected");
+                message.report = $root.atomic.VersionedBytes.fromObject(object.report, _depth + 1);
+            }
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a GenerateReviewResponse message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof atomic.GenerateReviewResponse
+         * @static
+         * @param {atomic.GenerateReviewResponse} message GenerateReviewResponse
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        GenerateReviewResponse.toObject = function (message, options, _depth) {
+            if (!options)
+                options = {};
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var object = {};
+            if (options.defaults)
+                object.report = null;
+            if (message.report != null && $Object.hasOwnProperty.call(message, "report"))
+                object.report = $root.atomic.VersionedBytes.toObject(message.report, options, _depth + 1);
+            return object;
+        };
+
+        /**
+         * Converts this GenerateReviewResponse to JSON.
+         * @function toJSON
+         * @memberof atomic.GenerateReviewResponse
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        GenerateReviewResponse.prototype.toJSON = function() {
+            return GenerateReviewResponse.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the type url for GenerateReviewResponse
+         * @function getTypeUrl
+         * @memberof atomic.GenerateReviewResponse
+         * @static
+         * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns {string} The type url
+         */
+        GenerateReviewResponse.getTypeUrl = function(prefix) {
+            if (prefix === $undefined)
+                prefix = "type.googleapis.com";
+            return prefix + "/atomic.GenerateReviewResponse";
+        };
+
+        return GenerateReviewResponse;
+    })();
+
+    atomic.RenderReviewRequest = (function() {
+
+        /**
+         * Properties of a RenderReviewRequest.
+         * @typedef {Object} atomic.RenderReviewRequest.$Properties
+         * @property {atomic.RepositoryRef.$Properties|null} [repository] RenderReviewRequest repository
+         * @property {atomic.GenerateReviewRequest.$Properties|null} [selection] RenderReviewRequest selection
+         * @property {atomic.ReviewOutputFormat|null} [format] RenderReviewRequest format
+         * @property {boolean|null} [details] RenderReviewRequest details
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+
+        /**
+         * Properties of a RenderReviewRequest.
+         * @memberof atomic
+         * @interface IRenderReviewRequest
+         * @augments atomic.RenderReviewRequest.$Properties
+         * @deprecated Use atomic.RenderReviewRequest.$Properties instead.
+         */
+
+        /**
+         * Shape of a RenderReviewRequest.
+         * @typedef {atomic.RenderReviewRequest.$Properties} atomic.RenderReviewRequest.$Shape
+         */
+
+        /**
+         * Constructs a new RenderReviewRequest.
+         * @memberof atomic
+         * @classdesc Represents a RenderReviewRequest.
+         * @constructor
+         * @param {atomic.RenderReviewRequest.$Properties=} [properties] Properties to set
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+        var RenderReviewRequest = function (properties) {
+            if (properties)
+                for (var keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        };
+
+        /**
+         * RenderReviewRequest repository.
+         * @member {atomic.RepositoryRef.$Properties|null|undefined} repository
+         * @memberof atomic.RenderReviewRequest
+         * @instance
+         */
+        RenderReviewRequest.prototype.repository = null;
+
+        /**
+         * RenderReviewRequest selection.
+         * @member {atomic.GenerateReviewRequest.$Properties|null|undefined} selection
+         * @memberof atomic.RenderReviewRequest
+         * @instance
+         */
+        RenderReviewRequest.prototype.selection = null;
+
+        /**
+         * RenderReviewRequest format.
+         * @member {atomic.ReviewOutputFormat} format
+         * @memberof atomic.RenderReviewRequest
+         * @instance
+         */
+        RenderReviewRequest.prototype.format = 0;
+
+        /**
+         * RenderReviewRequest details.
+         * @member {boolean} details
+         * @memberof atomic.RenderReviewRequest
+         * @instance
+         */
+        RenderReviewRequest.prototype.details = false;
+
+        /**
+         * Creates a new RenderReviewRequest instance using the specified properties.
+         * @function create
+         * @memberof atomic.RenderReviewRequest
+         * @static
+         * @param {atomic.RenderReviewRequest.$Properties=} [properties] Properties to set
+         * @returns {atomic.RenderReviewRequest} RenderReviewRequest instance
+         * @type {{
+         *   (properties: atomic.RenderReviewRequest.$Shape): atomic.RenderReviewRequest & atomic.RenderReviewRequest.$Shape;
+         *   (properties?: atomic.RenderReviewRequest.$Properties): atomic.RenderReviewRequest;
+         * }}
+         */
+        RenderReviewRequest.create = function(properties) {
+            return new RenderReviewRequest(properties);
+        };
+
+        /**
+         * Encodes the specified RenderReviewRequest message. Does not implicitly {@link atomic.RenderReviewRequest.verify|verify} messages.
+         * @function encode
+         * @memberof atomic.RenderReviewRequest
+         * @static
+         * @param {atomic.RenderReviewRequest.$Properties} message RenderReviewRequest message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        RenderReviewRequest.encode = function (message, writer, _depth) {
+            if (!writer)
+                writer = $Writer.create();
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            if (message.repository != null && $Object.hasOwnProperty.call(message, "repository"))
+                $root.atomic.RepositoryRef.encode(message.repository, writer.uint32(/* id 1, wireType 2 =*/10).fork(), _depth + 1).ldelim();
+            if (message.selection != null && $Object.hasOwnProperty.call(message, "selection"))
+                $root.atomic.GenerateReviewRequest.encode(message.selection, writer.uint32(/* id 2, wireType 2 =*/18).fork(), _depth + 1).ldelim();
+            if (message.format != null && $Object.hasOwnProperty.call(message, "format") && message.format !== 0)
+                writer.uint32(/* id 3, wireType 0 =*/24).int32(message.format);
+            if (message.details != null && $Object.hasOwnProperty.call(message, "details") && message.details !== false)
+                writer.uint32(/* id 4, wireType 0 =*/32).bool(message.details);
+            if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                for (var i = 0; i < message.$unknowns.length; ++i)
+                    writer.raw(message.$unknowns[i]);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified RenderReviewRequest message, length delimited. Does not implicitly {@link atomic.RenderReviewRequest.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof atomic.RenderReviewRequest
+         * @static
+         * @param {atomic.RenderReviewRequest.$Properties} message RenderReviewRequest message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        RenderReviewRequest.encodeDelimited = function(message, writer) {
+            return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+        };
+
+        /**
+         * Decodes a RenderReviewRequest message from the specified reader or buffer.
+         * @function decode
+         * @memberof atomic.RenderReviewRequest
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {atomic.RenderReviewRequest & atomic.RenderReviewRequest.$Shape} RenderReviewRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        RenderReviewRequest.decode = function (reader, length, _end, _depth, _target) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $Reader.recursionLimit)
+                throw $Error("max depth exceeded");
+            var end, message, value;
+            if (length === $undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw $RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = _target || new $root.atomic.RenderReviewRequest();
+            while (reader.pos < end) {
+                var start = reader.pos;
+                var tag = reader.tag();
+                if (tag === _end) {
+                    _end = $undefined;
+                    break;
+                }
+                var wireType = tag & 7;
+                switch (tag >>>= 3) {
+                case 1: {
+                        if (wireType !== 2)
+                            break;
+                        message.repository = $root.atomic.RepositoryRef.decode(reader, reader.size(), $undefined, _depth + 1, message.repository);
+                        continue;
+                    }
+                case 2: {
+                        if (wireType !== 2)
+                            break;
+                        message.selection = $root.atomic.GenerateReviewRequest.decode(reader, reader.size(), $undefined, _depth + 1, message.selection);
+                        continue;
+                    }
+                case 3: {
+                        if (wireType !== 0)
+                            break;
+                        if (value = reader.int32())
+                            message.format = value;
+                        else
+                            delete message.format;
+                        continue;
+                    }
+                case 4: {
+                        if (wireType !== 0)
+                            break;
+                        if (value = reader.bool())
+                            message.details = value;
+                        else
+                            delete message.details;
+                        continue;
+                    }
+                }
+                reader.skipType(wireType, _depth, tag);
+                if (!reader.discardUnknown) {
+                    $util.makeProp(message, "$unknowns", false);
+                    (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                }
+            }
+            if (length !== $undefined) {
+                if (reader.pos !== end)
+                    throw $RangeError("index out of range");
+                reader.len = length;
+            }
+            if (_end !== $undefined)
+                throw $Error("missing end group");
+            return message;
+        };
+
+        /**
+         * Decodes a RenderReviewRequest message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof atomic.RenderReviewRequest
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {atomic.RenderReviewRequest & atomic.RenderReviewRequest.$Shape} RenderReviewRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        RenderReviewRequest.decodeDelimited = function(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.size());
+        };
+
+        /**
+         * Verifies a RenderReviewRequest message.
+         * @function verify
+         * @memberof atomic.RenderReviewRequest
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        RenderReviewRequest.verify = function (message, _depth) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                return "max depth exceeded";
+            if (message.repository != null && $Object.hasOwnProperty.call(message, "repository")) {
+                var error = $root.atomic.RepositoryRef.verify(message.repository, _depth + 1);
+                if (error)
+                    return "repository." + error;
+            }
+            if (message.selection != null && $Object.hasOwnProperty.call(message, "selection")) {
+                var error = $root.atomic.GenerateReviewRequest.verify(message.selection, _depth + 1);
+                if (error)
+                    return "selection." + error;
+            }
+            if (message.format != null && $Object.hasOwnProperty.call(message, "format"))
+                if (typeof message.format !== "number" || (message.format | 0) !== message.format)
+                    return "format: enum value expected";
+            if (message.details != null && $Object.hasOwnProperty.call(message, "details"))
+                if (typeof message.details !== "boolean")
+                    return "details: boolean expected";
+            return null;
+        };
+
+        /**
+         * Creates a RenderReviewRequest message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof atomic.RenderReviewRequest
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {atomic.RenderReviewRequest} RenderReviewRequest
+         */
+        RenderReviewRequest.fromObject = function (object, _depth) {
+            if (object instanceof $root.atomic.RenderReviewRequest)
+                return object;
+            if (!$util.isObject(object))
+                throw $TypeError(".atomic.RenderReviewRequest: object expected");
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var message = new $root.atomic.RenderReviewRequest();
+            if (object.repository != null) {
+                if (!$util.isObject(object.repository))
+                    throw $TypeError(".atomic.RenderReviewRequest.repository: object expected");
+                message.repository = $root.atomic.RepositoryRef.fromObject(object.repository, _depth + 1);
+            }
+            if (object.selection != null) {
+                if (!$util.isObject(object.selection))
+                    throw $TypeError(".atomic.RenderReviewRequest.selection: object expected");
+                message.selection = $root.atomic.GenerateReviewRequest.fromObject(object.selection, _depth + 1);
+            }
+            if (object.format !== 0 && (typeof object.format !== "string" || $root.atomic.ReviewOutputFormat[object.format] !== 0))
+                switch (object.format) {
+                case "REVIEW_OUTPUT_FORMAT_UNSPECIFIED":
+                case 0:
+                    message.format = 0;
+                    break;
+                case "REVIEW_OUTPUT_FORMAT_TEXT":
+                case 1:
+                    message.format = 1;
+                    break;
+                case "REVIEW_OUTPUT_FORMAT_HTML":
+                case 2:
+                    message.format = 2;
+                    break;
+                default:
+                    if (typeof object.format === "number" && (object.format | 0) === object.format)
+                        message.format = object.format;
+                }
+            if (object.details != null)
+                if (object.details)
+                    message.details = $Boolean(object.details);
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a RenderReviewRequest message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof atomic.RenderReviewRequest
+         * @static
+         * @param {atomic.RenderReviewRequest} message RenderReviewRequest
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        RenderReviewRequest.toObject = function (message, options, _depth) {
+            if (!options)
+                options = {};
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var object = {};
+            if (options.defaults) {
+                object.repository = null;
+                object.selection = null;
+                object.format = options.enums === $String ? "REVIEW_OUTPUT_FORMAT_UNSPECIFIED" : 0;
+                object.details = false;
+            }
+            if (message.repository != null && $Object.hasOwnProperty.call(message, "repository"))
+                object.repository = $root.atomic.RepositoryRef.toObject(message.repository, options, _depth + 1);
+            if (message.selection != null && $Object.hasOwnProperty.call(message, "selection"))
+                object.selection = $root.atomic.GenerateReviewRequest.toObject(message.selection, options, _depth + 1);
+            if (message.format != null && $Object.hasOwnProperty.call(message, "format"))
+                object.format = options.enums === $String ? $root.atomic.ReviewOutputFormat[message.format] === $undefined ? message.format : $root.atomic.ReviewOutputFormat[message.format] : message.format;
+            if (message.details != null && $Object.hasOwnProperty.call(message, "details"))
+                object.details = message.details;
+            return object;
+        };
+
+        /**
+         * Converts this RenderReviewRequest to JSON.
+         * @function toJSON
+         * @memberof atomic.RenderReviewRequest
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        RenderReviewRequest.prototype.toJSON = function() {
+            return RenderReviewRequest.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the type url for RenderReviewRequest
+         * @function getTypeUrl
+         * @memberof atomic.RenderReviewRequest
+         * @static
+         * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns {string} The type url
+         */
+        RenderReviewRequest.getTypeUrl = function(prefix) {
+            if (prefix === $undefined)
+                prefix = "type.googleapis.com";
+            return prefix + "/atomic.RenderReviewRequest";
+        };
+
+        return RenderReviewRequest;
+    })();
+
+    /**
+     * ReviewOutputFormat enum.
+     * @name atomic.ReviewOutputFormat
+     * @enum {number}
+     * @property {number} REVIEW_OUTPUT_FORMAT_UNSPECIFIED=0 REVIEW_OUTPUT_FORMAT_UNSPECIFIED value
+     * @property {number} REVIEW_OUTPUT_FORMAT_TEXT=1 REVIEW_OUTPUT_FORMAT_TEXT value
+     * @property {number} REVIEW_OUTPUT_FORMAT_HTML=2 REVIEW_OUTPUT_FORMAT_HTML value
+     */
+    atomic.ReviewOutputFormat = (function() {
+        var valuesById = $Object.create(null), values = $Object.create(valuesById);
+        values[valuesById[0] = "REVIEW_OUTPUT_FORMAT_UNSPECIFIED"] = 0;
+        values[valuesById[1] = "REVIEW_OUTPUT_FORMAT_TEXT"] = 1;
+        values[valuesById[2] = "REVIEW_OUTPUT_FORMAT_HTML"] = 2;
+        return values;
+    })();
+
+    atomic.RenderReviewResponse = (function() {
+
+        /**
+         * Properties of a RenderReviewResponse.
+         * @typedef {Object} atomic.RenderReviewResponse.$Properties
+         * @property {string|null} [content] RenderReviewResponse content
+         * @property {string|null} [mediaType] RenderReviewResponse mediaType
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+
+        /**
+         * Properties of a RenderReviewResponse.
+         * @memberof atomic
+         * @interface IRenderReviewResponse
+         * @augments atomic.RenderReviewResponse.$Properties
+         * @deprecated Use atomic.RenderReviewResponse.$Properties instead.
+         */
+
+        /**
+         * Shape of a RenderReviewResponse.
+         * @typedef {atomic.RenderReviewResponse.$Properties} atomic.RenderReviewResponse.$Shape
+         */
+
+        /**
+         * Constructs a new RenderReviewResponse.
+         * @memberof atomic
+         * @classdesc Represents a RenderReviewResponse.
+         * @constructor
+         * @param {atomic.RenderReviewResponse.$Properties=} [properties] Properties to set
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+        var RenderReviewResponse = function (properties) {
+            if (properties)
+                for (var keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        };
+
+        /**
+         * RenderReviewResponse content.
+         * @member {string} content
+         * @memberof atomic.RenderReviewResponse
+         * @instance
+         */
+        RenderReviewResponse.prototype.content = "";
+
+        /**
+         * RenderReviewResponse mediaType.
+         * @member {string} mediaType
+         * @memberof atomic.RenderReviewResponse
+         * @instance
+         */
+        RenderReviewResponse.prototype.mediaType = "";
+
+        /**
+         * Creates a new RenderReviewResponse instance using the specified properties.
+         * @function create
+         * @memberof atomic.RenderReviewResponse
+         * @static
+         * @param {atomic.RenderReviewResponse.$Properties=} [properties] Properties to set
+         * @returns {atomic.RenderReviewResponse} RenderReviewResponse instance
+         * @type {{
+         *   (properties: atomic.RenderReviewResponse.$Shape): atomic.RenderReviewResponse & atomic.RenderReviewResponse.$Shape;
+         *   (properties?: atomic.RenderReviewResponse.$Properties): atomic.RenderReviewResponse;
+         * }}
+         */
+        RenderReviewResponse.create = function(properties) {
+            return new RenderReviewResponse(properties);
+        };
+
+        /**
+         * Encodes the specified RenderReviewResponse message. Does not implicitly {@link atomic.RenderReviewResponse.verify|verify} messages.
+         * @function encode
+         * @memberof atomic.RenderReviewResponse
+         * @static
+         * @param {atomic.RenderReviewResponse.$Properties} message RenderReviewResponse message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        RenderReviewResponse.encode = function (message, writer, _depth) {
+            if (!writer)
+                writer = $Writer.create();
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            if (message.content != null && $Object.hasOwnProperty.call(message, "content") && message.content !== "")
+                writer.uint32(/* id 1, wireType 2 =*/10).string(message.content);
+            if (message.mediaType != null && $Object.hasOwnProperty.call(message, "mediaType") && message.mediaType !== "")
+                writer.uint32(/* id 2, wireType 2 =*/18).string(message.mediaType);
+            if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                for (var i = 0; i < message.$unknowns.length; ++i)
+                    writer.raw(message.$unknowns[i]);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified RenderReviewResponse message, length delimited. Does not implicitly {@link atomic.RenderReviewResponse.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof atomic.RenderReviewResponse
+         * @static
+         * @param {atomic.RenderReviewResponse.$Properties} message RenderReviewResponse message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        RenderReviewResponse.encodeDelimited = function(message, writer) {
+            return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+        };
+
+        /**
+         * Decodes a RenderReviewResponse message from the specified reader or buffer.
+         * @function decode
+         * @memberof atomic.RenderReviewResponse
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {atomic.RenderReviewResponse & atomic.RenderReviewResponse.$Shape} RenderReviewResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        RenderReviewResponse.decode = function (reader, length, _end, _depth, _target) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $Reader.recursionLimit)
+                throw $Error("max depth exceeded");
+            var end, message, value;
+            if (length === $undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw $RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = _target || new $root.atomic.RenderReviewResponse();
+            while (reader.pos < end) {
+                var start = reader.pos;
+                var tag = reader.tag();
+                if (tag === _end) {
+                    _end = $undefined;
+                    break;
+                }
+                var wireType = tag & 7;
+                switch (tag >>>= 3) {
+                case 1: {
+                        if (wireType !== 2)
+                            break;
+                        if ((value = reader.stringVerify()).length)
+                            message.content = value;
+                        else
+                            delete message.content;
+                        continue;
+                    }
+                case 2: {
+                        if (wireType !== 2)
+                            break;
+                        if ((value = reader.stringVerify()).length)
+                            message.mediaType = value;
+                        else
+                            delete message.mediaType;
+                        continue;
+                    }
+                }
+                reader.skipType(wireType, _depth, tag);
+                if (!reader.discardUnknown) {
+                    $util.makeProp(message, "$unknowns", false);
+                    (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                }
+            }
+            if (length !== $undefined) {
+                if (reader.pos !== end)
+                    throw $RangeError("index out of range");
+                reader.len = length;
+            }
+            if (_end !== $undefined)
+                throw $Error("missing end group");
+            return message;
+        };
+
+        /**
+         * Decodes a RenderReviewResponse message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof atomic.RenderReviewResponse
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {atomic.RenderReviewResponse & atomic.RenderReviewResponse.$Shape} RenderReviewResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        RenderReviewResponse.decodeDelimited = function(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.size());
+        };
+
+        /**
+         * Verifies a RenderReviewResponse message.
+         * @function verify
+         * @memberof atomic.RenderReviewResponse
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        RenderReviewResponse.verify = function (message, _depth) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                return "max depth exceeded";
+            if (message.content != null && $Object.hasOwnProperty.call(message, "content"))
+                if (!$util.isString(message.content))
+                    return "content: string expected";
+            if (message.mediaType != null && $Object.hasOwnProperty.call(message, "mediaType"))
+                if (!$util.isString(message.mediaType))
+                    return "mediaType: string expected";
+            return null;
+        };
+
+        /**
+         * Creates a RenderReviewResponse message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof atomic.RenderReviewResponse
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {atomic.RenderReviewResponse} RenderReviewResponse
+         */
+        RenderReviewResponse.fromObject = function (object, _depth) {
+            if (object instanceof $root.atomic.RenderReviewResponse)
+                return object;
+            if (!$util.isObject(object))
+                throw $TypeError(".atomic.RenderReviewResponse: object expected");
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var message = new $root.atomic.RenderReviewResponse();
+            if (object.content != null)
+                if (typeof object.content !== "string" || object.content.length)
+                    message.content = $String(object.content);
+            if (object.mediaType != null)
+                if (typeof object.mediaType !== "string" || object.mediaType.length)
+                    message.mediaType = $String(object.mediaType);
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a RenderReviewResponse message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof atomic.RenderReviewResponse
+         * @static
+         * @param {atomic.RenderReviewResponse} message RenderReviewResponse
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        RenderReviewResponse.toObject = function (message, options, _depth) {
+            if (!options)
+                options = {};
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var object = {};
+            if (options.defaults) {
+                object.content = "";
+                object.mediaType = "";
+            }
+            if (message.content != null && $Object.hasOwnProperty.call(message, "content"))
+                object.content = message.content;
+            if (message.mediaType != null && $Object.hasOwnProperty.call(message, "mediaType"))
+                object.mediaType = message.mediaType;
+            return object;
+        };
+
+        /**
+         * Converts this RenderReviewResponse to JSON.
+         * @function toJSON
+         * @memberof atomic.RenderReviewResponse
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        RenderReviewResponse.prototype.toJSON = function() {
+            return RenderReviewResponse.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the type url for RenderReviewResponse
+         * @function getTypeUrl
+         * @memberof atomic.RenderReviewResponse
+         * @static
+         * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns {string} The type url
+         */
+        RenderReviewResponse.getTypeUrl = function(prefix) {
+            if (prefix === $undefined)
+                prefix = "type.googleapis.com";
+            return prefix + "/atomic.RenderReviewResponse";
+        };
+
+        return RenderReviewResponse;
+    })();
+
+    atomic.PrepareSourceReviewRequest = (function() {
+
+        /**
+         * Properties of a PrepareSourceReviewRequest.
+         * @typedef {Object} atomic.PrepareSourceReviewRequest.$Properties
+         * @property {atomic.RepositoryRef.$Properties|null} [repository] PrepareSourceReviewRequest repository
+         * @property {string|null} [sourceIntent] PrepareSourceReviewRequest sourceIntent
+         * @property {string|null} [change] PrepareSourceReviewRequest change
+         * @property {Uint8Array|null} [findings] PrepareSourceReviewRequest findings
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+
+        /**
+         * Properties of a PrepareSourceReviewRequest.
+         * @memberof atomic
+         * @interface IPrepareSourceReviewRequest
+         * @augments atomic.PrepareSourceReviewRequest.$Properties
+         * @deprecated Use atomic.PrepareSourceReviewRequest.$Properties instead.
+         */
+
+        /**
+         * Shape of a PrepareSourceReviewRequest.
+         * @typedef {atomic.PrepareSourceReviewRequest.$Properties} atomic.PrepareSourceReviewRequest.$Shape
+         */
+
+        /**
+         * Constructs a new PrepareSourceReviewRequest.
+         * @memberof atomic
+         * @classdesc Represents a PrepareSourceReviewRequest.
+         * @constructor
+         * @param {atomic.PrepareSourceReviewRequest.$Properties=} [properties] Properties to set
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+        var PrepareSourceReviewRequest = function (properties) {
+            if (properties)
+                for (var keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        };
+
+        /**
+         * PrepareSourceReviewRequest repository.
+         * @member {atomic.RepositoryRef.$Properties|null|undefined} repository
+         * @memberof atomic.PrepareSourceReviewRequest
+         * @instance
+         */
+        PrepareSourceReviewRequest.prototype.repository = null;
+
+        /**
+         * PrepareSourceReviewRequest sourceIntent.
+         * @member {string} sourceIntent
+         * @memberof atomic.PrepareSourceReviewRequest
+         * @instance
+         */
+        PrepareSourceReviewRequest.prototype.sourceIntent = "";
+
+        /**
+         * PrepareSourceReviewRequest change.
+         * @member {string|null|undefined} change
+         * @memberof atomic.PrepareSourceReviewRequest
+         * @instance
+         */
+        PrepareSourceReviewRequest.prototype.change = null;
+
+        /**
+         * PrepareSourceReviewRequest findings.
+         * @member {Uint8Array|null|undefined} findings
+         * @memberof atomic.PrepareSourceReviewRequest
+         * @instance
+         */
+        PrepareSourceReviewRequest.prototype.findings = null;
+
+        // OneOf field names bound to virtual getters and setters
+        var $oneOfFields;
+
+        // Virtual OneOf for proto3 optional field
+        $Object.defineProperty(PrepareSourceReviewRequest.prototype, "_change", {
+            get: $util.oneOfGetter($oneOfFields = ["change"]),
+            set: $util.oneOfSetter($oneOfFields)
+        });
+
+        // Virtual OneOf for proto3 optional field
+        $Object.defineProperty(PrepareSourceReviewRequest.prototype, "_findings", {
+            get: $util.oneOfGetter($oneOfFields = ["findings"]),
+            set: $util.oneOfSetter($oneOfFields)
+        });
+
+        /**
+         * Creates a new PrepareSourceReviewRequest instance using the specified properties.
+         * @function create
+         * @memberof atomic.PrepareSourceReviewRequest
+         * @static
+         * @param {atomic.PrepareSourceReviewRequest.$Properties=} [properties] Properties to set
+         * @returns {atomic.PrepareSourceReviewRequest} PrepareSourceReviewRequest instance
+         * @type {{
+         *   (properties: atomic.PrepareSourceReviewRequest.$Shape): atomic.PrepareSourceReviewRequest & atomic.PrepareSourceReviewRequest.$Shape;
+         *   (properties?: atomic.PrepareSourceReviewRequest.$Properties): atomic.PrepareSourceReviewRequest;
+         * }}
+         */
+        PrepareSourceReviewRequest.create = function(properties) {
+            return new PrepareSourceReviewRequest(properties);
+        };
+
+        /**
+         * Encodes the specified PrepareSourceReviewRequest message. Does not implicitly {@link atomic.PrepareSourceReviewRequest.verify|verify} messages.
+         * @function encode
+         * @memberof atomic.PrepareSourceReviewRequest
+         * @static
+         * @param {atomic.PrepareSourceReviewRequest.$Properties} message PrepareSourceReviewRequest message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        PrepareSourceReviewRequest.encode = function (message, writer, _depth) {
+            if (!writer)
+                writer = $Writer.create();
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            if (message.repository != null && $Object.hasOwnProperty.call(message, "repository"))
+                $root.atomic.RepositoryRef.encode(message.repository, writer.uint32(/* id 1, wireType 2 =*/10).fork(), _depth + 1).ldelim();
+            if (message.sourceIntent != null && $Object.hasOwnProperty.call(message, "sourceIntent") && message.sourceIntent !== "")
+                writer.uint32(/* id 2, wireType 2 =*/18).string(message.sourceIntent);
+            if (message.change != null && $Object.hasOwnProperty.call(message, "change"))
+                writer.uint32(/* id 3, wireType 2 =*/26).string(message.change);
+            if (message.findings != null && $Object.hasOwnProperty.call(message, "findings"))
+                writer.uint32(/* id 4, wireType 2 =*/34).bytes(message.findings);
+            if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                for (var i = 0; i < message.$unknowns.length; ++i)
+                    writer.raw(message.$unknowns[i]);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified PrepareSourceReviewRequest message, length delimited. Does not implicitly {@link atomic.PrepareSourceReviewRequest.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof atomic.PrepareSourceReviewRequest
+         * @static
+         * @param {atomic.PrepareSourceReviewRequest.$Properties} message PrepareSourceReviewRequest message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        PrepareSourceReviewRequest.encodeDelimited = function(message, writer) {
+            return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+        };
+
+        /**
+         * Decodes a PrepareSourceReviewRequest message from the specified reader or buffer.
+         * @function decode
+         * @memberof atomic.PrepareSourceReviewRequest
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {atomic.PrepareSourceReviewRequest & atomic.PrepareSourceReviewRequest.$Shape} PrepareSourceReviewRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        PrepareSourceReviewRequest.decode = function (reader, length, _end, _depth, _target) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $Reader.recursionLimit)
+                throw $Error("max depth exceeded");
+            var end, message, value;
+            if (length === $undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw $RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = _target || new $root.atomic.PrepareSourceReviewRequest();
+            while (reader.pos < end) {
+                var start = reader.pos;
+                var tag = reader.tag();
+                if (tag === _end) {
+                    _end = $undefined;
+                    break;
+                }
+                var wireType = tag & 7;
+                switch (tag >>>= 3) {
+                case 1: {
+                        if (wireType !== 2)
+                            break;
+                        message.repository = $root.atomic.RepositoryRef.decode(reader, reader.size(), $undefined, _depth + 1, message.repository);
+                        continue;
+                    }
+                case 2: {
+                        if (wireType !== 2)
+                            break;
+                        if ((value = reader.stringVerify()).length)
+                            message.sourceIntent = value;
+                        else
+                            delete message.sourceIntent;
+                        continue;
+                    }
+                case 3: {
+                        if (wireType !== 2)
+                            break;
+                        message.change = reader.stringVerify();
+                        message._change = "change";
+                        continue;
+                    }
+                case 4: {
+                        if (wireType !== 2)
+                            break;
+                        message.findings = reader.bytes();
+                        message._findings = "findings";
+                        continue;
+                    }
+                }
+                reader.skipType(wireType, _depth, tag);
+                if (!reader.discardUnknown) {
+                    $util.makeProp(message, "$unknowns", false);
+                    (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                }
+            }
+            if (length !== $undefined) {
+                if (reader.pos !== end)
+                    throw $RangeError("index out of range");
+                reader.len = length;
+            }
+            if (_end !== $undefined)
+                throw $Error("missing end group");
+            return message;
+        };
+
+        /**
+         * Decodes a PrepareSourceReviewRequest message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof atomic.PrepareSourceReviewRequest
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {atomic.PrepareSourceReviewRequest & atomic.PrepareSourceReviewRequest.$Shape} PrepareSourceReviewRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        PrepareSourceReviewRequest.decodeDelimited = function(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.size());
+        };
+
+        /**
+         * Verifies a PrepareSourceReviewRequest message.
+         * @function verify
+         * @memberof atomic.PrepareSourceReviewRequest
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        PrepareSourceReviewRequest.verify = function (message, _depth) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                return "max depth exceeded";
+            var properties = {};
+            if (message.repository != null && $Object.hasOwnProperty.call(message, "repository")) {
+                var error = $root.atomic.RepositoryRef.verify(message.repository, _depth + 1);
+                if (error)
+                    return "repository." + error;
+            }
+            if (message.sourceIntent != null && $Object.hasOwnProperty.call(message, "sourceIntent"))
+                if (!$util.isString(message.sourceIntent))
+                    return "sourceIntent: string expected";
+            if (message.change != null && $Object.hasOwnProperty.call(message, "change")) {
+                properties._change = 1;
+                if (!$util.isString(message.change))
+                    return "change: string expected";
+            }
+            if (message.findings != null && $Object.hasOwnProperty.call(message, "findings")) {
+                properties._findings = 1;
+                if (!(message.findings && typeof message.findings.length === "number" || $util.isString(message.findings)))
+                    return "findings: buffer expected";
+            }
+            return null;
+        };
+
+        /**
+         * Creates a PrepareSourceReviewRequest message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof atomic.PrepareSourceReviewRequest
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {atomic.PrepareSourceReviewRequest} PrepareSourceReviewRequest
+         */
+        PrepareSourceReviewRequest.fromObject = function (object, _depth) {
+            if (object instanceof $root.atomic.PrepareSourceReviewRequest)
+                return object;
+            if (!$util.isObject(object))
+                throw $TypeError(".atomic.PrepareSourceReviewRequest: object expected");
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var message = new $root.atomic.PrepareSourceReviewRequest();
+            if (object.repository != null) {
+                if (!$util.isObject(object.repository))
+                    throw $TypeError(".atomic.PrepareSourceReviewRequest.repository: object expected");
+                message.repository = $root.atomic.RepositoryRef.fromObject(object.repository, _depth + 1);
+            }
+            if (object.sourceIntent != null)
+                if (typeof object.sourceIntent !== "string" || object.sourceIntent.length)
+                    message.sourceIntent = $String(object.sourceIntent);
+            if (object.change != null)
+                message.change = $String(object.change);
+            if (object.findings != null)
+                if (typeof object.findings === "string")
+                    $util.base64.decode(object.findings, message.findings = $util.newBuffer($util.base64.length(object.findings)), 0);
+                else if (object.findings.length >= 0)
+                    message.findings = object.findings;
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a PrepareSourceReviewRequest message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof atomic.PrepareSourceReviewRequest
+         * @static
+         * @param {atomic.PrepareSourceReviewRequest} message PrepareSourceReviewRequest
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        PrepareSourceReviewRequest.toObject = function (message, options, _depth) {
+            if (!options)
+                options = {};
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var object = {};
+            if (options.defaults) {
+                object.repository = null;
+                object.sourceIntent = "";
+            }
+            if (message.repository != null && $Object.hasOwnProperty.call(message, "repository"))
+                object.repository = $root.atomic.RepositoryRef.toObject(message.repository, options, _depth + 1);
+            if (message.sourceIntent != null && $Object.hasOwnProperty.call(message, "sourceIntent"))
+                object.sourceIntent = message.sourceIntent;
+            if (message.change != null && $Object.hasOwnProperty.call(message, "change"))
+                object.change = message.change;
+            if (message.findings != null && $Object.hasOwnProperty.call(message, "findings"))
+                object.findings = options.bytes === $String ? $util.base64.encode(message.findings, 0, message.findings.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.findings) : message.findings;
+            return object;
+        };
+
+        /**
+         * Converts this PrepareSourceReviewRequest to JSON.
+         * @function toJSON
+         * @memberof atomic.PrepareSourceReviewRequest
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        PrepareSourceReviewRequest.prototype.toJSON = function() {
+            return PrepareSourceReviewRequest.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the type url for PrepareSourceReviewRequest
+         * @function getTypeUrl
+         * @memberof atomic.PrepareSourceReviewRequest
+         * @static
+         * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns {string} The type url
+         */
+        PrepareSourceReviewRequest.getTypeUrl = function(prefix) {
+            if (prefix === $undefined)
+                prefix = "type.googleapis.com";
+            return prefix + "/atomic.PrepareSourceReviewRequest";
+        };
+
+        return PrepareSourceReviewRequest;
+    })();
+
+    atomic.PrepareSourceReviewResponse = (function() {
+
+        /**
+         * Properties of a PrepareSourceReviewResponse.
+         * @typedef {Object} atomic.PrepareSourceReviewResponse.$Properties
+         * @property {atomic.VersionedBytes.$Properties|null} [subject] PrepareSourceReviewResponse subject
+         * @property {string|null} [markdown] PrepareSourceReviewResponse markdown
+         * @property {string|null} [subjectRef] PrepareSourceReviewResponse subjectRef
+         * @property {string|null} [reportHash] PrepareSourceReviewResponse reportHash
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+
+        /**
+         * Properties of a PrepareSourceReviewResponse.
+         * @memberof atomic
+         * @interface IPrepareSourceReviewResponse
+         * @augments atomic.PrepareSourceReviewResponse.$Properties
+         * @deprecated Use atomic.PrepareSourceReviewResponse.$Properties instead.
+         */
+
+        /**
+         * Shape of a PrepareSourceReviewResponse.
+         * @typedef {atomic.PrepareSourceReviewResponse.$Properties} atomic.PrepareSourceReviewResponse.$Shape
+         */
+
+        /**
+         * Constructs a new PrepareSourceReviewResponse.
+         * @memberof atomic
+         * @classdesc Represents a PrepareSourceReviewResponse.
+         * @constructor
+         * @param {atomic.PrepareSourceReviewResponse.$Properties=} [properties] Properties to set
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+        var PrepareSourceReviewResponse = function (properties) {
+            if (properties)
+                for (var keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        };
+
+        /**
+         * PrepareSourceReviewResponse subject.
+         * @member {atomic.VersionedBytes.$Properties|null|undefined} subject
+         * @memberof atomic.PrepareSourceReviewResponse
+         * @instance
+         */
+        PrepareSourceReviewResponse.prototype.subject = null;
+
+        /**
+         * PrepareSourceReviewResponse markdown.
+         * @member {string} markdown
+         * @memberof atomic.PrepareSourceReviewResponse
+         * @instance
+         */
+        PrepareSourceReviewResponse.prototype.markdown = "";
+
+        /**
+         * PrepareSourceReviewResponse subjectRef.
+         * @member {string} subjectRef
+         * @memberof atomic.PrepareSourceReviewResponse
+         * @instance
+         */
+        PrepareSourceReviewResponse.prototype.subjectRef = "";
+
+        /**
+         * PrepareSourceReviewResponse reportHash.
+         * @member {string} reportHash
+         * @memberof atomic.PrepareSourceReviewResponse
+         * @instance
+         */
+        PrepareSourceReviewResponse.prototype.reportHash = "";
+
+        /**
+         * Creates a new PrepareSourceReviewResponse instance using the specified properties.
+         * @function create
+         * @memberof atomic.PrepareSourceReviewResponse
+         * @static
+         * @param {atomic.PrepareSourceReviewResponse.$Properties=} [properties] Properties to set
+         * @returns {atomic.PrepareSourceReviewResponse} PrepareSourceReviewResponse instance
+         * @type {{
+         *   (properties: atomic.PrepareSourceReviewResponse.$Shape): atomic.PrepareSourceReviewResponse & atomic.PrepareSourceReviewResponse.$Shape;
+         *   (properties?: atomic.PrepareSourceReviewResponse.$Properties): atomic.PrepareSourceReviewResponse;
+         * }}
+         */
+        PrepareSourceReviewResponse.create = function(properties) {
+            return new PrepareSourceReviewResponse(properties);
+        };
+
+        /**
+         * Encodes the specified PrepareSourceReviewResponse message. Does not implicitly {@link atomic.PrepareSourceReviewResponse.verify|verify} messages.
+         * @function encode
+         * @memberof atomic.PrepareSourceReviewResponse
+         * @static
+         * @param {atomic.PrepareSourceReviewResponse.$Properties} message PrepareSourceReviewResponse message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        PrepareSourceReviewResponse.encode = function (message, writer, _depth) {
+            if (!writer)
+                writer = $Writer.create();
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            if (message.subject != null && $Object.hasOwnProperty.call(message, "subject"))
+                $root.atomic.VersionedBytes.encode(message.subject, writer.uint32(/* id 1, wireType 2 =*/10).fork(), _depth + 1).ldelim();
+            if (message.markdown != null && $Object.hasOwnProperty.call(message, "markdown") && message.markdown !== "")
+                writer.uint32(/* id 2, wireType 2 =*/18).string(message.markdown);
+            if (message.subjectRef != null && $Object.hasOwnProperty.call(message, "subjectRef") && message.subjectRef !== "")
+                writer.uint32(/* id 3, wireType 2 =*/26).string(message.subjectRef);
+            if (message.reportHash != null && $Object.hasOwnProperty.call(message, "reportHash") && message.reportHash !== "")
+                writer.uint32(/* id 4, wireType 2 =*/34).string(message.reportHash);
+            if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                for (var i = 0; i < message.$unknowns.length; ++i)
+                    writer.raw(message.$unknowns[i]);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified PrepareSourceReviewResponse message, length delimited. Does not implicitly {@link atomic.PrepareSourceReviewResponse.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof atomic.PrepareSourceReviewResponse
+         * @static
+         * @param {atomic.PrepareSourceReviewResponse.$Properties} message PrepareSourceReviewResponse message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        PrepareSourceReviewResponse.encodeDelimited = function(message, writer) {
+            return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+        };
+
+        /**
+         * Decodes a PrepareSourceReviewResponse message from the specified reader or buffer.
+         * @function decode
+         * @memberof atomic.PrepareSourceReviewResponse
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {atomic.PrepareSourceReviewResponse & atomic.PrepareSourceReviewResponse.$Shape} PrepareSourceReviewResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        PrepareSourceReviewResponse.decode = function (reader, length, _end, _depth, _target) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $Reader.recursionLimit)
+                throw $Error("max depth exceeded");
+            var end, message, value;
+            if (length === $undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw $RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = _target || new $root.atomic.PrepareSourceReviewResponse();
+            while (reader.pos < end) {
+                var start = reader.pos;
+                var tag = reader.tag();
+                if (tag === _end) {
+                    _end = $undefined;
+                    break;
+                }
+                var wireType = tag & 7;
+                switch (tag >>>= 3) {
+                case 1: {
+                        if (wireType !== 2)
+                            break;
+                        message.subject = $root.atomic.VersionedBytes.decode(reader, reader.size(), $undefined, _depth + 1, message.subject);
+                        continue;
+                    }
+                case 2: {
+                        if (wireType !== 2)
+                            break;
+                        if ((value = reader.stringVerify()).length)
+                            message.markdown = value;
+                        else
+                            delete message.markdown;
+                        continue;
+                    }
+                case 3: {
+                        if (wireType !== 2)
+                            break;
+                        if ((value = reader.stringVerify()).length)
+                            message.subjectRef = value;
+                        else
+                            delete message.subjectRef;
+                        continue;
+                    }
+                case 4: {
+                        if (wireType !== 2)
+                            break;
+                        if ((value = reader.stringVerify()).length)
+                            message.reportHash = value;
+                        else
+                            delete message.reportHash;
+                        continue;
+                    }
+                }
+                reader.skipType(wireType, _depth, tag);
+                if (!reader.discardUnknown) {
+                    $util.makeProp(message, "$unknowns", false);
+                    (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                }
+            }
+            if (length !== $undefined) {
+                if (reader.pos !== end)
+                    throw $RangeError("index out of range");
+                reader.len = length;
+            }
+            if (_end !== $undefined)
+                throw $Error("missing end group");
+            return message;
+        };
+
+        /**
+         * Decodes a PrepareSourceReviewResponse message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof atomic.PrepareSourceReviewResponse
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {atomic.PrepareSourceReviewResponse & atomic.PrepareSourceReviewResponse.$Shape} PrepareSourceReviewResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        PrepareSourceReviewResponse.decodeDelimited = function(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.size());
+        };
+
+        /**
+         * Verifies a PrepareSourceReviewResponse message.
+         * @function verify
+         * @memberof atomic.PrepareSourceReviewResponse
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        PrepareSourceReviewResponse.verify = function (message, _depth) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                return "max depth exceeded";
+            if (message.subject != null && $Object.hasOwnProperty.call(message, "subject")) {
+                var error = $root.atomic.VersionedBytes.verify(message.subject, _depth + 1);
+                if (error)
+                    return "subject." + error;
+            }
+            if (message.markdown != null && $Object.hasOwnProperty.call(message, "markdown"))
+                if (!$util.isString(message.markdown))
+                    return "markdown: string expected";
+            if (message.subjectRef != null && $Object.hasOwnProperty.call(message, "subjectRef"))
+                if (!$util.isString(message.subjectRef))
+                    return "subjectRef: string expected";
+            if (message.reportHash != null && $Object.hasOwnProperty.call(message, "reportHash"))
+                if (!$util.isString(message.reportHash))
+                    return "reportHash: string expected";
+            return null;
+        };
+
+        /**
+         * Creates a PrepareSourceReviewResponse message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof atomic.PrepareSourceReviewResponse
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {atomic.PrepareSourceReviewResponse} PrepareSourceReviewResponse
+         */
+        PrepareSourceReviewResponse.fromObject = function (object, _depth) {
+            if (object instanceof $root.atomic.PrepareSourceReviewResponse)
+                return object;
+            if (!$util.isObject(object))
+                throw $TypeError(".atomic.PrepareSourceReviewResponse: object expected");
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var message = new $root.atomic.PrepareSourceReviewResponse();
+            if (object.subject != null) {
+                if (!$util.isObject(object.subject))
+                    throw $TypeError(".atomic.PrepareSourceReviewResponse.subject: object expected");
+                message.subject = $root.atomic.VersionedBytes.fromObject(object.subject, _depth + 1);
+            }
+            if (object.markdown != null)
+                if (typeof object.markdown !== "string" || object.markdown.length)
+                    message.markdown = $String(object.markdown);
+            if (object.subjectRef != null)
+                if (typeof object.subjectRef !== "string" || object.subjectRef.length)
+                    message.subjectRef = $String(object.subjectRef);
+            if (object.reportHash != null)
+                if (typeof object.reportHash !== "string" || object.reportHash.length)
+                    message.reportHash = $String(object.reportHash);
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a PrepareSourceReviewResponse message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof atomic.PrepareSourceReviewResponse
+         * @static
+         * @param {atomic.PrepareSourceReviewResponse} message PrepareSourceReviewResponse
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        PrepareSourceReviewResponse.toObject = function (message, options, _depth) {
+            if (!options)
+                options = {};
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var object = {};
+            if (options.defaults) {
+                object.subject = null;
+                object.markdown = "";
+                object.subjectRef = "";
+                object.reportHash = "";
+            }
+            if (message.subject != null && $Object.hasOwnProperty.call(message, "subject"))
+                object.subject = $root.atomic.VersionedBytes.toObject(message.subject, options, _depth + 1);
+            if (message.markdown != null && $Object.hasOwnProperty.call(message, "markdown"))
+                object.markdown = message.markdown;
+            if (message.subjectRef != null && $Object.hasOwnProperty.call(message, "subjectRef"))
+                object.subjectRef = message.subjectRef;
+            if (message.reportHash != null && $Object.hasOwnProperty.call(message, "reportHash"))
+                object.reportHash = message.reportHash;
+            return object;
+        };
+
+        /**
+         * Converts this PrepareSourceReviewResponse to JSON.
+         * @function toJSON
+         * @memberof atomic.PrepareSourceReviewResponse
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        PrepareSourceReviewResponse.prototype.toJSON = function() {
+            return PrepareSourceReviewResponse.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the type url for PrepareSourceReviewResponse
+         * @function getTypeUrl
+         * @memberof atomic.PrepareSourceReviewResponse
+         * @static
+         * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns {string} The type url
+         */
+        PrepareSourceReviewResponse.getTypeUrl = function(prefix) {
+            if (prefix === $undefined)
+                prefix = "type.googleapis.com";
+            return prefix + "/atomic.PrepareSourceReviewResponse";
+        };
+
+        return PrepareSourceReviewResponse;
+    })();
+
+    atomic.GetReviewRequest = (function() {
+
+        /**
+         * Properties of a GetReviewRequest.
+         * @typedef {Object} atomic.GetReviewRequest.$Properties
+         * @property {atomic.RepositoryRef.$Properties|null} [repository] GetReviewRequest repository
+         * @property {string|null} [reviewIntent] GetReviewRequest reviewIntent
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+
+        /**
+         * Properties of a GetReviewRequest.
+         * @memberof atomic
+         * @interface IGetReviewRequest
+         * @augments atomic.GetReviewRequest.$Properties
+         * @deprecated Use atomic.GetReviewRequest.$Properties instead.
+         */
+
+        /**
+         * Shape of a GetReviewRequest.
+         * @typedef {atomic.GetReviewRequest.$Properties} atomic.GetReviewRequest.$Shape
+         */
+
+        /**
+         * Constructs a new GetReviewRequest.
+         * @memberof atomic
+         * @classdesc Represents a GetReviewRequest.
+         * @constructor
+         * @param {atomic.GetReviewRequest.$Properties=} [properties] Properties to set
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+        var GetReviewRequest = function (properties) {
+            if (properties)
+                for (var keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        };
+
+        /**
+         * GetReviewRequest repository.
+         * @member {atomic.RepositoryRef.$Properties|null|undefined} repository
+         * @memberof atomic.GetReviewRequest
+         * @instance
+         */
+        GetReviewRequest.prototype.repository = null;
+
+        /**
+         * GetReviewRequest reviewIntent.
+         * @member {string} reviewIntent
+         * @memberof atomic.GetReviewRequest
+         * @instance
+         */
+        GetReviewRequest.prototype.reviewIntent = "";
+
+        /**
+         * Creates a new GetReviewRequest instance using the specified properties.
+         * @function create
+         * @memberof atomic.GetReviewRequest
+         * @static
+         * @param {atomic.GetReviewRequest.$Properties=} [properties] Properties to set
+         * @returns {atomic.GetReviewRequest} GetReviewRequest instance
+         * @type {{
+         *   (properties: atomic.GetReviewRequest.$Shape): atomic.GetReviewRequest & atomic.GetReviewRequest.$Shape;
+         *   (properties?: atomic.GetReviewRequest.$Properties): atomic.GetReviewRequest;
+         * }}
+         */
+        GetReviewRequest.create = function(properties) {
+            return new GetReviewRequest(properties);
+        };
+
+        /**
+         * Encodes the specified GetReviewRequest message. Does not implicitly {@link atomic.GetReviewRequest.verify|verify} messages.
+         * @function encode
+         * @memberof atomic.GetReviewRequest
+         * @static
+         * @param {atomic.GetReviewRequest.$Properties} message GetReviewRequest message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        GetReviewRequest.encode = function (message, writer, _depth) {
+            if (!writer)
+                writer = $Writer.create();
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            if (message.repository != null && $Object.hasOwnProperty.call(message, "repository"))
+                $root.atomic.RepositoryRef.encode(message.repository, writer.uint32(/* id 1, wireType 2 =*/10).fork(), _depth + 1).ldelim();
+            if (message.reviewIntent != null && $Object.hasOwnProperty.call(message, "reviewIntent") && message.reviewIntent !== "")
+                writer.uint32(/* id 2, wireType 2 =*/18).string(message.reviewIntent);
+            if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                for (var i = 0; i < message.$unknowns.length; ++i)
+                    writer.raw(message.$unknowns[i]);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified GetReviewRequest message, length delimited. Does not implicitly {@link atomic.GetReviewRequest.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof atomic.GetReviewRequest
+         * @static
+         * @param {atomic.GetReviewRequest.$Properties} message GetReviewRequest message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        GetReviewRequest.encodeDelimited = function(message, writer) {
+            return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+        };
+
+        /**
+         * Decodes a GetReviewRequest message from the specified reader or buffer.
+         * @function decode
+         * @memberof atomic.GetReviewRequest
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {atomic.GetReviewRequest & atomic.GetReviewRequest.$Shape} GetReviewRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        GetReviewRequest.decode = function (reader, length, _end, _depth, _target) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $Reader.recursionLimit)
+                throw $Error("max depth exceeded");
+            var end, message, value;
+            if (length === $undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw $RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = _target || new $root.atomic.GetReviewRequest();
+            while (reader.pos < end) {
+                var start = reader.pos;
+                var tag = reader.tag();
+                if (tag === _end) {
+                    _end = $undefined;
+                    break;
+                }
+                var wireType = tag & 7;
+                switch (tag >>>= 3) {
+                case 1: {
+                        if (wireType !== 2)
+                            break;
+                        message.repository = $root.atomic.RepositoryRef.decode(reader, reader.size(), $undefined, _depth + 1, message.repository);
+                        continue;
+                    }
+                case 2: {
+                        if (wireType !== 2)
+                            break;
+                        if ((value = reader.stringVerify()).length)
+                            message.reviewIntent = value;
+                        else
+                            delete message.reviewIntent;
+                        continue;
+                    }
+                }
+                reader.skipType(wireType, _depth, tag);
+                if (!reader.discardUnknown) {
+                    $util.makeProp(message, "$unknowns", false);
+                    (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                }
+            }
+            if (length !== $undefined) {
+                if (reader.pos !== end)
+                    throw $RangeError("index out of range");
+                reader.len = length;
+            }
+            if (_end !== $undefined)
+                throw $Error("missing end group");
+            return message;
+        };
+
+        /**
+         * Decodes a GetReviewRequest message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof atomic.GetReviewRequest
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {atomic.GetReviewRequest & atomic.GetReviewRequest.$Shape} GetReviewRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        GetReviewRequest.decodeDelimited = function(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.size());
+        };
+
+        /**
+         * Verifies a GetReviewRequest message.
+         * @function verify
+         * @memberof atomic.GetReviewRequest
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        GetReviewRequest.verify = function (message, _depth) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                return "max depth exceeded";
+            if (message.repository != null && $Object.hasOwnProperty.call(message, "repository")) {
+                var error = $root.atomic.RepositoryRef.verify(message.repository, _depth + 1);
+                if (error)
+                    return "repository." + error;
+            }
+            if (message.reviewIntent != null && $Object.hasOwnProperty.call(message, "reviewIntent"))
+                if (!$util.isString(message.reviewIntent))
+                    return "reviewIntent: string expected";
+            return null;
+        };
+
+        /**
+         * Creates a GetReviewRequest message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof atomic.GetReviewRequest
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {atomic.GetReviewRequest} GetReviewRequest
+         */
+        GetReviewRequest.fromObject = function (object, _depth) {
+            if (object instanceof $root.atomic.GetReviewRequest)
+                return object;
+            if (!$util.isObject(object))
+                throw $TypeError(".atomic.GetReviewRequest: object expected");
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var message = new $root.atomic.GetReviewRequest();
+            if (object.repository != null) {
+                if (!$util.isObject(object.repository))
+                    throw $TypeError(".atomic.GetReviewRequest.repository: object expected");
+                message.repository = $root.atomic.RepositoryRef.fromObject(object.repository, _depth + 1);
+            }
+            if (object.reviewIntent != null)
+                if (typeof object.reviewIntent !== "string" || object.reviewIntent.length)
+                    message.reviewIntent = $String(object.reviewIntent);
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a GetReviewRequest message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof atomic.GetReviewRequest
+         * @static
+         * @param {atomic.GetReviewRequest} message GetReviewRequest
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        GetReviewRequest.toObject = function (message, options, _depth) {
+            if (!options)
+                options = {};
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var object = {};
+            if (options.defaults) {
+                object.repository = null;
+                object.reviewIntent = "";
+            }
+            if (message.repository != null && $Object.hasOwnProperty.call(message, "repository"))
+                object.repository = $root.atomic.RepositoryRef.toObject(message.repository, options, _depth + 1);
+            if (message.reviewIntent != null && $Object.hasOwnProperty.call(message, "reviewIntent"))
+                object.reviewIntent = message.reviewIntent;
+            return object;
+        };
+
+        /**
+         * Converts this GetReviewRequest to JSON.
+         * @function toJSON
+         * @memberof atomic.GetReviewRequest
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        GetReviewRequest.prototype.toJSON = function() {
+            return GetReviewRequest.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the type url for GetReviewRequest
+         * @function getTypeUrl
+         * @memberof atomic.GetReviewRequest
+         * @static
+         * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns {string} The type url
+         */
+        GetReviewRequest.getTypeUrl = function(prefix) {
+            if (prefix === $undefined)
+                prefix = "type.googleapis.com";
+            return prefix + "/atomic.GetReviewRequest";
+        };
+
+        return GetReviewRequest;
+    })();
+
+    atomic.GetReviewResponse = (function() {
+
+        /**
+         * Properties of a GetReviewResponse.
+         * @typedef {Object} atomic.GetReviewResponse.$Properties
+         * @property {atomic.VersionedBytes.$Properties|null} [detail] GetReviewResponse detail
+         * @property {string|null} [sourceHash] GetReviewResponse sourceHash
+         * @property {string|null} [subjectRef] GetReviewResponse subjectRef
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+
+        /**
+         * Properties of a GetReviewResponse.
+         * @memberof atomic
+         * @interface IGetReviewResponse
+         * @augments atomic.GetReviewResponse.$Properties
+         * @deprecated Use atomic.GetReviewResponse.$Properties instead.
+         */
+
+        /**
+         * Shape of a GetReviewResponse.
+         * @typedef {atomic.GetReviewResponse.$Properties} atomic.GetReviewResponse.$Shape
+         */
+
+        /**
+         * Constructs a new GetReviewResponse.
+         * @memberof atomic
+         * @classdesc Represents a GetReviewResponse.
+         * @constructor
+         * @param {atomic.GetReviewResponse.$Properties=} [properties] Properties to set
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+        var GetReviewResponse = function (properties) {
+            if (properties)
+                for (var keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        };
+
+        /**
+         * GetReviewResponse detail.
+         * @member {atomic.VersionedBytes.$Properties|null|undefined} detail
+         * @memberof atomic.GetReviewResponse
+         * @instance
+         */
+        GetReviewResponse.prototype.detail = null;
+
+        /**
+         * GetReviewResponse sourceHash.
+         * @member {string} sourceHash
+         * @memberof atomic.GetReviewResponse
+         * @instance
+         */
+        GetReviewResponse.prototype.sourceHash = "";
+
+        /**
+         * GetReviewResponse subjectRef.
+         * @member {string} subjectRef
+         * @memberof atomic.GetReviewResponse
+         * @instance
+         */
+        GetReviewResponse.prototype.subjectRef = "";
+
+        /**
+         * Creates a new GetReviewResponse instance using the specified properties.
+         * @function create
+         * @memberof atomic.GetReviewResponse
+         * @static
+         * @param {atomic.GetReviewResponse.$Properties=} [properties] Properties to set
+         * @returns {atomic.GetReviewResponse} GetReviewResponse instance
+         * @type {{
+         *   (properties: atomic.GetReviewResponse.$Shape): atomic.GetReviewResponse & atomic.GetReviewResponse.$Shape;
+         *   (properties?: atomic.GetReviewResponse.$Properties): atomic.GetReviewResponse;
+         * }}
+         */
+        GetReviewResponse.create = function(properties) {
+            return new GetReviewResponse(properties);
+        };
+
+        /**
+         * Encodes the specified GetReviewResponse message. Does not implicitly {@link atomic.GetReviewResponse.verify|verify} messages.
+         * @function encode
+         * @memberof atomic.GetReviewResponse
+         * @static
+         * @param {atomic.GetReviewResponse.$Properties} message GetReviewResponse message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        GetReviewResponse.encode = function (message, writer, _depth) {
+            if (!writer)
+                writer = $Writer.create();
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            if (message.detail != null && $Object.hasOwnProperty.call(message, "detail"))
+                $root.atomic.VersionedBytes.encode(message.detail, writer.uint32(/* id 1, wireType 2 =*/10).fork(), _depth + 1).ldelim();
+            if (message.sourceHash != null && $Object.hasOwnProperty.call(message, "sourceHash") && message.sourceHash !== "")
+                writer.uint32(/* id 2, wireType 2 =*/18).string(message.sourceHash);
+            if (message.subjectRef != null && $Object.hasOwnProperty.call(message, "subjectRef") && message.subjectRef !== "")
+                writer.uint32(/* id 3, wireType 2 =*/26).string(message.subjectRef);
+            if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                for (var i = 0; i < message.$unknowns.length; ++i)
+                    writer.raw(message.$unknowns[i]);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified GetReviewResponse message, length delimited. Does not implicitly {@link atomic.GetReviewResponse.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof atomic.GetReviewResponse
+         * @static
+         * @param {atomic.GetReviewResponse.$Properties} message GetReviewResponse message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        GetReviewResponse.encodeDelimited = function(message, writer) {
+            return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+        };
+
+        /**
+         * Decodes a GetReviewResponse message from the specified reader or buffer.
+         * @function decode
+         * @memberof atomic.GetReviewResponse
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {atomic.GetReviewResponse & atomic.GetReviewResponse.$Shape} GetReviewResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        GetReviewResponse.decode = function (reader, length, _end, _depth, _target) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $Reader.recursionLimit)
+                throw $Error("max depth exceeded");
+            var end, message, value;
+            if (length === $undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw $RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = _target || new $root.atomic.GetReviewResponse();
+            while (reader.pos < end) {
+                var start = reader.pos;
+                var tag = reader.tag();
+                if (tag === _end) {
+                    _end = $undefined;
+                    break;
+                }
+                var wireType = tag & 7;
+                switch (tag >>>= 3) {
+                case 1: {
+                        if (wireType !== 2)
+                            break;
+                        message.detail = $root.atomic.VersionedBytes.decode(reader, reader.size(), $undefined, _depth + 1, message.detail);
+                        continue;
+                    }
+                case 2: {
+                        if (wireType !== 2)
+                            break;
+                        if ((value = reader.stringVerify()).length)
+                            message.sourceHash = value;
+                        else
+                            delete message.sourceHash;
+                        continue;
+                    }
+                case 3: {
+                        if (wireType !== 2)
+                            break;
+                        if ((value = reader.stringVerify()).length)
+                            message.subjectRef = value;
+                        else
+                            delete message.subjectRef;
+                        continue;
+                    }
+                }
+                reader.skipType(wireType, _depth, tag);
+                if (!reader.discardUnknown) {
+                    $util.makeProp(message, "$unknowns", false);
+                    (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                }
+            }
+            if (length !== $undefined) {
+                if (reader.pos !== end)
+                    throw $RangeError("index out of range");
+                reader.len = length;
+            }
+            if (_end !== $undefined)
+                throw $Error("missing end group");
+            return message;
+        };
+
+        /**
+         * Decodes a GetReviewResponse message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof atomic.GetReviewResponse
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {atomic.GetReviewResponse & atomic.GetReviewResponse.$Shape} GetReviewResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        GetReviewResponse.decodeDelimited = function(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.size());
+        };
+
+        /**
+         * Verifies a GetReviewResponse message.
+         * @function verify
+         * @memberof atomic.GetReviewResponse
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        GetReviewResponse.verify = function (message, _depth) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                return "max depth exceeded";
+            if (message.detail != null && $Object.hasOwnProperty.call(message, "detail")) {
+                var error = $root.atomic.VersionedBytes.verify(message.detail, _depth + 1);
+                if (error)
+                    return "detail." + error;
+            }
+            if (message.sourceHash != null && $Object.hasOwnProperty.call(message, "sourceHash"))
+                if (!$util.isString(message.sourceHash))
+                    return "sourceHash: string expected";
+            if (message.subjectRef != null && $Object.hasOwnProperty.call(message, "subjectRef"))
+                if (!$util.isString(message.subjectRef))
+                    return "subjectRef: string expected";
+            return null;
+        };
+
+        /**
+         * Creates a GetReviewResponse message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof atomic.GetReviewResponse
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {atomic.GetReviewResponse} GetReviewResponse
+         */
+        GetReviewResponse.fromObject = function (object, _depth) {
+            if (object instanceof $root.atomic.GetReviewResponse)
+                return object;
+            if (!$util.isObject(object))
+                throw $TypeError(".atomic.GetReviewResponse: object expected");
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var message = new $root.atomic.GetReviewResponse();
+            if (object.detail != null) {
+                if (!$util.isObject(object.detail))
+                    throw $TypeError(".atomic.GetReviewResponse.detail: object expected");
+                message.detail = $root.atomic.VersionedBytes.fromObject(object.detail, _depth + 1);
+            }
+            if (object.sourceHash != null)
+                if (typeof object.sourceHash !== "string" || object.sourceHash.length)
+                    message.sourceHash = $String(object.sourceHash);
+            if (object.subjectRef != null)
+                if (typeof object.subjectRef !== "string" || object.subjectRef.length)
+                    message.subjectRef = $String(object.subjectRef);
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a GetReviewResponse message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof atomic.GetReviewResponse
+         * @static
+         * @param {atomic.GetReviewResponse} message GetReviewResponse
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        GetReviewResponse.toObject = function (message, options, _depth) {
+            if (!options)
+                options = {};
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var object = {};
+            if (options.defaults) {
+                object.detail = null;
+                object.sourceHash = "";
+                object.subjectRef = "";
+            }
+            if (message.detail != null && $Object.hasOwnProperty.call(message, "detail"))
+                object.detail = $root.atomic.VersionedBytes.toObject(message.detail, options, _depth + 1);
+            if (message.sourceHash != null && $Object.hasOwnProperty.call(message, "sourceHash"))
+                object.sourceHash = message.sourceHash;
+            if (message.subjectRef != null && $Object.hasOwnProperty.call(message, "subjectRef"))
+                object.subjectRef = message.subjectRef;
+            return object;
+        };
+
+        /**
+         * Converts this GetReviewResponse to JSON.
+         * @function toJSON
+         * @memberof atomic.GetReviewResponse
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        GetReviewResponse.prototype.toJSON = function() {
+            return GetReviewResponse.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the type url for GetReviewResponse
+         * @function getTypeUrl
+         * @memberof atomic.GetReviewResponse
+         * @static
+         * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns {string} The type url
+         */
+        GetReviewResponse.getTypeUrl = function(prefix) {
+            if (prefix === $undefined)
+                prefix = "type.googleapis.com";
+            return prefix + "/atomic.GetReviewResponse";
+        };
+
+        return GetReviewResponse;
+    })();
+
+    atomic.InspectReviewsRequest = (function() {
+
+        /**
+         * Properties of an InspectReviewsRequest.
+         * @typedef {Object} atomic.InspectReviewsRequest.$Properties
+         * @property {atomic.RepositoryRef.$Properties|null} [repository] InspectReviewsRequest repository
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+
+        /**
+         * Properties of an InspectReviewsRequest.
+         * @memberof atomic
+         * @interface IInspectReviewsRequest
+         * @augments atomic.InspectReviewsRequest.$Properties
+         * @deprecated Use atomic.InspectReviewsRequest.$Properties instead.
+         */
+
+        /**
+         * Shape of an InspectReviewsRequest.
+         * @typedef {atomic.InspectReviewsRequest.$Properties} atomic.InspectReviewsRequest.$Shape
+         */
+
+        /**
+         * Constructs a new InspectReviewsRequest.
+         * @memberof atomic
+         * @classdesc Represents an InspectReviewsRequest.
+         * @constructor
+         * @param {atomic.InspectReviewsRequest.$Properties=} [properties] Properties to set
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+        var InspectReviewsRequest = function (properties) {
+            if (properties)
+                for (var keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        };
+
+        /**
+         * InspectReviewsRequest repository.
+         * @member {atomic.RepositoryRef.$Properties|null|undefined} repository
+         * @memberof atomic.InspectReviewsRequest
+         * @instance
+         */
+        InspectReviewsRequest.prototype.repository = null;
+
+        /**
+         * Creates a new InspectReviewsRequest instance using the specified properties.
+         * @function create
+         * @memberof atomic.InspectReviewsRequest
+         * @static
+         * @param {atomic.InspectReviewsRequest.$Properties=} [properties] Properties to set
+         * @returns {atomic.InspectReviewsRequest} InspectReviewsRequest instance
+         * @type {{
+         *   (properties: atomic.InspectReviewsRequest.$Shape): atomic.InspectReviewsRequest & atomic.InspectReviewsRequest.$Shape;
+         *   (properties?: atomic.InspectReviewsRequest.$Properties): atomic.InspectReviewsRequest;
+         * }}
+         */
+        InspectReviewsRequest.create = function(properties) {
+            return new InspectReviewsRequest(properties);
+        };
+
+        /**
+         * Encodes the specified InspectReviewsRequest message. Does not implicitly {@link atomic.InspectReviewsRequest.verify|verify} messages.
+         * @function encode
+         * @memberof atomic.InspectReviewsRequest
+         * @static
+         * @param {atomic.InspectReviewsRequest.$Properties} message InspectReviewsRequest message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        InspectReviewsRequest.encode = function (message, writer, _depth) {
+            if (!writer)
+                writer = $Writer.create();
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            if (message.repository != null && $Object.hasOwnProperty.call(message, "repository"))
+                $root.atomic.RepositoryRef.encode(message.repository, writer.uint32(/* id 1, wireType 2 =*/10).fork(), _depth + 1).ldelim();
+            if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                for (var i = 0; i < message.$unknowns.length; ++i)
+                    writer.raw(message.$unknowns[i]);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified InspectReviewsRequest message, length delimited. Does not implicitly {@link atomic.InspectReviewsRequest.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof atomic.InspectReviewsRequest
+         * @static
+         * @param {atomic.InspectReviewsRequest.$Properties} message InspectReviewsRequest message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        InspectReviewsRequest.encodeDelimited = function(message, writer) {
+            return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+        };
+
+        /**
+         * Decodes an InspectReviewsRequest message from the specified reader or buffer.
+         * @function decode
+         * @memberof atomic.InspectReviewsRequest
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {atomic.InspectReviewsRequest & atomic.InspectReviewsRequest.$Shape} InspectReviewsRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        InspectReviewsRequest.decode = function (reader, length, _end, _depth, _target) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $Reader.recursionLimit)
+                throw $Error("max depth exceeded");
+            var end, message, value;
+            if (length === $undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw $RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = _target || new $root.atomic.InspectReviewsRequest();
+            while (reader.pos < end) {
+                var start = reader.pos;
+                var tag = reader.tag();
+                if (tag === _end) {
+                    _end = $undefined;
+                    break;
+                }
+                var wireType = tag & 7;
+                switch (tag >>>= 3) {
+                case 1: {
+                        if (wireType !== 2)
+                            break;
+                        message.repository = $root.atomic.RepositoryRef.decode(reader, reader.size(), $undefined, _depth + 1, message.repository);
+                        continue;
+                    }
+                }
+                reader.skipType(wireType, _depth, tag);
+                if (!reader.discardUnknown) {
+                    $util.makeProp(message, "$unknowns", false);
+                    (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                }
+            }
+            if (length !== $undefined) {
+                if (reader.pos !== end)
+                    throw $RangeError("index out of range");
+                reader.len = length;
+            }
+            if (_end !== $undefined)
+                throw $Error("missing end group");
+            return message;
+        };
+
+        /**
+         * Decodes an InspectReviewsRequest message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof atomic.InspectReviewsRequest
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {atomic.InspectReviewsRequest & atomic.InspectReviewsRequest.$Shape} InspectReviewsRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        InspectReviewsRequest.decodeDelimited = function(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.size());
+        };
+
+        /**
+         * Verifies an InspectReviewsRequest message.
+         * @function verify
+         * @memberof atomic.InspectReviewsRequest
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        InspectReviewsRequest.verify = function (message, _depth) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                return "max depth exceeded";
+            if (message.repository != null && $Object.hasOwnProperty.call(message, "repository")) {
+                var error = $root.atomic.RepositoryRef.verify(message.repository, _depth + 1);
+                if (error)
+                    return "repository." + error;
+            }
+            return null;
+        };
+
+        /**
+         * Creates an InspectReviewsRequest message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof atomic.InspectReviewsRequest
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {atomic.InspectReviewsRequest} InspectReviewsRequest
+         */
+        InspectReviewsRequest.fromObject = function (object, _depth) {
+            if (object instanceof $root.atomic.InspectReviewsRequest)
+                return object;
+            if (!$util.isObject(object))
+                throw $TypeError(".atomic.InspectReviewsRequest: object expected");
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var message = new $root.atomic.InspectReviewsRequest();
+            if (object.repository != null) {
+                if (!$util.isObject(object.repository))
+                    throw $TypeError(".atomic.InspectReviewsRequest.repository: object expected");
+                message.repository = $root.atomic.RepositoryRef.fromObject(object.repository, _depth + 1);
+            }
+            return message;
+        };
+
+        /**
+         * Creates a plain object from an InspectReviewsRequest message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof atomic.InspectReviewsRequest
+         * @static
+         * @param {atomic.InspectReviewsRequest} message InspectReviewsRequest
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        InspectReviewsRequest.toObject = function (message, options, _depth) {
+            if (!options)
+                options = {};
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var object = {};
+            if (options.defaults)
+                object.repository = null;
+            if (message.repository != null && $Object.hasOwnProperty.call(message, "repository"))
+                object.repository = $root.atomic.RepositoryRef.toObject(message.repository, options, _depth + 1);
+            return object;
+        };
+
+        /**
+         * Converts this InspectReviewsRequest to JSON.
+         * @function toJSON
+         * @memberof atomic.InspectReviewsRequest
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        InspectReviewsRequest.prototype.toJSON = function() {
+            return InspectReviewsRequest.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the type url for InspectReviewsRequest
+         * @function getTypeUrl
+         * @memberof atomic.InspectReviewsRequest
+         * @static
+         * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns {string} The type url
+         */
+        InspectReviewsRequest.getTypeUrl = function(prefix) {
+            if (prefix === $undefined)
+                prefix = "type.googleapis.com";
+            return prefix + "/atomic.InspectReviewsRequest";
+        };
+
+        return InspectReviewsRequest;
+    })();
+
+    atomic.InspectReviewsResponse = (function() {
+
+        /**
+         * Properties of an InspectReviewsResponse.
+         * @typedef {Object} atomic.InspectReviewsResponse.$Properties
+         * @property {atomic.VersionedBytes.$Properties|null} [inventory] InspectReviewsResponse inventory
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+
+        /**
+         * Properties of an InspectReviewsResponse.
+         * @memberof atomic
+         * @interface IInspectReviewsResponse
+         * @augments atomic.InspectReviewsResponse.$Properties
+         * @deprecated Use atomic.InspectReviewsResponse.$Properties instead.
+         */
+
+        /**
+         * Shape of an InspectReviewsResponse.
+         * @typedef {atomic.InspectReviewsResponse.$Properties} atomic.InspectReviewsResponse.$Shape
+         */
+
+        /**
+         * Constructs a new InspectReviewsResponse.
+         * @memberof atomic
+         * @classdesc Represents an InspectReviewsResponse.
+         * @constructor
+         * @param {atomic.InspectReviewsResponse.$Properties=} [properties] Properties to set
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+        var InspectReviewsResponse = function (properties) {
+            if (properties)
+                for (var keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        };
+
+        /**
+         * InspectReviewsResponse inventory.
+         * @member {atomic.VersionedBytes.$Properties|null|undefined} inventory
+         * @memberof atomic.InspectReviewsResponse
+         * @instance
+         */
+        InspectReviewsResponse.prototype.inventory = null;
+
+        /**
+         * Creates a new InspectReviewsResponse instance using the specified properties.
+         * @function create
+         * @memberof atomic.InspectReviewsResponse
+         * @static
+         * @param {atomic.InspectReviewsResponse.$Properties=} [properties] Properties to set
+         * @returns {atomic.InspectReviewsResponse} InspectReviewsResponse instance
+         * @type {{
+         *   (properties: atomic.InspectReviewsResponse.$Shape): atomic.InspectReviewsResponse & atomic.InspectReviewsResponse.$Shape;
+         *   (properties?: atomic.InspectReviewsResponse.$Properties): atomic.InspectReviewsResponse;
+         * }}
+         */
+        InspectReviewsResponse.create = function(properties) {
+            return new InspectReviewsResponse(properties);
+        };
+
+        /**
+         * Encodes the specified InspectReviewsResponse message. Does not implicitly {@link atomic.InspectReviewsResponse.verify|verify} messages.
+         * @function encode
+         * @memberof atomic.InspectReviewsResponse
+         * @static
+         * @param {atomic.InspectReviewsResponse.$Properties} message InspectReviewsResponse message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        InspectReviewsResponse.encode = function (message, writer, _depth) {
+            if (!writer)
+                writer = $Writer.create();
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            if (message.inventory != null && $Object.hasOwnProperty.call(message, "inventory"))
+                $root.atomic.VersionedBytes.encode(message.inventory, writer.uint32(/* id 1, wireType 2 =*/10).fork(), _depth + 1).ldelim();
+            if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                for (var i = 0; i < message.$unknowns.length; ++i)
+                    writer.raw(message.$unknowns[i]);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified InspectReviewsResponse message, length delimited. Does not implicitly {@link atomic.InspectReviewsResponse.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof atomic.InspectReviewsResponse
+         * @static
+         * @param {atomic.InspectReviewsResponse.$Properties} message InspectReviewsResponse message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        InspectReviewsResponse.encodeDelimited = function(message, writer) {
+            return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+        };
+
+        /**
+         * Decodes an InspectReviewsResponse message from the specified reader or buffer.
+         * @function decode
+         * @memberof atomic.InspectReviewsResponse
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {atomic.InspectReviewsResponse & atomic.InspectReviewsResponse.$Shape} InspectReviewsResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        InspectReviewsResponse.decode = function (reader, length, _end, _depth, _target) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $Reader.recursionLimit)
+                throw $Error("max depth exceeded");
+            var end, message, value;
+            if (length === $undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw $RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = _target || new $root.atomic.InspectReviewsResponse();
+            while (reader.pos < end) {
+                var start = reader.pos;
+                var tag = reader.tag();
+                if (tag === _end) {
+                    _end = $undefined;
+                    break;
+                }
+                var wireType = tag & 7;
+                switch (tag >>>= 3) {
+                case 1: {
+                        if (wireType !== 2)
+                            break;
+                        message.inventory = $root.atomic.VersionedBytes.decode(reader, reader.size(), $undefined, _depth + 1, message.inventory);
+                        continue;
+                    }
+                }
+                reader.skipType(wireType, _depth, tag);
+                if (!reader.discardUnknown) {
+                    $util.makeProp(message, "$unknowns", false);
+                    (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                }
+            }
+            if (length !== $undefined) {
+                if (reader.pos !== end)
+                    throw $RangeError("index out of range");
+                reader.len = length;
+            }
+            if (_end !== $undefined)
+                throw $Error("missing end group");
+            return message;
+        };
+
+        /**
+         * Decodes an InspectReviewsResponse message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof atomic.InspectReviewsResponse
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {atomic.InspectReviewsResponse & atomic.InspectReviewsResponse.$Shape} InspectReviewsResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        InspectReviewsResponse.decodeDelimited = function(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.size());
+        };
+
+        /**
+         * Verifies an InspectReviewsResponse message.
+         * @function verify
+         * @memberof atomic.InspectReviewsResponse
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        InspectReviewsResponse.verify = function (message, _depth) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                return "max depth exceeded";
+            if (message.inventory != null && $Object.hasOwnProperty.call(message, "inventory")) {
+                var error = $root.atomic.VersionedBytes.verify(message.inventory, _depth + 1);
+                if (error)
+                    return "inventory." + error;
+            }
+            return null;
+        };
+
+        /**
+         * Creates an InspectReviewsResponse message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof atomic.InspectReviewsResponse
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {atomic.InspectReviewsResponse} InspectReviewsResponse
+         */
+        InspectReviewsResponse.fromObject = function (object, _depth) {
+            if (object instanceof $root.atomic.InspectReviewsResponse)
+                return object;
+            if (!$util.isObject(object))
+                throw $TypeError(".atomic.InspectReviewsResponse: object expected");
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var message = new $root.atomic.InspectReviewsResponse();
+            if (object.inventory != null) {
+                if (!$util.isObject(object.inventory))
+                    throw $TypeError(".atomic.InspectReviewsResponse.inventory: object expected");
+                message.inventory = $root.atomic.VersionedBytes.fromObject(object.inventory, _depth + 1);
+            }
+            return message;
+        };
+
+        /**
+         * Creates a plain object from an InspectReviewsResponse message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof atomic.InspectReviewsResponse
+         * @static
+         * @param {atomic.InspectReviewsResponse} message InspectReviewsResponse
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        InspectReviewsResponse.toObject = function (message, options, _depth) {
+            if (!options)
+                options = {};
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var object = {};
+            if (options.defaults)
+                object.inventory = null;
+            if (message.inventory != null && $Object.hasOwnProperty.call(message, "inventory"))
+                object.inventory = $root.atomic.VersionedBytes.toObject(message.inventory, options, _depth + 1);
+            return object;
+        };
+
+        /**
+         * Converts this InspectReviewsResponse to JSON.
+         * @function toJSON
+         * @memberof atomic.InspectReviewsResponse
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        InspectReviewsResponse.prototype.toJSON = function() {
+            return InspectReviewsResponse.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the type url for InspectReviewsResponse
+         * @function getTypeUrl
+         * @memberof atomic.InspectReviewsResponse
+         * @static
+         * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns {string} The type url
+         */
+        InspectReviewsResponse.getTypeUrl = function(prefix) {
+            if (prefix === $undefined)
+                prefix = "type.googleapis.com";
+            return prefix + "/atomic.InspectReviewsResponse";
+        };
+
+        return InspectReviewsResponse;
+    })();
+
+    atomic.OpenReviewRequest = (function() {
+
+        /**
+         * Properties of an OpenReviewRequest.
+         * @typedef {Object} atomic.OpenReviewRequest.$Properties
+         * @property {atomic.RepositoryRef.$Properties|null} [repository] OpenReviewRequest repository
+         * @property {atomic.RequestMeta.$Properties|null} [meta] OpenReviewRequest meta
+         * @property {atomic.VersionedBytes.$Properties|null} [subject] OpenReviewRequest subject
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+
+        /**
+         * Properties of an OpenReviewRequest.
+         * @memberof atomic
+         * @interface IOpenReviewRequest
+         * @augments atomic.OpenReviewRequest.$Properties
+         * @deprecated Use atomic.OpenReviewRequest.$Properties instead.
+         */
+
+        /**
+         * Shape of an OpenReviewRequest.
+         * @typedef {atomic.OpenReviewRequest.$Properties} atomic.OpenReviewRequest.$Shape
+         */
+
+        /**
+         * Constructs a new OpenReviewRequest.
+         * @memberof atomic
+         * @classdesc Represents an OpenReviewRequest.
+         * @constructor
+         * @param {atomic.OpenReviewRequest.$Properties=} [properties] Properties to set
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+        var OpenReviewRequest = function (properties) {
+            if (properties)
+                for (var keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        };
+
+        /**
+         * OpenReviewRequest repository.
+         * @member {atomic.RepositoryRef.$Properties|null|undefined} repository
+         * @memberof atomic.OpenReviewRequest
+         * @instance
+         */
+        OpenReviewRequest.prototype.repository = null;
+
+        /**
+         * OpenReviewRequest meta.
+         * @member {atomic.RequestMeta.$Properties|null|undefined} meta
+         * @memberof atomic.OpenReviewRequest
+         * @instance
+         */
+        OpenReviewRequest.prototype.meta = null;
+
+        /**
+         * OpenReviewRequest subject.
+         * @member {atomic.VersionedBytes.$Properties|null|undefined} subject
+         * @memberof atomic.OpenReviewRequest
+         * @instance
+         */
+        OpenReviewRequest.prototype.subject = null;
+
+        /**
+         * Creates a new OpenReviewRequest instance using the specified properties.
+         * @function create
+         * @memberof atomic.OpenReviewRequest
+         * @static
+         * @param {atomic.OpenReviewRequest.$Properties=} [properties] Properties to set
+         * @returns {atomic.OpenReviewRequest} OpenReviewRequest instance
+         * @type {{
+         *   (properties: atomic.OpenReviewRequest.$Shape): atomic.OpenReviewRequest & atomic.OpenReviewRequest.$Shape;
+         *   (properties?: atomic.OpenReviewRequest.$Properties): atomic.OpenReviewRequest;
+         * }}
+         */
+        OpenReviewRequest.create = function(properties) {
+            return new OpenReviewRequest(properties);
+        };
+
+        /**
+         * Encodes the specified OpenReviewRequest message. Does not implicitly {@link atomic.OpenReviewRequest.verify|verify} messages.
+         * @function encode
+         * @memberof atomic.OpenReviewRequest
+         * @static
+         * @param {atomic.OpenReviewRequest.$Properties} message OpenReviewRequest message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        OpenReviewRequest.encode = function (message, writer, _depth) {
+            if (!writer)
+                writer = $Writer.create();
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            if (message.repository != null && $Object.hasOwnProperty.call(message, "repository"))
+                $root.atomic.RepositoryRef.encode(message.repository, writer.uint32(/* id 1, wireType 2 =*/10).fork(), _depth + 1).ldelim();
+            if (message.meta != null && $Object.hasOwnProperty.call(message, "meta"))
+                $root.atomic.RequestMeta.encode(message.meta, writer.uint32(/* id 2, wireType 2 =*/18).fork(), _depth + 1).ldelim();
+            if (message.subject != null && $Object.hasOwnProperty.call(message, "subject"))
+                $root.atomic.VersionedBytes.encode(message.subject, writer.uint32(/* id 3, wireType 2 =*/26).fork(), _depth + 1).ldelim();
+            if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                for (var i = 0; i < message.$unknowns.length; ++i)
+                    writer.raw(message.$unknowns[i]);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified OpenReviewRequest message, length delimited. Does not implicitly {@link atomic.OpenReviewRequest.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof atomic.OpenReviewRequest
+         * @static
+         * @param {atomic.OpenReviewRequest.$Properties} message OpenReviewRequest message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        OpenReviewRequest.encodeDelimited = function(message, writer) {
+            return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+        };
+
+        /**
+         * Decodes an OpenReviewRequest message from the specified reader or buffer.
+         * @function decode
+         * @memberof atomic.OpenReviewRequest
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {atomic.OpenReviewRequest & atomic.OpenReviewRequest.$Shape} OpenReviewRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        OpenReviewRequest.decode = function (reader, length, _end, _depth, _target) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $Reader.recursionLimit)
+                throw $Error("max depth exceeded");
+            var end, message, value;
+            if (length === $undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw $RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = _target || new $root.atomic.OpenReviewRequest();
+            while (reader.pos < end) {
+                var start = reader.pos;
+                var tag = reader.tag();
+                if (tag === _end) {
+                    _end = $undefined;
+                    break;
+                }
+                var wireType = tag & 7;
+                switch (tag >>>= 3) {
+                case 1: {
+                        if (wireType !== 2)
+                            break;
+                        message.repository = $root.atomic.RepositoryRef.decode(reader, reader.size(), $undefined, _depth + 1, message.repository);
+                        continue;
+                    }
+                case 2: {
+                        if (wireType !== 2)
+                            break;
+                        message.meta = $root.atomic.RequestMeta.decode(reader, reader.size(), $undefined, _depth + 1, message.meta);
+                        continue;
+                    }
+                case 3: {
+                        if (wireType !== 2)
+                            break;
+                        message.subject = $root.atomic.VersionedBytes.decode(reader, reader.size(), $undefined, _depth + 1, message.subject);
+                        continue;
+                    }
+                }
+                reader.skipType(wireType, _depth, tag);
+                if (!reader.discardUnknown) {
+                    $util.makeProp(message, "$unknowns", false);
+                    (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                }
+            }
+            if (length !== $undefined) {
+                if (reader.pos !== end)
+                    throw $RangeError("index out of range");
+                reader.len = length;
+            }
+            if (_end !== $undefined)
+                throw $Error("missing end group");
+            return message;
+        };
+
+        /**
+         * Decodes an OpenReviewRequest message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof atomic.OpenReviewRequest
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {atomic.OpenReviewRequest & atomic.OpenReviewRequest.$Shape} OpenReviewRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        OpenReviewRequest.decodeDelimited = function(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.size());
+        };
+
+        /**
+         * Verifies an OpenReviewRequest message.
+         * @function verify
+         * @memberof atomic.OpenReviewRequest
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        OpenReviewRequest.verify = function (message, _depth) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                return "max depth exceeded";
+            if (message.repository != null && $Object.hasOwnProperty.call(message, "repository")) {
+                var error = $root.atomic.RepositoryRef.verify(message.repository, _depth + 1);
+                if (error)
+                    return "repository." + error;
+            }
+            if (message.meta != null && $Object.hasOwnProperty.call(message, "meta")) {
+                var error = $root.atomic.RequestMeta.verify(message.meta, _depth + 1);
+                if (error)
+                    return "meta." + error;
+            }
+            if (message.subject != null && $Object.hasOwnProperty.call(message, "subject")) {
+                var error = $root.atomic.VersionedBytes.verify(message.subject, _depth + 1);
+                if (error)
+                    return "subject." + error;
+            }
+            return null;
+        };
+
+        /**
+         * Creates an OpenReviewRequest message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof atomic.OpenReviewRequest
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {atomic.OpenReviewRequest} OpenReviewRequest
+         */
+        OpenReviewRequest.fromObject = function (object, _depth) {
+            if (object instanceof $root.atomic.OpenReviewRequest)
+                return object;
+            if (!$util.isObject(object))
+                throw $TypeError(".atomic.OpenReviewRequest: object expected");
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var message = new $root.atomic.OpenReviewRequest();
+            if (object.repository != null) {
+                if (!$util.isObject(object.repository))
+                    throw $TypeError(".atomic.OpenReviewRequest.repository: object expected");
+                message.repository = $root.atomic.RepositoryRef.fromObject(object.repository, _depth + 1);
+            }
+            if (object.meta != null) {
+                if (!$util.isObject(object.meta))
+                    throw $TypeError(".atomic.OpenReviewRequest.meta: object expected");
+                message.meta = $root.atomic.RequestMeta.fromObject(object.meta, _depth + 1);
+            }
+            if (object.subject != null) {
+                if (!$util.isObject(object.subject))
+                    throw $TypeError(".atomic.OpenReviewRequest.subject: object expected");
+                message.subject = $root.atomic.VersionedBytes.fromObject(object.subject, _depth + 1);
+            }
+            return message;
+        };
+
+        /**
+         * Creates a plain object from an OpenReviewRequest message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof atomic.OpenReviewRequest
+         * @static
+         * @param {atomic.OpenReviewRequest} message OpenReviewRequest
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        OpenReviewRequest.toObject = function (message, options, _depth) {
+            if (!options)
+                options = {};
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var object = {};
+            if (options.defaults) {
+                object.repository = null;
+                object.meta = null;
+                object.subject = null;
+            }
+            if (message.repository != null && $Object.hasOwnProperty.call(message, "repository"))
+                object.repository = $root.atomic.RepositoryRef.toObject(message.repository, options, _depth + 1);
+            if (message.meta != null && $Object.hasOwnProperty.call(message, "meta"))
+                object.meta = $root.atomic.RequestMeta.toObject(message.meta, options, _depth + 1);
+            if (message.subject != null && $Object.hasOwnProperty.call(message, "subject"))
+                object.subject = $root.atomic.VersionedBytes.toObject(message.subject, options, _depth + 1);
+            return object;
+        };
+
+        /**
+         * Converts this OpenReviewRequest to JSON.
+         * @function toJSON
+         * @memberof atomic.OpenReviewRequest
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        OpenReviewRequest.prototype.toJSON = function() {
+            return OpenReviewRequest.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the type url for OpenReviewRequest
+         * @function getTypeUrl
+         * @memberof atomic.OpenReviewRequest
+         * @static
+         * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns {string} The type url
+         */
+        OpenReviewRequest.getTypeUrl = function(prefix) {
+            if (prefix === $undefined)
+                prefix = "type.googleapis.com";
+            return prefix + "/atomic.OpenReviewRequest";
+        };
+
+        return OpenReviewRequest;
+    })();
+
+    atomic.OpenReviewResponse = (function() {
+
+        /**
+         * Properties of an OpenReviewResponse.
+         * @typedef {Object} atomic.OpenReviewResponse.$Properties
+         * @property {atomic.VersionedBytes.$Properties|null} [review] OpenReviewResponse review
+         * @property {atomic.ResponseMeta.$Properties|null} [meta] OpenReviewResponse meta
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+
+        /**
+         * Properties of an OpenReviewResponse.
+         * @memberof atomic
+         * @interface IOpenReviewResponse
+         * @augments atomic.OpenReviewResponse.$Properties
+         * @deprecated Use atomic.OpenReviewResponse.$Properties instead.
+         */
+
+        /**
+         * Shape of an OpenReviewResponse.
+         * @typedef {atomic.OpenReviewResponse.$Properties} atomic.OpenReviewResponse.$Shape
+         */
+
+        /**
+         * Constructs a new OpenReviewResponse.
+         * @memberof atomic
+         * @classdesc Represents an OpenReviewResponse.
+         * @constructor
+         * @param {atomic.OpenReviewResponse.$Properties=} [properties] Properties to set
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+        var OpenReviewResponse = function (properties) {
+            if (properties)
+                for (var keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        };
+
+        /**
+         * OpenReviewResponse review.
+         * @member {atomic.VersionedBytes.$Properties|null|undefined} review
+         * @memberof atomic.OpenReviewResponse
+         * @instance
+         */
+        OpenReviewResponse.prototype.review = null;
+
+        /**
+         * OpenReviewResponse meta.
+         * @member {atomic.ResponseMeta.$Properties|null|undefined} meta
+         * @memberof atomic.OpenReviewResponse
+         * @instance
+         */
+        OpenReviewResponse.prototype.meta = null;
+
+        /**
+         * Creates a new OpenReviewResponse instance using the specified properties.
+         * @function create
+         * @memberof atomic.OpenReviewResponse
+         * @static
+         * @param {atomic.OpenReviewResponse.$Properties=} [properties] Properties to set
+         * @returns {atomic.OpenReviewResponse} OpenReviewResponse instance
+         * @type {{
+         *   (properties: atomic.OpenReviewResponse.$Shape): atomic.OpenReviewResponse & atomic.OpenReviewResponse.$Shape;
+         *   (properties?: atomic.OpenReviewResponse.$Properties): atomic.OpenReviewResponse;
+         * }}
+         */
+        OpenReviewResponse.create = function(properties) {
+            return new OpenReviewResponse(properties);
+        };
+
+        /**
+         * Encodes the specified OpenReviewResponse message. Does not implicitly {@link atomic.OpenReviewResponse.verify|verify} messages.
+         * @function encode
+         * @memberof atomic.OpenReviewResponse
+         * @static
+         * @param {atomic.OpenReviewResponse.$Properties} message OpenReviewResponse message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        OpenReviewResponse.encode = function (message, writer, _depth) {
+            if (!writer)
+                writer = $Writer.create();
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            if (message.review != null && $Object.hasOwnProperty.call(message, "review"))
+                $root.atomic.VersionedBytes.encode(message.review, writer.uint32(/* id 1, wireType 2 =*/10).fork(), _depth + 1).ldelim();
+            if (message.meta != null && $Object.hasOwnProperty.call(message, "meta"))
+                $root.atomic.ResponseMeta.encode(message.meta, writer.uint32(/* id 100, wireType 2 =*/802).fork(), _depth + 1).ldelim();
+            if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                for (var i = 0; i < message.$unknowns.length; ++i)
+                    writer.raw(message.$unknowns[i]);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified OpenReviewResponse message, length delimited. Does not implicitly {@link atomic.OpenReviewResponse.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof atomic.OpenReviewResponse
+         * @static
+         * @param {atomic.OpenReviewResponse.$Properties} message OpenReviewResponse message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        OpenReviewResponse.encodeDelimited = function(message, writer) {
+            return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+        };
+
+        /**
+         * Decodes an OpenReviewResponse message from the specified reader or buffer.
+         * @function decode
+         * @memberof atomic.OpenReviewResponse
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {atomic.OpenReviewResponse & atomic.OpenReviewResponse.$Shape} OpenReviewResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        OpenReviewResponse.decode = function (reader, length, _end, _depth, _target) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $Reader.recursionLimit)
+                throw $Error("max depth exceeded");
+            var end, message, value;
+            if (length === $undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw $RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = _target || new $root.atomic.OpenReviewResponse();
+            while (reader.pos < end) {
+                var start = reader.pos;
+                var tag = reader.tag();
+                if (tag === _end) {
+                    _end = $undefined;
+                    break;
+                }
+                var wireType = tag & 7;
+                switch (tag >>>= 3) {
+                case 1: {
+                        if (wireType !== 2)
+                            break;
+                        message.review = $root.atomic.VersionedBytes.decode(reader, reader.size(), $undefined, _depth + 1, message.review);
+                        continue;
+                    }
+                case 100: {
+                        if (wireType !== 2)
+                            break;
+                        message.meta = $root.atomic.ResponseMeta.decode(reader, reader.size(), $undefined, _depth + 1, message.meta);
+                        continue;
+                    }
+                }
+                reader.skipType(wireType, _depth, tag);
+                if (!reader.discardUnknown) {
+                    $util.makeProp(message, "$unknowns", false);
+                    (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                }
+            }
+            if (length !== $undefined) {
+                if (reader.pos !== end)
+                    throw $RangeError("index out of range");
+                reader.len = length;
+            }
+            if (_end !== $undefined)
+                throw $Error("missing end group");
+            return message;
+        };
+
+        /**
+         * Decodes an OpenReviewResponse message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof atomic.OpenReviewResponse
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {atomic.OpenReviewResponse & atomic.OpenReviewResponse.$Shape} OpenReviewResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        OpenReviewResponse.decodeDelimited = function(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.size());
+        };
+
+        /**
+         * Verifies an OpenReviewResponse message.
+         * @function verify
+         * @memberof atomic.OpenReviewResponse
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        OpenReviewResponse.verify = function (message, _depth) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                return "max depth exceeded";
+            if (message.review != null && $Object.hasOwnProperty.call(message, "review")) {
+                var error = $root.atomic.VersionedBytes.verify(message.review, _depth + 1);
+                if (error)
+                    return "review." + error;
+            }
+            if (message.meta != null && $Object.hasOwnProperty.call(message, "meta")) {
+                var error = $root.atomic.ResponseMeta.verify(message.meta, _depth + 1);
+                if (error)
+                    return "meta." + error;
+            }
+            return null;
+        };
+
+        /**
+         * Creates an OpenReviewResponse message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof atomic.OpenReviewResponse
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {atomic.OpenReviewResponse} OpenReviewResponse
+         */
+        OpenReviewResponse.fromObject = function (object, _depth) {
+            if (object instanceof $root.atomic.OpenReviewResponse)
+                return object;
+            if (!$util.isObject(object))
+                throw $TypeError(".atomic.OpenReviewResponse: object expected");
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var message = new $root.atomic.OpenReviewResponse();
+            if (object.review != null) {
+                if (!$util.isObject(object.review))
+                    throw $TypeError(".atomic.OpenReviewResponse.review: object expected");
+                message.review = $root.atomic.VersionedBytes.fromObject(object.review, _depth + 1);
+            }
+            if (object.meta != null) {
+                if (!$util.isObject(object.meta))
+                    throw $TypeError(".atomic.OpenReviewResponse.meta: object expected");
+                message.meta = $root.atomic.ResponseMeta.fromObject(object.meta, _depth + 1);
+            }
+            return message;
+        };
+
+        /**
+         * Creates a plain object from an OpenReviewResponse message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof atomic.OpenReviewResponse
+         * @static
+         * @param {atomic.OpenReviewResponse} message OpenReviewResponse
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        OpenReviewResponse.toObject = function (message, options, _depth) {
+            if (!options)
+                options = {};
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var object = {};
+            if (options.defaults) {
+                object.review = null;
+                object.meta = null;
+            }
+            if (message.review != null && $Object.hasOwnProperty.call(message, "review"))
+                object.review = $root.atomic.VersionedBytes.toObject(message.review, options, _depth + 1);
+            if (message.meta != null && $Object.hasOwnProperty.call(message, "meta"))
+                object.meta = $root.atomic.ResponseMeta.toObject(message.meta, options, _depth + 1);
+            return object;
+        };
+
+        /**
+         * Converts this OpenReviewResponse to JSON.
+         * @function toJSON
+         * @memberof atomic.OpenReviewResponse
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        OpenReviewResponse.prototype.toJSON = function() {
+            return OpenReviewResponse.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the type url for OpenReviewResponse
+         * @function getTypeUrl
+         * @memberof atomic.OpenReviewResponse
+         * @static
+         * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns {string} The type url
+         */
+        OpenReviewResponse.getTypeUrl = function(prefix) {
+            if (prefix === $undefined)
+                prefix = "type.googleapis.com";
+            return prefix + "/atomic.OpenReviewResponse";
+        };
+
+        return OpenReviewResponse;
+    })();
+
+    atomic.ApproveReviewRequest = (function() {
+
+        /**
+         * Properties of an ApproveReviewRequest.
+         * @typedef {Object} atomic.ApproveReviewRequest.$Properties
+         * @property {atomic.RepositoryRef.$Properties|null} [repository] ApproveReviewRequest repository
+         * @property {atomic.RequestMeta.$Properties|null} [meta] ApproveReviewRequest meta
+         * @property {string|null} [reviewIntent] ApproveReviewRequest reviewIntent
+         * @property {string|null} [identity] ApproveReviewRequest identity
+         * @property {string|null} [expectedSubject] ApproveReviewRequest expectedSubject
+         * @property {string|null} [expectedReviewSourceHash] ApproveReviewRequest expectedReviewSourceHash
+         * @property {boolean|null} [confirm] ApproveReviewRequest confirm
+         * @property {Object.<string,string>|null} [acceptedFindings] ApproveReviewRequest acceptedFindings
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+
+        /**
+         * Properties of an ApproveReviewRequest.
+         * @memberof atomic
+         * @interface IApproveReviewRequest
+         * @augments atomic.ApproveReviewRequest.$Properties
+         * @deprecated Use atomic.ApproveReviewRequest.$Properties instead.
+         */
+
+        /**
+         * Shape of an ApproveReviewRequest.
+         * @typedef {atomic.ApproveReviewRequest.$Properties} atomic.ApproveReviewRequest.$Shape
+         */
+
+        /**
+         * Constructs a new ApproveReviewRequest.
+         * @memberof atomic
+         * @classdesc Represents an ApproveReviewRequest.
+         * @constructor
+         * @param {atomic.ApproveReviewRequest.$Properties=} [properties] Properties to set
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+        var ApproveReviewRequest = function (properties) {
+            this.acceptedFindings = {};
+            if (properties)
+                for (var keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        };
+
+        /**
+         * ApproveReviewRequest repository.
+         * @member {atomic.RepositoryRef.$Properties|null|undefined} repository
+         * @memberof atomic.ApproveReviewRequest
+         * @instance
+         */
+        ApproveReviewRequest.prototype.repository = null;
+
+        /**
+         * ApproveReviewRequest meta.
+         * @member {atomic.RequestMeta.$Properties|null|undefined} meta
+         * @memberof atomic.ApproveReviewRequest
+         * @instance
+         */
+        ApproveReviewRequest.prototype.meta = null;
+
+        /**
+         * ApproveReviewRequest reviewIntent.
+         * @member {string} reviewIntent
+         * @memberof atomic.ApproveReviewRequest
+         * @instance
+         */
+        ApproveReviewRequest.prototype.reviewIntent = "";
+
+        /**
+         * ApproveReviewRequest identity.
+         * @member {string} identity
+         * @memberof atomic.ApproveReviewRequest
+         * @instance
+         */
+        ApproveReviewRequest.prototype.identity = "";
+
+        /**
+         * ApproveReviewRequest expectedSubject.
+         * @member {string} expectedSubject
+         * @memberof atomic.ApproveReviewRequest
+         * @instance
+         */
+        ApproveReviewRequest.prototype.expectedSubject = "";
+
+        /**
+         * ApproveReviewRequest expectedReviewSourceHash.
+         * @member {string} expectedReviewSourceHash
+         * @memberof atomic.ApproveReviewRequest
+         * @instance
+         */
+        ApproveReviewRequest.prototype.expectedReviewSourceHash = "";
+
+        /**
+         * ApproveReviewRequest confirm.
+         * @member {boolean} confirm
+         * @memberof atomic.ApproveReviewRequest
+         * @instance
+         */
+        ApproveReviewRequest.prototype.confirm = false;
+
+        /**
+         * ApproveReviewRequest acceptedFindings.
+         * @member {Object.<string,string>} acceptedFindings
+         * @memberof atomic.ApproveReviewRequest
+         * @instance
+         */
+        ApproveReviewRequest.prototype.acceptedFindings = $util.emptyObject;
+
+        /**
+         * Creates a new ApproveReviewRequest instance using the specified properties.
+         * @function create
+         * @memberof atomic.ApproveReviewRequest
+         * @static
+         * @param {atomic.ApproveReviewRequest.$Properties=} [properties] Properties to set
+         * @returns {atomic.ApproveReviewRequest} ApproveReviewRequest instance
+         * @type {{
+         *   (properties: atomic.ApproveReviewRequest.$Shape): atomic.ApproveReviewRequest & atomic.ApproveReviewRequest.$Shape;
+         *   (properties?: atomic.ApproveReviewRequest.$Properties): atomic.ApproveReviewRequest;
+         * }}
+         */
+        ApproveReviewRequest.create = function(properties) {
+            return new ApproveReviewRequest(properties);
+        };
+
+        /**
+         * Encodes the specified ApproveReviewRequest message. Does not implicitly {@link atomic.ApproveReviewRequest.verify|verify} messages.
+         * @function encode
+         * @memberof atomic.ApproveReviewRequest
+         * @static
+         * @param {atomic.ApproveReviewRequest.$Properties} message ApproveReviewRequest message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        ApproveReviewRequest.encode = function (message, writer, _depth) {
+            if (!writer)
+                writer = $Writer.create();
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            if (message.repository != null && $Object.hasOwnProperty.call(message, "repository"))
+                $root.atomic.RepositoryRef.encode(message.repository, writer.uint32(/* id 1, wireType 2 =*/10).fork(), _depth + 1).ldelim();
+            if (message.meta != null && $Object.hasOwnProperty.call(message, "meta"))
+                $root.atomic.RequestMeta.encode(message.meta, writer.uint32(/* id 2, wireType 2 =*/18).fork(), _depth + 1).ldelim();
+            if (message.reviewIntent != null && $Object.hasOwnProperty.call(message, "reviewIntent") && message.reviewIntent !== "")
+                writer.uint32(/* id 3, wireType 2 =*/26).string(message.reviewIntent);
+            if (message.identity != null && $Object.hasOwnProperty.call(message, "identity") && message.identity !== "")
+                writer.uint32(/* id 4, wireType 2 =*/34).string(message.identity);
+            if (message.expectedSubject != null && $Object.hasOwnProperty.call(message, "expectedSubject") && message.expectedSubject !== "")
+                writer.uint32(/* id 5, wireType 2 =*/42).string(message.expectedSubject);
+            if (message.expectedReviewSourceHash != null && $Object.hasOwnProperty.call(message, "expectedReviewSourceHash") && message.expectedReviewSourceHash !== "")
+                writer.uint32(/* id 6, wireType 2 =*/50).string(message.expectedReviewSourceHash);
+            if (message.confirm != null && $Object.hasOwnProperty.call(message, "confirm") && message.confirm !== false)
+                writer.uint32(/* id 7, wireType 0 =*/56).bool(message.confirm);
+            if (message.acceptedFindings != null && $Object.hasOwnProperty.call(message, "acceptedFindings"))
+                for (var keys = $Object.keys(message.acceptedFindings), i = 0; i < keys.length; ++i)
+                    writer.uint32(/* id 8, wireType 2 =*/66).fork().uint32(/* id 1, wireType 2 =*/10).string(keys[i]).uint32(/* id 2, wireType 2 =*/18).string(message.acceptedFindings[keys[i]]).ldelim();
+            if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                for (var i = 0; i < message.$unknowns.length; ++i)
+                    writer.raw(message.$unknowns[i]);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified ApproveReviewRequest message, length delimited. Does not implicitly {@link atomic.ApproveReviewRequest.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof atomic.ApproveReviewRequest
+         * @static
+         * @param {atomic.ApproveReviewRequest.$Properties} message ApproveReviewRequest message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        ApproveReviewRequest.encodeDelimited = function(message, writer) {
+            return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+        };
+
+        /**
+         * Decodes an ApproveReviewRequest message from the specified reader or buffer.
+         * @function decode
+         * @memberof atomic.ApproveReviewRequest
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {atomic.ApproveReviewRequest & atomic.ApproveReviewRequest.$Shape} ApproveReviewRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        ApproveReviewRequest.decode = function (reader, length, _end, _depth, _target) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $Reader.recursionLimit)
+                throw $Error("max depth exceeded");
+            var end, message, key, value;
+            if (length === $undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw $RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = _target || new $root.atomic.ApproveReviewRequest();
+            while (reader.pos < end) {
+                var start = reader.pos;
+                var tag = reader.tag();
+                if (tag === _end) {
+                    _end = $undefined;
+                    break;
+                }
+                var wireType = tag & 7;
+                switch (tag >>>= 3) {
+                case 1: {
+                        if (wireType !== 2)
+                            break;
+                        message.repository = $root.atomic.RepositoryRef.decode(reader, reader.size(), $undefined, _depth + 1, message.repository);
+                        continue;
+                    }
+                case 2: {
+                        if (wireType !== 2)
+                            break;
+                        message.meta = $root.atomic.RequestMeta.decode(reader, reader.size(), $undefined, _depth + 1, message.meta);
+                        continue;
+                    }
+                case 3: {
+                        if (wireType !== 2)
+                            break;
+                        if ((value = reader.stringVerify()).length)
+                            message.reviewIntent = value;
+                        else
+                            delete message.reviewIntent;
+                        continue;
+                    }
+                case 4: {
+                        if (wireType !== 2)
+                            break;
+                        if ((value = reader.stringVerify()).length)
+                            message.identity = value;
+                        else
+                            delete message.identity;
+                        continue;
+                    }
+                case 5: {
+                        if (wireType !== 2)
+                            break;
+                        if ((value = reader.stringVerify()).length)
+                            message.expectedSubject = value;
+                        else
+                            delete message.expectedSubject;
+                        continue;
+                    }
+                case 6: {
+                        if (wireType !== 2)
+                            break;
+                        if ((value = reader.stringVerify()).length)
+                            message.expectedReviewSourceHash = value;
+                        else
+                            delete message.expectedReviewSourceHash;
+                        continue;
+                    }
+                case 7: {
+                        if (wireType !== 0)
+                            break;
+                        if (value = reader.bool())
+                            message.confirm = value;
+                        else
+                            delete message.confirm;
+                        continue;
+                    }
+                case 8: {
+                        if (wireType !== 2)
+                            break;
+                        if (message.acceptedFindings === $util.emptyObject)
+                            message.acceptedFindings = {};
+                        var end2 = reader.size() + reader.pos;
+                        if (end2 > reader.len)
+                            throw $RangeError("index out of range");
+                        reader.len = end2;
+                        key = "";
+                        value = "";
+                        while (reader.pos < end2) {
+                            var tag2 = reader.tag();
+                            wireType = tag2 & 7;
+                            switch (tag2 >>>= 3) {
+                            case 1:
+                                if (wireType !== 2)
+                                    break;
+                                key = reader.stringVerify();
+                                continue;
+                            case 2:
+                                if (wireType !== 2)
+                                    break;
+                                value = reader.stringVerify();
+                                continue;
+                            }
+                            reader.skipType(wireType, _depth, tag2);
+                        }
+                        if (reader.pos !== end2)
+                            throw $RangeError("index out of range");
+                        reader.len = end;
+                        if (key === "__proto__")
+                            $util.makeProp(message.acceptedFindings, key);
+                        message.acceptedFindings[key] = value;
+                        continue;
+                    }
+                }
+                reader.skipType(wireType, _depth, tag);
+                if (!reader.discardUnknown) {
+                    $util.makeProp(message, "$unknowns", false);
+                    (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                }
+            }
+            if (length !== $undefined) {
+                if (reader.pos !== end)
+                    throw $RangeError("index out of range");
+                reader.len = length;
+            }
+            if (_end !== $undefined)
+                throw $Error("missing end group");
+            return message;
+        };
+
+        /**
+         * Decodes an ApproveReviewRequest message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof atomic.ApproveReviewRequest
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {atomic.ApproveReviewRequest & atomic.ApproveReviewRequest.$Shape} ApproveReviewRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        ApproveReviewRequest.decodeDelimited = function(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.size());
+        };
+
+        /**
+         * Verifies an ApproveReviewRequest message.
+         * @function verify
+         * @memberof atomic.ApproveReviewRequest
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        ApproveReviewRequest.verify = function (message, _depth) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                return "max depth exceeded";
+            if (message.repository != null && $Object.hasOwnProperty.call(message, "repository")) {
+                var error = $root.atomic.RepositoryRef.verify(message.repository, _depth + 1);
+                if (error)
+                    return "repository." + error;
+            }
+            if (message.meta != null && $Object.hasOwnProperty.call(message, "meta")) {
+                var error = $root.atomic.RequestMeta.verify(message.meta, _depth + 1);
+                if (error)
+                    return "meta." + error;
+            }
+            if (message.reviewIntent != null && $Object.hasOwnProperty.call(message, "reviewIntent"))
+                if (!$util.isString(message.reviewIntent))
+                    return "reviewIntent: string expected";
+            if (message.identity != null && $Object.hasOwnProperty.call(message, "identity"))
+                if (!$util.isString(message.identity))
+                    return "identity: string expected";
+            if (message.expectedSubject != null && $Object.hasOwnProperty.call(message, "expectedSubject"))
+                if (!$util.isString(message.expectedSubject))
+                    return "expectedSubject: string expected";
+            if (message.expectedReviewSourceHash != null && $Object.hasOwnProperty.call(message, "expectedReviewSourceHash"))
+                if (!$util.isString(message.expectedReviewSourceHash))
+                    return "expectedReviewSourceHash: string expected";
+            if (message.confirm != null && $Object.hasOwnProperty.call(message, "confirm"))
+                if (typeof message.confirm !== "boolean")
+                    return "confirm: boolean expected";
+            if (message.acceptedFindings != null && $Object.hasOwnProperty.call(message, "acceptedFindings")) {
+                if (!$util.isObject(message.acceptedFindings))
+                    return "acceptedFindings: object expected";
+                var key = $Object.keys(message.acceptedFindings);
+                for (var i = 0; i < key.length; ++i)
+                    if (!$util.isString(message.acceptedFindings[key[i]]))
+                        return "acceptedFindings: string{k:string} expected";
+            }
+            return null;
+        };
+
+        /**
+         * Creates an ApproveReviewRequest message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof atomic.ApproveReviewRequest
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {atomic.ApproveReviewRequest} ApproveReviewRequest
+         */
+        ApproveReviewRequest.fromObject = function (object, _depth) {
+            if (object instanceof $root.atomic.ApproveReviewRequest)
+                return object;
+            if (!$util.isObject(object))
+                throw $TypeError(".atomic.ApproveReviewRequest: object expected");
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var message = new $root.atomic.ApproveReviewRequest();
+            if (object.repository != null) {
+                if (!$util.isObject(object.repository))
+                    throw $TypeError(".atomic.ApproveReviewRequest.repository: object expected");
+                message.repository = $root.atomic.RepositoryRef.fromObject(object.repository, _depth + 1);
+            }
+            if (object.meta != null) {
+                if (!$util.isObject(object.meta))
+                    throw $TypeError(".atomic.ApproveReviewRequest.meta: object expected");
+                message.meta = $root.atomic.RequestMeta.fromObject(object.meta, _depth + 1);
+            }
+            if (object.reviewIntent != null)
+                if (typeof object.reviewIntent !== "string" || object.reviewIntent.length)
+                    message.reviewIntent = $String(object.reviewIntent);
+            if (object.identity != null)
+                if (typeof object.identity !== "string" || object.identity.length)
+                    message.identity = $String(object.identity);
+            if (object.expectedSubject != null)
+                if (typeof object.expectedSubject !== "string" || object.expectedSubject.length)
+                    message.expectedSubject = $String(object.expectedSubject);
+            if (object.expectedReviewSourceHash != null)
+                if (typeof object.expectedReviewSourceHash !== "string" || object.expectedReviewSourceHash.length)
+                    message.expectedReviewSourceHash = $String(object.expectedReviewSourceHash);
+            if (object.confirm != null)
+                if (object.confirm)
+                    message.confirm = $Boolean(object.confirm);
+            if (object.acceptedFindings) {
+                if (!$util.isObject(object.acceptedFindings))
+                    throw $TypeError(".atomic.ApproveReviewRequest.acceptedFindings: object expected");
+                message.acceptedFindings = {};
+                for (var keys = $Object.keys(object.acceptedFindings), i = 0; i < keys.length; ++i) {
+                    if (keys[i] === "__proto__")
+                        $util.makeProp(message.acceptedFindings, keys[i]);
+                    message.acceptedFindings[keys[i]] = $String(object.acceptedFindings[keys[i]]);
+                }
+            }
+            return message;
+        };
+
+        /**
+         * Creates a plain object from an ApproveReviewRequest message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof atomic.ApproveReviewRequest
+         * @static
+         * @param {atomic.ApproveReviewRequest} message ApproveReviewRequest
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        ApproveReviewRequest.toObject = function (message, options, _depth) {
+            if (!options)
+                options = {};
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var object = {};
+            if (options.objects || options.defaults)
+                object.acceptedFindings = {};
+            if (options.defaults) {
+                object.repository = null;
+                object.meta = null;
+                object.reviewIntent = "";
+                object.identity = "";
+                object.expectedSubject = "";
+                object.expectedReviewSourceHash = "";
+                object.confirm = false;
+            }
+            if (message.repository != null && $Object.hasOwnProperty.call(message, "repository"))
+                object.repository = $root.atomic.RepositoryRef.toObject(message.repository, options, _depth + 1);
+            if (message.meta != null && $Object.hasOwnProperty.call(message, "meta"))
+                object.meta = $root.atomic.RequestMeta.toObject(message.meta, options, _depth + 1);
+            if (message.reviewIntent != null && $Object.hasOwnProperty.call(message, "reviewIntent"))
+                object.reviewIntent = message.reviewIntent;
+            if (message.identity != null && $Object.hasOwnProperty.call(message, "identity"))
+                object.identity = message.identity;
+            if (message.expectedSubject != null && $Object.hasOwnProperty.call(message, "expectedSubject"))
+                object.expectedSubject = message.expectedSubject;
+            if (message.expectedReviewSourceHash != null && $Object.hasOwnProperty.call(message, "expectedReviewSourceHash"))
+                object.expectedReviewSourceHash = message.expectedReviewSourceHash;
+            if (message.confirm != null && $Object.hasOwnProperty.call(message, "confirm"))
+                object.confirm = message.confirm;
+            var keys2;
+            if (message.acceptedFindings && (keys2 = $Object.keys(message.acceptedFindings)).length) {
+                object.acceptedFindings = {};
+                for (var j = 0; j < keys2.length; ++j) {
+                    if (keys2[j] === "__proto__")
+                        $util.makeProp(object.acceptedFindings, keys2[j]);
+                    object.acceptedFindings[keys2[j]] = message.acceptedFindings[keys2[j]];
+                }
+            }
+            return object;
+        };
+
+        /**
+         * Converts this ApproveReviewRequest to JSON.
+         * @function toJSON
+         * @memberof atomic.ApproveReviewRequest
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        ApproveReviewRequest.prototype.toJSON = function() {
+            return ApproveReviewRequest.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the type url for ApproveReviewRequest
+         * @function getTypeUrl
+         * @memberof atomic.ApproveReviewRequest
+         * @static
+         * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns {string} The type url
+         */
+        ApproveReviewRequest.getTypeUrl = function(prefix) {
+            if (prefix === $undefined)
+                prefix = "type.googleapis.com";
+            return prefix + "/atomic.ApproveReviewRequest";
+        };
+
+        return ApproveReviewRequest;
+    })();
+
+    atomic.ApproveReviewResponse = (function() {
+
+        /**
+         * Properties of an ApproveReviewResponse.
+         * @typedef {Object} atomic.ApproveReviewResponse.$Properties
+         * @property {atomic.VersionedBytes.$Properties|null} [approval] ApproveReviewResponse approval
+         * @property {atomic.ResponseMeta.$Properties|null} [meta] ApproveReviewResponse meta
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+
+        /**
+         * Properties of an ApproveReviewResponse.
+         * @memberof atomic
+         * @interface IApproveReviewResponse
+         * @augments atomic.ApproveReviewResponse.$Properties
+         * @deprecated Use atomic.ApproveReviewResponse.$Properties instead.
+         */
+
+        /**
+         * Shape of an ApproveReviewResponse.
+         * @typedef {atomic.ApproveReviewResponse.$Properties} atomic.ApproveReviewResponse.$Shape
+         */
+
+        /**
+         * Constructs a new ApproveReviewResponse.
+         * @memberof atomic
+         * @classdesc Represents an ApproveReviewResponse.
+         * @constructor
+         * @param {atomic.ApproveReviewResponse.$Properties=} [properties] Properties to set
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+        var ApproveReviewResponse = function (properties) {
+            if (properties)
+                for (var keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        };
+
+        /**
+         * ApproveReviewResponse approval.
+         * @member {atomic.VersionedBytes.$Properties|null|undefined} approval
+         * @memberof atomic.ApproveReviewResponse
+         * @instance
+         */
+        ApproveReviewResponse.prototype.approval = null;
+
+        /**
+         * ApproveReviewResponse meta.
+         * @member {atomic.ResponseMeta.$Properties|null|undefined} meta
+         * @memberof atomic.ApproveReviewResponse
+         * @instance
+         */
+        ApproveReviewResponse.prototype.meta = null;
+
+        /**
+         * Creates a new ApproveReviewResponse instance using the specified properties.
+         * @function create
+         * @memberof atomic.ApproveReviewResponse
+         * @static
+         * @param {atomic.ApproveReviewResponse.$Properties=} [properties] Properties to set
+         * @returns {atomic.ApproveReviewResponse} ApproveReviewResponse instance
+         * @type {{
+         *   (properties: atomic.ApproveReviewResponse.$Shape): atomic.ApproveReviewResponse & atomic.ApproveReviewResponse.$Shape;
+         *   (properties?: atomic.ApproveReviewResponse.$Properties): atomic.ApproveReviewResponse;
+         * }}
+         */
+        ApproveReviewResponse.create = function(properties) {
+            return new ApproveReviewResponse(properties);
+        };
+
+        /**
+         * Encodes the specified ApproveReviewResponse message. Does not implicitly {@link atomic.ApproveReviewResponse.verify|verify} messages.
+         * @function encode
+         * @memberof atomic.ApproveReviewResponse
+         * @static
+         * @param {atomic.ApproveReviewResponse.$Properties} message ApproveReviewResponse message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        ApproveReviewResponse.encode = function (message, writer, _depth) {
+            if (!writer)
+                writer = $Writer.create();
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            if (message.approval != null && $Object.hasOwnProperty.call(message, "approval"))
+                $root.atomic.VersionedBytes.encode(message.approval, writer.uint32(/* id 1, wireType 2 =*/10).fork(), _depth + 1).ldelim();
+            if (message.meta != null && $Object.hasOwnProperty.call(message, "meta"))
+                $root.atomic.ResponseMeta.encode(message.meta, writer.uint32(/* id 100, wireType 2 =*/802).fork(), _depth + 1).ldelim();
+            if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                for (var i = 0; i < message.$unknowns.length; ++i)
+                    writer.raw(message.$unknowns[i]);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified ApproveReviewResponse message, length delimited. Does not implicitly {@link atomic.ApproveReviewResponse.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof atomic.ApproveReviewResponse
+         * @static
+         * @param {atomic.ApproveReviewResponse.$Properties} message ApproveReviewResponse message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        ApproveReviewResponse.encodeDelimited = function(message, writer) {
+            return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+        };
+
+        /**
+         * Decodes an ApproveReviewResponse message from the specified reader or buffer.
+         * @function decode
+         * @memberof atomic.ApproveReviewResponse
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {atomic.ApproveReviewResponse & atomic.ApproveReviewResponse.$Shape} ApproveReviewResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        ApproveReviewResponse.decode = function (reader, length, _end, _depth, _target) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $Reader.recursionLimit)
+                throw $Error("max depth exceeded");
+            var end, message, value;
+            if (length === $undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw $RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = _target || new $root.atomic.ApproveReviewResponse();
+            while (reader.pos < end) {
+                var start = reader.pos;
+                var tag = reader.tag();
+                if (tag === _end) {
+                    _end = $undefined;
+                    break;
+                }
+                var wireType = tag & 7;
+                switch (tag >>>= 3) {
+                case 1: {
+                        if (wireType !== 2)
+                            break;
+                        message.approval = $root.atomic.VersionedBytes.decode(reader, reader.size(), $undefined, _depth + 1, message.approval);
+                        continue;
+                    }
+                case 100: {
+                        if (wireType !== 2)
+                            break;
+                        message.meta = $root.atomic.ResponseMeta.decode(reader, reader.size(), $undefined, _depth + 1, message.meta);
+                        continue;
+                    }
+                }
+                reader.skipType(wireType, _depth, tag);
+                if (!reader.discardUnknown) {
+                    $util.makeProp(message, "$unknowns", false);
+                    (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                }
+            }
+            if (length !== $undefined) {
+                if (reader.pos !== end)
+                    throw $RangeError("index out of range");
+                reader.len = length;
+            }
+            if (_end !== $undefined)
+                throw $Error("missing end group");
+            return message;
+        };
+
+        /**
+         * Decodes an ApproveReviewResponse message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof atomic.ApproveReviewResponse
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {atomic.ApproveReviewResponse & atomic.ApproveReviewResponse.$Shape} ApproveReviewResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        ApproveReviewResponse.decodeDelimited = function(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.size());
+        };
+
+        /**
+         * Verifies an ApproveReviewResponse message.
+         * @function verify
+         * @memberof atomic.ApproveReviewResponse
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        ApproveReviewResponse.verify = function (message, _depth) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                return "max depth exceeded";
+            if (message.approval != null && $Object.hasOwnProperty.call(message, "approval")) {
+                var error = $root.atomic.VersionedBytes.verify(message.approval, _depth + 1);
+                if (error)
+                    return "approval." + error;
+            }
+            if (message.meta != null && $Object.hasOwnProperty.call(message, "meta")) {
+                var error = $root.atomic.ResponseMeta.verify(message.meta, _depth + 1);
+                if (error)
+                    return "meta." + error;
+            }
+            return null;
+        };
+
+        /**
+         * Creates an ApproveReviewResponse message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof atomic.ApproveReviewResponse
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {atomic.ApproveReviewResponse} ApproveReviewResponse
+         */
+        ApproveReviewResponse.fromObject = function (object, _depth) {
+            if (object instanceof $root.atomic.ApproveReviewResponse)
+                return object;
+            if (!$util.isObject(object))
+                throw $TypeError(".atomic.ApproveReviewResponse: object expected");
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var message = new $root.atomic.ApproveReviewResponse();
+            if (object.approval != null) {
+                if (!$util.isObject(object.approval))
+                    throw $TypeError(".atomic.ApproveReviewResponse.approval: object expected");
+                message.approval = $root.atomic.VersionedBytes.fromObject(object.approval, _depth + 1);
+            }
+            if (object.meta != null) {
+                if (!$util.isObject(object.meta))
+                    throw $TypeError(".atomic.ApproveReviewResponse.meta: object expected");
+                message.meta = $root.atomic.ResponseMeta.fromObject(object.meta, _depth + 1);
+            }
+            return message;
+        };
+
+        /**
+         * Creates a plain object from an ApproveReviewResponse message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof atomic.ApproveReviewResponse
+         * @static
+         * @param {atomic.ApproveReviewResponse} message ApproveReviewResponse
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        ApproveReviewResponse.toObject = function (message, options, _depth) {
+            if (!options)
+                options = {};
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var object = {};
+            if (options.defaults) {
+                object.approval = null;
+                object.meta = null;
+            }
+            if (message.approval != null && $Object.hasOwnProperty.call(message, "approval"))
+                object.approval = $root.atomic.VersionedBytes.toObject(message.approval, options, _depth + 1);
+            if (message.meta != null && $Object.hasOwnProperty.call(message, "meta"))
+                object.meta = $root.atomic.ResponseMeta.toObject(message.meta, options, _depth + 1);
+            return object;
+        };
+
+        /**
+         * Converts this ApproveReviewResponse to JSON.
+         * @function toJSON
+         * @memberof atomic.ApproveReviewResponse
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        ApproveReviewResponse.prototype.toJSON = function() {
+            return ApproveReviewResponse.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the type url for ApproveReviewResponse
+         * @function getTypeUrl
+         * @memberof atomic.ApproveReviewResponse
+         * @static
+         * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns {string} The type url
+         */
+        ApproveReviewResponse.getTypeUrl = function(prefix) {
+            if (prefix === $undefined)
+                prefix = "type.googleapis.com";
+            return prefix + "/atomic.ApproveReviewResponse";
+        };
+
+        return ApproveReviewResponse;
+    })();
+
+    atomic.CancelReviewJobRequest = (function() {
+
+        /**
+         * Properties of a CancelReviewJobRequest.
+         * @typedef {Object} atomic.CancelReviewJobRequest.$Properties
+         * @property {atomic.RepositoryRef.$Properties|null} [repository] CancelReviewJobRequest repository
+         * @property {atomic.RequestMeta.$Properties|null} [meta] CancelReviewJobRequest meta
+         * @property {string|null} [jobId] CancelReviewJobRequest jobId
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+
+        /**
+         * Properties of a CancelReviewJobRequest.
+         * @memberof atomic
+         * @interface ICancelReviewJobRequest
+         * @augments atomic.CancelReviewJobRequest.$Properties
+         * @deprecated Use atomic.CancelReviewJobRequest.$Properties instead.
+         */
+
+        /**
+         * Shape of a CancelReviewJobRequest.
+         * @typedef {atomic.CancelReviewJobRequest.$Properties} atomic.CancelReviewJobRequest.$Shape
+         */
+
+        /**
+         * Constructs a new CancelReviewJobRequest.
+         * @memberof atomic
+         * @classdesc Represents a CancelReviewJobRequest.
+         * @constructor
+         * @param {atomic.CancelReviewJobRequest.$Properties=} [properties] Properties to set
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+        var CancelReviewJobRequest = function (properties) {
+            if (properties)
+                for (var keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        };
+
+        /**
+         * CancelReviewJobRequest repository.
+         * @member {atomic.RepositoryRef.$Properties|null|undefined} repository
+         * @memberof atomic.CancelReviewJobRequest
+         * @instance
+         */
+        CancelReviewJobRequest.prototype.repository = null;
+
+        /**
+         * CancelReviewJobRequest meta.
+         * @member {atomic.RequestMeta.$Properties|null|undefined} meta
+         * @memberof atomic.CancelReviewJobRequest
+         * @instance
+         */
+        CancelReviewJobRequest.prototype.meta = null;
+
+        /**
+         * CancelReviewJobRequest jobId.
+         * @member {string} jobId
+         * @memberof atomic.CancelReviewJobRequest
+         * @instance
+         */
+        CancelReviewJobRequest.prototype.jobId = "";
+
+        /**
+         * Creates a new CancelReviewJobRequest instance using the specified properties.
+         * @function create
+         * @memberof atomic.CancelReviewJobRequest
+         * @static
+         * @param {atomic.CancelReviewJobRequest.$Properties=} [properties] Properties to set
+         * @returns {atomic.CancelReviewJobRequest} CancelReviewJobRequest instance
+         * @type {{
+         *   (properties: atomic.CancelReviewJobRequest.$Shape): atomic.CancelReviewJobRequest & atomic.CancelReviewJobRequest.$Shape;
+         *   (properties?: atomic.CancelReviewJobRequest.$Properties): atomic.CancelReviewJobRequest;
+         * }}
+         */
+        CancelReviewJobRequest.create = function(properties) {
+            return new CancelReviewJobRequest(properties);
+        };
+
+        /**
+         * Encodes the specified CancelReviewJobRequest message. Does not implicitly {@link atomic.CancelReviewJobRequest.verify|verify} messages.
+         * @function encode
+         * @memberof atomic.CancelReviewJobRequest
+         * @static
+         * @param {atomic.CancelReviewJobRequest.$Properties} message CancelReviewJobRequest message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        CancelReviewJobRequest.encode = function (message, writer, _depth) {
+            if (!writer)
+                writer = $Writer.create();
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            if (message.repository != null && $Object.hasOwnProperty.call(message, "repository"))
+                $root.atomic.RepositoryRef.encode(message.repository, writer.uint32(/* id 1, wireType 2 =*/10).fork(), _depth + 1).ldelim();
+            if (message.meta != null && $Object.hasOwnProperty.call(message, "meta"))
+                $root.atomic.RequestMeta.encode(message.meta, writer.uint32(/* id 2, wireType 2 =*/18).fork(), _depth + 1).ldelim();
+            if (message.jobId != null && $Object.hasOwnProperty.call(message, "jobId") && message.jobId !== "")
+                writer.uint32(/* id 3, wireType 2 =*/26).string(message.jobId);
+            if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                for (var i = 0; i < message.$unknowns.length; ++i)
+                    writer.raw(message.$unknowns[i]);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified CancelReviewJobRequest message, length delimited. Does not implicitly {@link atomic.CancelReviewJobRequest.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof atomic.CancelReviewJobRequest
+         * @static
+         * @param {atomic.CancelReviewJobRequest.$Properties} message CancelReviewJobRequest message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        CancelReviewJobRequest.encodeDelimited = function(message, writer) {
+            return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+        };
+
+        /**
+         * Decodes a CancelReviewJobRequest message from the specified reader or buffer.
+         * @function decode
+         * @memberof atomic.CancelReviewJobRequest
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {atomic.CancelReviewJobRequest & atomic.CancelReviewJobRequest.$Shape} CancelReviewJobRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        CancelReviewJobRequest.decode = function (reader, length, _end, _depth, _target) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $Reader.recursionLimit)
+                throw $Error("max depth exceeded");
+            var end, message, value;
+            if (length === $undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw $RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = _target || new $root.atomic.CancelReviewJobRequest();
+            while (reader.pos < end) {
+                var start = reader.pos;
+                var tag = reader.tag();
+                if (tag === _end) {
+                    _end = $undefined;
+                    break;
+                }
+                var wireType = tag & 7;
+                switch (tag >>>= 3) {
+                case 1: {
+                        if (wireType !== 2)
+                            break;
+                        message.repository = $root.atomic.RepositoryRef.decode(reader, reader.size(), $undefined, _depth + 1, message.repository);
+                        continue;
+                    }
+                case 2: {
+                        if (wireType !== 2)
+                            break;
+                        message.meta = $root.atomic.RequestMeta.decode(reader, reader.size(), $undefined, _depth + 1, message.meta);
+                        continue;
+                    }
+                case 3: {
+                        if (wireType !== 2)
+                            break;
+                        if ((value = reader.stringVerify()).length)
+                            message.jobId = value;
+                        else
+                            delete message.jobId;
+                        continue;
+                    }
+                }
+                reader.skipType(wireType, _depth, tag);
+                if (!reader.discardUnknown) {
+                    $util.makeProp(message, "$unknowns", false);
+                    (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                }
+            }
+            if (length !== $undefined) {
+                if (reader.pos !== end)
+                    throw $RangeError("index out of range");
+                reader.len = length;
+            }
+            if (_end !== $undefined)
+                throw $Error("missing end group");
+            return message;
+        };
+
+        /**
+         * Decodes a CancelReviewJobRequest message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof atomic.CancelReviewJobRequest
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {atomic.CancelReviewJobRequest & atomic.CancelReviewJobRequest.$Shape} CancelReviewJobRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        CancelReviewJobRequest.decodeDelimited = function(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.size());
+        };
+
+        /**
+         * Verifies a CancelReviewJobRequest message.
+         * @function verify
+         * @memberof atomic.CancelReviewJobRequest
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        CancelReviewJobRequest.verify = function (message, _depth) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                return "max depth exceeded";
+            if (message.repository != null && $Object.hasOwnProperty.call(message, "repository")) {
+                var error = $root.atomic.RepositoryRef.verify(message.repository, _depth + 1);
+                if (error)
+                    return "repository." + error;
+            }
+            if (message.meta != null && $Object.hasOwnProperty.call(message, "meta")) {
+                var error = $root.atomic.RequestMeta.verify(message.meta, _depth + 1);
+                if (error)
+                    return "meta." + error;
+            }
+            if (message.jobId != null && $Object.hasOwnProperty.call(message, "jobId"))
+                if (!$util.isString(message.jobId))
+                    return "jobId: string expected";
+            return null;
+        };
+
+        /**
+         * Creates a CancelReviewJobRequest message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof atomic.CancelReviewJobRequest
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {atomic.CancelReviewJobRequest} CancelReviewJobRequest
+         */
+        CancelReviewJobRequest.fromObject = function (object, _depth) {
+            if (object instanceof $root.atomic.CancelReviewJobRequest)
+                return object;
+            if (!$util.isObject(object))
+                throw $TypeError(".atomic.CancelReviewJobRequest: object expected");
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var message = new $root.atomic.CancelReviewJobRequest();
+            if (object.repository != null) {
+                if (!$util.isObject(object.repository))
+                    throw $TypeError(".atomic.CancelReviewJobRequest.repository: object expected");
+                message.repository = $root.atomic.RepositoryRef.fromObject(object.repository, _depth + 1);
+            }
+            if (object.meta != null) {
+                if (!$util.isObject(object.meta))
+                    throw $TypeError(".atomic.CancelReviewJobRequest.meta: object expected");
+                message.meta = $root.atomic.RequestMeta.fromObject(object.meta, _depth + 1);
+            }
+            if (object.jobId != null)
+                if (typeof object.jobId !== "string" || object.jobId.length)
+                    message.jobId = $String(object.jobId);
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a CancelReviewJobRequest message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof atomic.CancelReviewJobRequest
+         * @static
+         * @param {atomic.CancelReviewJobRequest} message CancelReviewJobRequest
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        CancelReviewJobRequest.toObject = function (message, options, _depth) {
+            if (!options)
+                options = {};
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var object = {};
+            if (options.defaults) {
+                object.repository = null;
+                object.meta = null;
+                object.jobId = "";
+            }
+            if (message.repository != null && $Object.hasOwnProperty.call(message, "repository"))
+                object.repository = $root.atomic.RepositoryRef.toObject(message.repository, options, _depth + 1);
+            if (message.meta != null && $Object.hasOwnProperty.call(message, "meta"))
+                object.meta = $root.atomic.RequestMeta.toObject(message.meta, options, _depth + 1);
+            if (message.jobId != null && $Object.hasOwnProperty.call(message, "jobId"))
+                object.jobId = message.jobId;
+            return object;
+        };
+
+        /**
+         * Converts this CancelReviewJobRequest to JSON.
+         * @function toJSON
+         * @memberof atomic.CancelReviewJobRequest
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        CancelReviewJobRequest.prototype.toJSON = function() {
+            return CancelReviewJobRequest.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the type url for CancelReviewJobRequest
+         * @function getTypeUrl
+         * @memberof atomic.CancelReviewJobRequest
+         * @static
+         * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns {string} The type url
+         */
+        CancelReviewJobRequest.getTypeUrl = function(prefix) {
+            if (prefix === $undefined)
+                prefix = "type.googleapis.com";
+            return prefix + "/atomic.CancelReviewJobRequest";
+        };
+
+        return CancelReviewJobRequest;
+    })();
+
+    atomic.CancelReviewJobResponse = (function() {
+
+        /**
+         * Properties of a CancelReviewJobResponse.
+         * @typedef {Object} atomic.CancelReviewJobResponse.$Properties
+         * @property {atomic.VersionedBytes.$Properties|null} [job] CancelReviewJobResponse job
+         * @property {atomic.ResponseMeta.$Properties|null} [meta] CancelReviewJobResponse meta
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+
+        /**
+         * Properties of a CancelReviewJobResponse.
+         * @memberof atomic
+         * @interface ICancelReviewJobResponse
+         * @augments atomic.CancelReviewJobResponse.$Properties
+         * @deprecated Use atomic.CancelReviewJobResponse.$Properties instead.
+         */
+
+        /**
+         * Shape of a CancelReviewJobResponse.
+         * @typedef {atomic.CancelReviewJobResponse.$Properties} atomic.CancelReviewJobResponse.$Shape
+         */
+
+        /**
+         * Constructs a new CancelReviewJobResponse.
+         * @memberof atomic
+         * @classdesc Represents a CancelReviewJobResponse.
+         * @constructor
+         * @param {atomic.CancelReviewJobResponse.$Properties=} [properties] Properties to set
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+        var CancelReviewJobResponse = function (properties) {
+            if (properties)
+                for (var keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        };
+
+        /**
+         * CancelReviewJobResponse job.
+         * @member {atomic.VersionedBytes.$Properties|null|undefined} job
+         * @memberof atomic.CancelReviewJobResponse
+         * @instance
+         */
+        CancelReviewJobResponse.prototype.job = null;
+
+        /**
+         * CancelReviewJobResponse meta.
+         * @member {atomic.ResponseMeta.$Properties|null|undefined} meta
+         * @memberof atomic.CancelReviewJobResponse
+         * @instance
+         */
+        CancelReviewJobResponse.prototype.meta = null;
+
+        /**
+         * Creates a new CancelReviewJobResponse instance using the specified properties.
+         * @function create
+         * @memberof atomic.CancelReviewJobResponse
+         * @static
+         * @param {atomic.CancelReviewJobResponse.$Properties=} [properties] Properties to set
+         * @returns {atomic.CancelReviewJobResponse} CancelReviewJobResponse instance
+         * @type {{
+         *   (properties: atomic.CancelReviewJobResponse.$Shape): atomic.CancelReviewJobResponse & atomic.CancelReviewJobResponse.$Shape;
+         *   (properties?: atomic.CancelReviewJobResponse.$Properties): atomic.CancelReviewJobResponse;
+         * }}
+         */
+        CancelReviewJobResponse.create = function(properties) {
+            return new CancelReviewJobResponse(properties);
+        };
+
+        /**
+         * Encodes the specified CancelReviewJobResponse message. Does not implicitly {@link atomic.CancelReviewJobResponse.verify|verify} messages.
+         * @function encode
+         * @memberof atomic.CancelReviewJobResponse
+         * @static
+         * @param {atomic.CancelReviewJobResponse.$Properties} message CancelReviewJobResponse message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        CancelReviewJobResponse.encode = function (message, writer, _depth) {
+            if (!writer)
+                writer = $Writer.create();
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            if (message.job != null && $Object.hasOwnProperty.call(message, "job"))
+                $root.atomic.VersionedBytes.encode(message.job, writer.uint32(/* id 1, wireType 2 =*/10).fork(), _depth + 1).ldelim();
+            if (message.meta != null && $Object.hasOwnProperty.call(message, "meta"))
+                $root.atomic.ResponseMeta.encode(message.meta, writer.uint32(/* id 100, wireType 2 =*/802).fork(), _depth + 1).ldelim();
+            if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                for (var i = 0; i < message.$unknowns.length; ++i)
+                    writer.raw(message.$unknowns[i]);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified CancelReviewJobResponse message, length delimited. Does not implicitly {@link atomic.CancelReviewJobResponse.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof atomic.CancelReviewJobResponse
+         * @static
+         * @param {atomic.CancelReviewJobResponse.$Properties} message CancelReviewJobResponse message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        CancelReviewJobResponse.encodeDelimited = function(message, writer) {
+            return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+        };
+
+        /**
+         * Decodes a CancelReviewJobResponse message from the specified reader or buffer.
+         * @function decode
+         * @memberof atomic.CancelReviewJobResponse
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {atomic.CancelReviewJobResponse & atomic.CancelReviewJobResponse.$Shape} CancelReviewJobResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        CancelReviewJobResponse.decode = function (reader, length, _end, _depth, _target) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $Reader.recursionLimit)
+                throw $Error("max depth exceeded");
+            var end, message, value;
+            if (length === $undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw $RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = _target || new $root.atomic.CancelReviewJobResponse();
+            while (reader.pos < end) {
+                var start = reader.pos;
+                var tag = reader.tag();
+                if (tag === _end) {
+                    _end = $undefined;
+                    break;
+                }
+                var wireType = tag & 7;
+                switch (tag >>>= 3) {
+                case 1: {
+                        if (wireType !== 2)
+                            break;
+                        message.job = $root.atomic.VersionedBytes.decode(reader, reader.size(), $undefined, _depth + 1, message.job);
+                        continue;
+                    }
+                case 100: {
+                        if (wireType !== 2)
+                            break;
+                        message.meta = $root.atomic.ResponseMeta.decode(reader, reader.size(), $undefined, _depth + 1, message.meta);
+                        continue;
+                    }
+                }
+                reader.skipType(wireType, _depth, tag);
+                if (!reader.discardUnknown) {
+                    $util.makeProp(message, "$unknowns", false);
+                    (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                }
+            }
+            if (length !== $undefined) {
+                if (reader.pos !== end)
+                    throw $RangeError("index out of range");
+                reader.len = length;
+            }
+            if (_end !== $undefined)
+                throw $Error("missing end group");
+            return message;
+        };
+
+        /**
+         * Decodes a CancelReviewJobResponse message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof atomic.CancelReviewJobResponse
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {atomic.CancelReviewJobResponse & atomic.CancelReviewJobResponse.$Shape} CancelReviewJobResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        CancelReviewJobResponse.decodeDelimited = function(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.size());
+        };
+
+        /**
+         * Verifies a CancelReviewJobResponse message.
+         * @function verify
+         * @memberof atomic.CancelReviewJobResponse
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        CancelReviewJobResponse.verify = function (message, _depth) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                return "max depth exceeded";
+            if (message.job != null && $Object.hasOwnProperty.call(message, "job")) {
+                var error = $root.atomic.VersionedBytes.verify(message.job, _depth + 1);
+                if (error)
+                    return "job." + error;
+            }
+            if (message.meta != null && $Object.hasOwnProperty.call(message, "meta")) {
+                var error = $root.atomic.ResponseMeta.verify(message.meta, _depth + 1);
+                if (error)
+                    return "meta." + error;
+            }
+            return null;
+        };
+
+        /**
+         * Creates a CancelReviewJobResponse message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof atomic.CancelReviewJobResponse
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {atomic.CancelReviewJobResponse} CancelReviewJobResponse
+         */
+        CancelReviewJobResponse.fromObject = function (object, _depth) {
+            if (object instanceof $root.atomic.CancelReviewJobResponse)
+                return object;
+            if (!$util.isObject(object))
+                throw $TypeError(".atomic.CancelReviewJobResponse: object expected");
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var message = new $root.atomic.CancelReviewJobResponse();
+            if (object.job != null) {
+                if (!$util.isObject(object.job))
+                    throw $TypeError(".atomic.CancelReviewJobResponse.job: object expected");
+                message.job = $root.atomic.VersionedBytes.fromObject(object.job, _depth + 1);
+            }
+            if (object.meta != null) {
+                if (!$util.isObject(object.meta))
+                    throw $TypeError(".atomic.CancelReviewJobResponse.meta: object expected");
+                message.meta = $root.atomic.ResponseMeta.fromObject(object.meta, _depth + 1);
+            }
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a CancelReviewJobResponse message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof atomic.CancelReviewJobResponse
+         * @static
+         * @param {atomic.CancelReviewJobResponse} message CancelReviewJobResponse
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        CancelReviewJobResponse.toObject = function (message, options, _depth) {
+            if (!options)
+                options = {};
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            var object = {};
+            if (options.defaults) {
+                object.job = null;
+                object.meta = null;
+            }
+            if (message.job != null && $Object.hasOwnProperty.call(message, "job"))
+                object.job = $root.atomic.VersionedBytes.toObject(message.job, options, _depth + 1);
+            if (message.meta != null && $Object.hasOwnProperty.call(message, "meta"))
+                object.meta = $root.atomic.ResponseMeta.toObject(message.meta, options, _depth + 1);
+            return object;
+        };
+
+        /**
+         * Converts this CancelReviewJobResponse to JSON.
+         * @function toJSON
+         * @memberof atomic.CancelReviewJobResponse
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        CancelReviewJobResponse.prototype.toJSON = function() {
+            return CancelReviewJobResponse.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the type url for CancelReviewJobResponse
+         * @function getTypeUrl
+         * @memberof atomic.CancelReviewJobResponse
+         * @static
+         * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns {string} The type url
+         */
+        CancelReviewJobResponse.getTypeUrl = function(prefix) {
+            if (prefix === $undefined)
+                prefix = "type.googleapis.com";
+            return prefix + "/atomic.CancelReviewJobResponse";
+        };
+
+        return CancelReviewJobResponse;
     })();
 
     return atomic;

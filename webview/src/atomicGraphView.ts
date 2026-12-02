@@ -5,8 +5,9 @@ import { displayChangeHash } from '../../src/shared/atomicHash';
 import { mountBlastRadius } from './blastRadius';
 import { plural } from './blastRadiusModel';
 import { intentReferences } from '../../src/shared/changeIntentContext';
+import { activityGroups, isVaultPath, recordedActivityCount, recordedRequest } from './changeNarrative';
 
-/** Atomic's text-first change report. Native tree navigation owns selection. */
+/** A change-local provenance dashboard. Native tree navigation owns selection. */
 export function mountAtomicGraph(root: HTMLElement, send: (message: unknown) => void): { receive(event: ExplorerEvent): void; dispose(): void } {
   const doc = root.ownerDocument;
   const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, className?: string) => {
@@ -16,6 +17,7 @@ export function mountAtomicGraph(root: HTMLElement, send: (message: unknown) => 
   let blast: ReturnType<typeof mountBlastRadius> | undefined;
   const header = el('header', undefined, 'overview-toolbar');
   const heading = el('span', 'Atomic', 'command-heading');
+  const headerActions = el('div', undefined, 'change-header-actions');
   const status = el('p', 'Select a change hash beneath a view in the left pane.', 'overview-status'); status.setAttribute('role', 'status');
   const main = el('main', undefined, 'view-overview');
   function button(label: string, run: () => void, className?: string) {
@@ -24,16 +26,16 @@ export function mountAtomicGraph(root: HTMLElement, send: (message: unknown) => 
       if (label === 'Refresh' || interactive && state === owner && selected === change) run();
     }); return item;
   }
-  header.append(heading, button('Refresh', () => send({ action: 'refresh' }), 'toolbar-button'));
+  function resetActions() { headerActions.replaceChildren(button('Refresh', () => send({ action: 'refresh' }), 'toolbar-button')); }
+  resetActions(); header.append(heading, headerActions);
   root.replaceChildren(header, status, main);
   function line(parent: HTMLElement, text: string, className = '') { parent.append(el('p', text, `native-line ${className}`)); }
   function fact(parent: HTMLElement, label: string, value: string, className = '') {
     const row = el('dl', undefined, `native-fact ${className}`); row.append(el('dt', `${label}: `), el('dd', value)); parent.append(row);
   }
-  /** Keep the CLI's `=== Title ===` text; only the markers are visually muted. */
   function section(parent: HTMLElement, title: string, className = '') {
     const item = el('section', undefined, `native-section ${className}`);
-    const h2 = el('h2'); h2.append(el('span', '===', 'section-rule'), doc.createTextNode(` ${title} `), el('span', '===', 'section-rule'));
+    const h2 = el('h2', title);
     item.append(h2); parent.append(item); return item;
   }
   function empty(message: string) { blast?.dispose(); blast = undefined; status.hidden = false; main.replaceChildren(el('p', message, 'native-line muted')); }
@@ -55,7 +57,10 @@ export function mountAtomicGraph(root: HTMLElement, send: (message: unknown) => 
   function renderHeading(change: ChangeEvidence) {
     const short = el('code', displayChangeHash(change.id).slice(0, 12), 'hash-short');
     short.title = displayChangeHash(change.id);
-    heading.replaceChildren(el('span', '→ ', 'native-prompt'), el('strong', state?.view || 'Atomic', 'view-name'), doc.createTextNode('  atomic change '), short);
+    const date = change.recordedAt ? new Date(change.recordedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short',
+      year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' UTC' : 'Date not recorded';
+    heading.replaceChildren(el('strong', state?.view || 'Atomic', 'view-name'), el('span', '›', 'breadcrumb-separator'),
+      el('span', 'change'), short, el('span', `${date} · ${change.authors.join(', ') || 'Author not recorded'}`, 'change-header-meta'));
   }
   function renderFacts(report: HTMLElement, change: ChangeEvidence) {
     fact(report, 'Author', change.authors.join(', ') || 'Not recorded');
@@ -83,22 +88,48 @@ export function mountAtomicGraph(root: HTMLElement, send: (message: unknown) => 
     report.append(block);
   }
   function renderFiles(report: HTMLElement, change: ChangeEvidence) {
-    const files = el('section', undefined, 'native-section change-files'); report.append(files);
+    const files = section(report, 'What changed', 'change-files');
     const graph = change.metadata?.graphSummary;
+    const rows = el('div', undefined, 'changed-file-list');
+    const nativeFiles = graph?.files || (change.affectedPaths || []).map((path) => ({ path, symbol: undefined, info: undefined }));
+    const filters = el('div', undefined, 'file-filters'); filters.setAttribute('role', 'group'); filters.setAttribute('aria-label', 'Filter changed paths');
+    const controls: HTMLButtonElement[] = [];
+    const show = (filter: 'all' | 'code' | 'vault') => {
+      rows.replaceChildren();
+      const visible = nativeFiles.filter((file) => filter === 'all' || (filter === 'vault') === isVaultPath(file.path));
+      for (const file of visible) rows.append(fileRow(change, file.symbol, file.path, file.info));
+      if (!visible.length) line(rows, 'No returned paths in this group.', 'muted');
+      controls.forEach((item) => item.setAttribute('aria-pressed', String(item.dataset.filter === filter)));
+    };
+    for (const [key, label] of [['all', 'All'], ['code', 'Code & other'], ['vault', 'Vault']] as const) {
+      const count = nativeFiles.filter((file) => key === 'all' || (key === 'vault') === isVaultPath(file.path)).length;
+      const control = button(`${label} · ${count}`, () => show(key), 'file-filter'); control.dataset.filter = key;
+      controls.push(control); filters.append(control);
+    }
+    files.append(filters);
     if (graph) {
       line(files, `Graph: +${graph.verticesAdded} vertices, ~${graph.edgesChanged} edges, ${graph.contentBytes} bytes`, 'graph-summary');
       const header = el('p', `Files changed: ${graph.filesChanged}`, 'native-line'); files.append(header);
       const directories = graph.files.filter((file) => file.symbol.startsWith('📁')).length;
       if (directories) header.append(el('span', ` (${plural(graph.files.length - directories, 'file')} · ${plural(directories, 'directory', 'directories')})`, 'file-kinds muted'));
-      for (const file of graph.files) files.append(fileRow(change, file.symbol, file.path, file.info));
     } else {
       line(files, 'Graph summary unavailable. Use a compatible Atomic runtime and nodeatomic consumer.', 'muted');
       line(files, 'Affected paths (native graph counts unavailable):', 'muted');
-      for (const path of change.affectedPaths || []) files.append(fileRow(change, undefined, path));
     }
+    files.append(rows); show('all');
   }
-  function renderAttestationSection(report: HTMLElement, change: ChangeEvidence) {
-    const attestation = section(report, 'Attestation', 'draft-metrics');
+  function renderUsage(report: HTMLElement, change: ChangeEvidence) {
+    const attestation = section(report, 'Who wrote it, and what it cost', 'draft-metrics dashboard-card usage-card');
+    const usage = summarizeRecordedUsage([change]);
+    const cost = el('p', undefined, 'usage-total');
+    cost.append(el('strong', usage.costMicroUsd != null ? formatRecordedCost(usage.costMicroUsd) : 'Not recorded', 'usage-cost'));
+    cost.append(el('span', usage.costMicroUsd != null ? (usage.costMissing || usage.partial ? 'USD · recorded subtotal' : 'USD · recorded cost') : 'No cost estimate substituted', 'muted'));
+    attestation.append(cost);
+    const count = recordedActivityCount(change);
+    const fileCount = change.metadata?.graphSummary?.filesChanged;
+    const fileScope = fileCount != null ? `${fileCount} ${fileCount === '1' ? 'file' : 'files'} (native count)`
+      : change.affectedPaths ? plural(change.affectedPaths.length, 'returned path') : 'Paths unavailable';
+    line(attestation, `${fileScope} · ${count == null ? 'Ledger unavailable' : plural(count, 'recorded activity', 'recorded activities')}`, 'usage-scope muted');
     for (const record of change.metadata?.usage || []) {
       const detail = el('div', undefined, 'native-indent recorded-usage'); attestation.append(detail);
       fact(detail, 'Vendor', record.vendor, 'native-value'); fact(detail, 'Model', record.model, 'native-value');
@@ -107,11 +138,10 @@ export function mountAtomicGraph(root: HTMLElement, send: (message: unknown) => 
       fact(detail, 'Session', record.sessionId || 'Not recorded', 'muted');
       if (record.requestId) fact(detail, 'Request ID', record.requestId, 'muted');
     }
-    const usage = summarizeRecordedUsage([change]);
     const totals = el('div', undefined, 'native-indent'); attestation.append(totals);
     fact(totals, 'Tokens', usage.totals ? `${formatTokens(usage.totals.input)} / ${formatTokens(usage.totals.output)} (input / output)` : 'Not available', usage.totals ? 'native-value' : 'muted');
     if (usage.totals) fact(totals, 'Cache', `${formatTokens(usage.totals.cacheRead)} / ${formatTokens(usage.totals.cacheWrite)} / ${formatTokens(usage.totals.reasoning)} / ${formatTokens(usage.totals.total)} (read / write / reasoning / total)`, 'native-value');
-    fact(totals, 'Cost', usage.costMicroUsd != null ? `${formatRecordedCost(usage.costMicroUsd)} USD` : 'Not recorded', usage.costMicroUsd != null ? 'native-value' : 'muted');
+    line(attestation, 'Recorded attribution and usage, not independent proof of who authored the code.', 'usage-disclaimer muted');
     return usage;
   }
   /** One ledger entry on a quiet timeline: marker | kind | label | tool + duration, then the detail under the label. */
@@ -153,16 +183,106 @@ export function mountAtomicGraph(root: HTMLElement, send: (message: unknown) => 
       const actions = el('div', undefined, 'ledger-actions'); log.append(actions);
       const metadata = el('details', undefined, 'native-supplement ledger-metadata');
       metadata.append(el('summary', 'Recorded ledger metadata'));
-      // Keep the ledger's own order and kind names, including exploration [read].
-      // Details are visible by default, not hidden behind dashboard accordions.
+      // Once opened, the raw ledger keeps its own order, kind names and inline
+      // details. Dashboard groupings never reorder or replace this evidence.
       for (const node of ledger.nodes) {
         actions.append(activityRow(node));
         const extra = ledgerNodeMetadata(node, ledger);
         if (extra) metadata.append(extra);
       }
+      if (ledger.raw) {
+        const raw = el('details', undefined, 'raw-provenance'); raw.append(el('summary', 'Exact recorded ledger JSON'));
+        raw.append(el('pre', ledger.raw, 'ledger-node-raw')); metadata.append(raw);
+      }
       if (metadata.childElementCount > 1) log.append(metadata);
     }
     if (!change.provenance.length) line(log, 'No recorded ledger returned.', 'muted');
+  }
+  function renderStory(parent: HTMLElement, change: ChangeEvidence, planId?: string) {
+    const story = section(parent, 'Recorded request', 'dashboard-card request-card');
+    const { primary, count } = recordedRequest(change);
+    story.querySelector('h2')!.textContent = primary ? 'Request recorded in the ledger' : 'Change message · request unavailable';
+    const title = el('h1', primary?.node.label || change.message.split(/\r?\n/)[0], 'request-title'); story.append(title);
+    if (primary) line(story, count > 1 ? `${count} recorded goals returned. Showing the first; all remain in the raw ledger.` : 'Recorded goal text, not a reconstructed prompt.', 'muted request-source');
+    if (primary?.session) line(story, `Session ${primary.session}`, 'request-session muted');
+    if (primary) {
+      const label = el('p', 'Recorded change message', 'message-label muted'); story.append(label);
+      renderMessage(story, change.message);
+    } else if (change.message.includes('\n')) renderMessage(story, change.message);
+    const chain = el('ol', undefined, 'provenance-chain'); chain.setAttribute('aria-label', 'Evidence from request to change');
+    const agent = [...new Set(change.provenance.filter((ledger) => ledger.available).flatMap((ledger) => ledger.agent ? [ledger.agent] : []))];
+    const items = [
+      ['Request', primary ? 'Recorded goal' : 'Not returned', Boolean(primary)],
+      ['Intent', planId || 'No single governor recorded', Boolean(planId)],
+      ['Agent run', agent.join(', ') || 'Not recorded', Boolean(agent.length)],
+      ['Change', displayChangeHash(change.id).slice(0, 10), true],
+      ['Signature', change.signature.startsWith('Signature present') ? 'Present · not verified' : 'No signature reported', false],
+    ] as const;
+    for (const [label, value, present] of items) {
+      const step = el('li', undefined, present ? 'chain-step is-recorded' : 'chain-step');
+      const mark = el('span', undefined, 'chain-mark'); mark.setAttribute('aria-hidden', 'true');
+      step.append(mark, el('strong', label), el('span', value, 'chain-value')); chain.append(step);
+    }
+    story.append(chain);
+    line(story, 'Evidence links are not validation or approval. Signature verification is shown separately.', 'chain-note muted');
+  }
+  function renderJourney(parent: HTMLElement, change: ChangeEvidence) {
+    const journey = section(parent, 'How the agent got there', 'dashboard-card journey-card');
+    line(journey, 'Display groups follow consecutive recorded kinds, not inferred phases. Steps are ledger positions.', 'journey-note muted');
+    const groups = activityGroups(change);
+    for (const group of groups) {
+      const disclosure = el('details', undefined, 'journey-group'); disclosure.dataset.kind = group.kind;
+      disclosure.open = group.kind === 'verification';
+      const summary = el('summary');
+      summary.title = `Recorded kind: ${group.kind}. Consecutive ledger entries, not an inferred phase.`;
+      summary.append(el('strong', group.label), el('span', group.nodes[0].label, 'journey-preview muted'), el('span', String(group.nodes.length), 'journey-count muted'));
+      disclosure.append(summary);
+      if (change.provenance.filter((ledger) => ledger.available).length > 1) line(disclosure, `Ledger ${group.ledger + 1} · ${group.session || 'Session not recorded'}`, 'muted journey-ledger');
+      group.nodes.forEach((node, index) => {
+        const row = el('div', undefined, 'journey-event'); row.dataset.nodeId = node.id;
+        row.append(el('span', String(group.start + index), 'journey-step muted'), el('span', node.label, 'journey-label'));
+        if (node.durationMs != null) row.append(el('span', `${node.durationMs} ms`, 'journey-duration muted'));
+        if (node.toolName) row.append(el('span', node.toolName, 'journey-tool muted'));
+        if (node.detail) row.append(el('pre', actionDetail(node.detail, node.toolName), 'journey-detail'));
+        disclosure.append(row);
+      });
+      journey.append(disclosure);
+    }
+    if (!groups.length) line(journey, 'No supported activity ledger returned. No agent phases inferred.', 'muted');
+    const decisions = change.provenance.filter((ledger) => ledger.available).flatMap((ledger) =>
+      ledger.nodes.map((node, index) => ({ node, step: index + 1 })).filter(({ node }) => node.kind === 'decision'));
+    const decision = decisions.at(-1);
+    if (decision) {
+      const quote = el('blockquote', undefined, 'recorded-decision');
+      quote.append(el('p', `Recorded decision · ledger step ${decision.step}`, 'decision-label'), el('p', decision.node.label));
+      if (decision.node.detail) quote.append(el('pre', actionDetail(decision.node.detail), 'decision-detail'));
+      journey.append(quote);
+    }
+  }
+  function renderTrust(parent: HTMLElement, change: ChangeEvidence, context: ReturnType<typeof renderFacts>) {
+    const trust = section(parent, 'Can I trust it?', 'dashboard-card trust-card');
+    const stateLabel = el('p', 'Recorded evidence · verification incomplete', 'trust-state'); trust.append(stateLabel);
+    const item = (title: string, detail: string, tone: string) => {
+      const row = el('div', undefined, `trust-item ${tone}`); row.append(el('strong', title), el('p', detail)); trust.append(row);
+    };
+    item(context.planId ? 'Governing intent recorded' : 'No single governing intent', context.planId || 'See recorded references and associations below.', context.planId ? 'recorded' : 'unknown');
+    item('Signature', change.signature, 'unverified');
+    item('SHACL validation', 'Not run by this query. Recorded verification commands are not independent conformance results.', 'unknown');
+    item('Signer trust', 'Unknown · not established by this view.', 'unknown');
+    const actions = el('div', undefined, 'trust-actions');
+    for (const reference of intentReferences(change)) {
+      const intent = state?.draft?.intents.find((entry) => entry.id === reference.id);
+      if (intent?.canOpenSource) {
+        const open = button('Open linked intent', () => send({ action: 'openIntent', id: reference.id }));
+        open.setAttribute('aria-label', `Open linked intent ${reference.id}`); open.title = reference.id; actions.append(open);
+      }
+      if (intent) {
+        const inspect = button('Inspect stored attestation', () => send({ action: 'intent', id: reference.id }));
+        inspect.setAttribute('aria-label', `Inspect stored attestation for ${reference.id}`); inspect.title = reference.id; actions.append(inspect);
+      }
+    }
+    if (actions.childElementCount) trust.append(actions);
+    return trust;
   }
   function renderNotes(report: HTMLElement, change: ChangeEvidence, context: ReturnType<typeof renderFacts>, usage: ReturnType<typeof summarizeRecordedUsage>) {
     const { intentContext, typedContext, legacyPlans, planId } = context;
@@ -216,18 +336,32 @@ export function mountAtomicGraph(root: HTMLElement, send: (message: unknown) => 
     const owner = state;
     renderHeading(change);
     const report = el('article', undefined, 'change-detail'); main.append(report);
-    line(report, displayChangeHash(change.id), 'muted change-hash');
-    const context = renderFacts(report, change);
-    renderMessage(report, change.message);
-    const dependencies = el('section', undefined, 'native-section change-dependencies'); report.append(dependencies);
-    line(dependencies, `Dependencies: ${change.dependencies.length}`);
-    for (const hash of change.dependencies) line(dependencies, `${displayChangeHash(hash).slice(0, 12)}...`, 'native-indent dependency-hash');
-    renderFiles(report, change);
-    blast = mountBlastRadius(report, change, () => interactive && state === owner && selected === change,
+    const facts = el('details', undefined, 'native-supplement change-record-facts'); facts.append(el('summary', 'Recorded change identity & dependencies'));
+    line(facts, displayChangeHash(change.id), 'muted change-hash');
+    const context = renderFacts(facts, change);
+    line(facts, `Dependencies: ${change.dependencies.length}`);
+    for (const hash of change.dependencies) line(facts, displayChangeHash(hash), 'dependency-hash');
+    const top = el('div', undefined, 'change-top-grid'); report.append(top);
+    renderStory(top, change, context.planId);
+    const usage = renderUsage(top, change);
+    const grid = el('div', undefined, 'change-evidence-grid'); report.append(grid);
+    renderJourney(grid, change);
+    const changed = el('div', undefined, 'dashboard-card changed-card'); grid.append(changed);
+    renderFiles(changed, change);
+    blast = mountBlastRadius(changed, change, () => interactive && state === owner && selected === change,
       (path) => send({ action: 'openDiff', id: change.id, path }));
-    const usage = renderAttestationSection(report, change);
-    renderLedger(report, change);
-    renderNotes(report, change, context, usage);
+    const trust = renderTrust(grid, change, context); trust.append(facts);
+    renderNotes(trust, change, context, usage);
+    const raw = el('details', undefined, 'raw-ledger native-supplement'); raw.append(el('summary', 'Raw ledger · all recorded activities & relationships'));
+    report.append(raw); renderLedger(raw, change);
+    const rawButton = button('Raw ledger', () => { raw.open = !raw.open; if (raw.open) raw.scrollIntoView?.({ block: 'start' }); }, 'toolbar-button');
+    rawButton.setAttribute('aria-expanded', 'false'); raw.addEventListener('toggle', () => rawButton.setAttribute('aria-expanded', String(raw.open)));
+    const graphButton = button('Open change graph', () => {
+      const toggle = changed.querySelector<HTMLButtonElement>('.blast-graph-toggle');
+      if (toggle?.getAttribute('aria-expanded') !== 'true') toggle?.click();
+      changed.querySelector('.blast-graph')?.scrollIntoView?.({ block: 'start' });
+    }, 'toolbar-button primary-action');
+    headerActions.replaceChildren(rawButton, graphButton, button('Refresh', () => send({ action: 'refresh' }), 'toolbar-button refresh-action'));
   }
   function renderAttestation(selection: Extract<EvidenceSelection, { kind: 'intent' }>) {
     main.querySelector('.stored-attestation')?.remove();
@@ -243,7 +377,7 @@ export function mountAtomicGraph(root: HTMLElement, send: (message: unknown) => 
     receive(event) {
       if (event.type === 'state') {
         state = event.state; selected = undefined; interactive = true; main.inert = false;
-        heading.replaceChildren(el('strong', state.view, 'view-name'), el('span', ' · no change selected', 'muted'));
+        resetActions(); heading.replaceChildren(el('strong', state.view, 'view-name'), el('span', ' · no change selected', 'muted'));
         status.textContent = `Inspecting only · working copy: ${state.workingCopyView}`;
         empty('Expand this view in the left pane, then select a change hash.');
       } else if (event.type === 'selection') {
@@ -256,6 +390,7 @@ export function mountAtomicGraph(root: HTMLElement, send: (message: unknown) => 
         if (event.label !== 'Reading stored attestation…') { selected = undefined; empty(event.label); }
       } else {
         interactive = false; selected = undefined; main.inert = false;
+        resetActions();
         const message = event.type === 'invalidated' ? 'Repository state changed. Select the change again or refresh.' : event.message;
         status.textContent = message; empty(message);
       }

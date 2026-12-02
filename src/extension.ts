@@ -1,4 +1,5 @@
 import * as path from 'node:path';
+import { realpath } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import * as vscode from 'vscode';
 import { registerAtomicSourceControl } from './atomic/sourceControl';
@@ -59,6 +60,7 @@ import {
   resetThemeSettingsToDefault
 } from './shared/extensionConfig';
 import { createPanelSessionController, type ExportFormat, type PanelSession } from './extension/panelSession';
+import { resolveCriterionDestination } from './extension/criterionNavigation';
 import { MarkdownCustomDocument } from './extension/markdownCustomDocument';
 import { serializeThemeSettings, themePresets, type ThemeSettings, validateThemePayload } from './shared/themeDefaults';
 import {
@@ -512,7 +514,7 @@ export function activate(context: vscode.ExtensionContext): void {
   );
 }
 
-class MarkdownWebviewProvider implements vscode.CustomEditorProvider<MarkdownCustomDocument> {
+export class MarkdownWebviewProvider implements vscode.CustomEditorProvider<MarkdownCustomDocument> {
   private readonly activePanels = new Set<vscode.WebviewPanel>();
   private readonly panelSessions = new Map<vscode.WebviewPanel, PanelSession>();
   private readonly customDocuments = new Map<string, MarkdownCustomDocument>();
@@ -521,6 +523,7 @@ class MarkdownWebviewProvider implements vscode.CustomEditorProvider<MarkdownCus
   >();
   readonly onDidChangeCustomDocument = this.customDocumentChangeEmitter.event;
   private lastActivePanel: vscode.WebviewPanel | null = null;
+  private readonly pendingCriteria = new Map<string, string>();
 
   constructor(
     private readonly context: vscode.ExtensionContext,
@@ -792,11 +795,31 @@ class MarkdownWebviewProvider implements vscode.CustomEditorProvider<MarkdownCus
           this.lastActivePanel = null;
         }
         this.updateActiveEditorContext();
-      }
+      },
+      onOpenCriterion: async (reference) => {
+        if (!this.activePanels.has(panel)) return;
+        try {
+          const destination = await resolveCriterionDestination(documentUri, document.getText(), reference, async uri => {
+            const session = await this.findCriterionSession(uri);
+            if (session) return session.document.getText();
+            for (const current of this.customDocuments.values()) if (await this.sameCriterionResource(current.uri, uri)) return current.getText();
+            return undefined;
+          });
+          if (this.activePanels.has(panel)) await this.openCriterion(destination.uri, destination.criterion);
+        } catch (error) {
+          if (this.activePanels.has(panel)) void vscode.window.showWarningMessage(error instanceof Error ? error.message : 'The linked criterion could not be opened.');
+        }
+      },
     });
 
     panel.webview.html = this.getWebviewHtml(panel.webview);
     this.panelSessions.set(panel, controller.session);
+    const criterionKey = getComparableResourceKey(documentUri) || documentUri.toString();
+    const criterion = this.pendingCriteria.get(criterionKey);
+    if (criterion) {
+      this.pendingCriteria.delete(criterionKey);
+      void controller.session.revealCriterion(criterion).catch(() => vscode.window.showWarningMessage('The linked criterion could not be revealed.'));
+    }
     if (panel.active) {
       this.lastActivePanel = panel;
     }
@@ -806,6 +829,46 @@ class MarkdownWebviewProvider implements vscode.CustomEditorProvider<MarkdownCus
   private broadcast(message: Record<string, unknown>): void {
     for (const panel of this.activePanels) {
       void panel.webview.postMessage(message);
+    }
+  }
+
+  private async sameCriterionResource(left: vscode.Uri, right: vscode.Uri): Promise<boolean> {
+    if (left.scheme !== 'file' || right.scheme !== 'file') return false;
+    const key = getComparableResourceKey(left);
+    if (key && key === getComparableResourceKey(right)) return true;
+    const [a, b] = await Promise.all([realpath(left.fsPath).catch(() => undefined), realpath(right.fsPath).catch(() => undefined)]);
+    return a !== undefined && a === b;
+  }
+
+  private async findCriterionSession(uri: vscode.Uri): Promise<PanelSession | undefined> {
+    const sessions = [...this.panelSessions.values()].sort((a, b) => Number(b.panel.active) - Number(a.panel.active));
+    for (const session of sessions) if (await this.sameCriterionResource(session.documentUri, uri) && this.panelSessions.get(session.panel) === session) return session;
+    return undefined;
+  }
+
+  private async openCriterion(uri: vscode.Uri, criterion: string): Promise<void> {
+    const existing = await this.findCriterionSession(uri);
+    if (existing) {
+      existing.panel.reveal();
+      await existing.revealCriterion(criterion);
+      return;
+    }
+    let target = uri.with({ fragment: '' });
+    for (const document of vscode.workspace.textDocuments) if (await this.sameCriterionResource(document.uri, uri)) { target = document.uri.with({ fragment: '' }); break; }
+    const key = getComparableResourceKey(target) || target.toString();
+    if (!this.pendingCriteria.has(key) && this.pendingCriteria.size >= 128) throw new Error('Too many criterion links are waiting for editors to open. Try again after those editors are ready.');
+    this.pendingCriteria.set(key, criterion);
+    try {
+      // Use the normal opener/primer, but never a fragment-bearing document URI:
+      // a fragment must not create a second dirty custom-document model.
+      await vscode.commands.executeCommand('sherpaIntent.open', target);
+      const session = await this.findCriterionSession(target);
+      if (session && this.pendingCriteria.get(key) === criterion) {
+        this.pendingCriteria.delete(key); await session.revealCriterion(criterion);
+      }
+    } catch (error) {
+      if (this.pendingCriteria.get(key) === criterion) this.pendingCriteria.delete(key);
+      throw error;
     }
   }
 

@@ -1,0 +1,121 @@
+/** Browser-safe display projection. Exact native evidence stays in the host. */
+export type AuditCheck = { path: string; rule: string; status: 'completed' | 'skipped' | 'error'; detail: string };
+export type AuditRule = { id: string; completed: number; skipped: number; errors: number; findings: number; checks: AuditCheck[] };
+export type ReviewFinding = { number: number; id: string; summary: string; rule: string; severity: string; confidence: string;
+  correction: string; locations: string[]; evidence: string[]; passes: string[] };
+export type ReviewCriterion = { id: string; intent: string; text: string; declared: string; assessment: 'unknown' | 'unmet'; sourceHash: string };
+export type ReviewMetric = { path: string; metric: string; subject: string; status: string; value?: number; reason?: string; detail: string };
+export type ReusedReviewWork = { id: string; uid: string; status: string; subject: string; nativeReportHash: string;
+  checklistItems: number; stale: boolean; staleReasons: string[]; currentState: string; currentMembership: string; alternatives: number };
+export type ReviewLocation = { path: string; startLine: number; endLine: number };
+export type ReviewMeasurement = { status: 'measured' | 'unavailable' | 'not_applicable'; value?: number; reason?: string };
+export type ReviewComparison = { path: string; subject: string; metric: string; before: ReviewMeasurement; after: ReviewMeasurement;
+  delta?: number; beforeLocation?: ReviewLocation; afterLocation?: ReviewLocation; convention: string; detail: string };
+export type ReviewCall = { caller: string; callee: string; location: ReviewLocation; declaration: ReviewLocation; binding: string };
+export type SourceAnalysis = {
+  title: string; auditStatus: 'available' | 'unavailable'; auditNotice: string;
+  metricStatus: 'available' | 'unavailable'; metricNotice: string; comparisons: ReviewComparison[];
+  metricDefinitions?: { metric: string; title: string; definition: string; interpretation: string; exceptions: string; unit: string }[];
+  riskStatus: 'available' | 'unavailable'; riskNotice: string; confidence: string; model: string; profile: string;
+  drivers: { id: string; level: string; reason: string; references: string[] }[];
+  impact?: { functions: { id: string; change: string; signatureChanged: boolean; before?: ReviewLocation; after?: ReviewLocation }[];
+    callersBefore: ReviewCall[]; callersAfter: ReviewCall[]; calleesAfter: ReviewCall[];
+    issues: { function: string; summary: string; evidence: string; introduced: boolean; location: ReviewLocation }[];
+    modulePaths: string[]; gaps: string[]; contractAssessment: string; checkedContracts: number; compatibleContracts: number;
+    searchedBefore?: number; searchedAfter?: number; inspectedBefore: number; inspectedAfter: number;
+    unresolved?: number; sourceSelectionComplete?: boolean };
+};
+export type SourceReviewDisplay = {
+  change: string; sourceId: string; sourceUid: string; sourceStatus: string; sourceHash: string;
+  stage: 'preview' | 'stored'; reviewId?: string; reviewUid?: string; reviewStatus?: string; reviewSourceHash?: string;
+  subjectRef: string; signature: 'verified' | 'not-verified';
+  criteria: { id: string; text: string; anchors: string[] }[];
+  cards: { id: string; criterion: string; reference: string; resultHash: string; path: string; relevance: string;
+    outcome: 'pending' | 'met' | 'unmet'; rationale: string; evidence: string; result: string }[];
+  omissions: { reference: string; reason: string }[];
+  analysis?: SourceAnalysis;
+};
+export type ReviewDisplay = {
+  view: string; parent?: string; state: string; membership: string; sourceRef: string; project: string; reportHash: string;
+  paths: string[]; excludedPaths: string[]; rules: AuditRule[]; checks: AuditCheck[]; findings: ReviewFinding[];
+  criteria: ReviewCriterion[]; metrics: ReviewMetric[]; measured: number;
+  passes: { id: string; status: string; detail: string }[];
+  intents: { id: string; title: string; status: string; sourceKind: string; sourceHash: string }[];
+  risk: { rating: string; coverage: string; rationale: string; relationshipCoverage: string; limitations: string[] };
+  inventoryHash: string; warnings: string[]; generatedAt: string;
+  reviewWork?: ReusedReviewWork;
+  exportKind?: 'native-report' | 'stored-review-evidence' | 'source-review-subject' | 'source-review-detail';
+  reviewLookup?: 'none';
+  sourceReview?: SourceReviewDisplay;
+};
+
+export type ReviewAction = 'exportJson' | 'openReview' | 'chooseReview' | 'beginReview' | 'inspectChange';
+export type ReviewRequest = { type: 'review/ready' } | { type: 'review/action'; action: ReviewAction; revision: string };
+export type ReviewData = { type: 'review/data'; scope: string; revision: string; snapshot: ReviewDisplay;
+  actions: { openReview: boolean; chooseReview: boolean; beginReview?: boolean; inspectChange?: boolean } };
+export function isReviewRequest(value: unknown): value is ReviewRequest {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const v = value as Record<string, unknown>;
+  return v.type === 'review/ready' ? Object.keys(v).length === 1 : v.type === 'review/action' && Object.keys(v).length === 3 &&
+    ['exportJson', 'openReview', 'chooseReview', 'beginReview', 'inspectChange'].includes(v.action as string) && typeof v.revision === 'string' && /^[a-f0-9]{64}$/.test(v.revision);
+}
+
+// Validate the incoming DTO's complete shape, not merely its message tag. Unknown
+// fields (notably host-only evidence JSON) are refused at the browser boundary.
+const str = (v: unknown): boolean => typeof v === 'string' && v.length <= 32768;
+const num = (v: unknown): boolean => typeof v === 'number' && Number.isFinite(v);
+const count = (v: unknown): boolean => num(v) && Number.isSafeInteger(v) && (v as number) >= 0;
+const list = (test: (v: unknown) => boolean) => (v: unknown): boolean => Array.isArray(v) && v.length <= 65536 && v.every(test);
+const optional = (test: (v: unknown) => boolean) => (v: unknown) => v === undefined || test(v);
+const shape = (fields: Record<string, (v: unknown) => boolean>) => (v: unknown): boolean => !!v && typeof v === 'object' && !Array.isArray(v) &&
+  Object.keys(v).every(key => Object.hasOwn(fields, key)) && Object.entries(fields).every(([key, test]) => test((v as Record<string, unknown>)[key]));
+const strings = list(str);
+const check = shape({ path: str, rule: str, status: v => ['completed', 'skipped', 'error'].includes(v as string), detail: str });
+const location = shape({ path: str, startLine: count, endLine: count });
+const measurementFields = shape({ status: v => ['measured', 'unavailable', 'not_applicable'].includes(v as string), value: optional(count), reason: optional(str) });
+const measurement = (v: unknown) => measurementFields(v) && ((v as Record<string, unknown>).status === 'measured'
+  ? count((v as Record<string, unknown>).value) : (v as Record<string, unknown>).value === undefined);
+const call = shape({ caller: str, callee: str, location, declaration: location, binding: str });
+const sectionStatus = (v: unknown) => v === 'available' || v === 'unavailable';
+const sourceAnalysis = shape({ title: str, auditStatus: sectionStatus, auditNotice: str, metricStatus: sectionStatus, metricNotice: str,
+  comparisons: list(shape({ path: str, subject: str, metric: str, before: measurement, after: measurement, delta: optional(num),
+    beforeLocation: optional(location), afterLocation: optional(location), convention: str, detail: str })),
+  metricDefinitions: optional(list(shape({ metric: str, title: str, definition: str, interpretation: str, exceptions: str, unit: str }))),
+  riskStatus: sectionStatus, riskNotice: str, confidence: str, model: str, profile: str,
+  drivers: list(shape({ id: str, level: str, reason: str, references: strings })),
+  impact: optional(shape({ functions: list(shape({ id: str, change: str, signatureChanged: v => typeof v === 'boolean', before: optional(location), after: optional(location) })),
+    callersBefore: list(call), callersAfter: list(call), calleesAfter: list(call),
+    issues: list(shape({ function: str, summary: str, evidence: str, introduced: v => typeof v === 'boolean', location })),
+    modulePaths: strings, gaps: strings, contractAssessment: str, checkedContracts: count, compatibleContracts: count,
+    searchedBefore: optional(count), searchedAfter: optional(count), inspectedBefore: count, inspectedAfter: count,
+    unresolved: optional(count), sourceSelectionComplete: optional(v => typeof v === 'boolean') })),
+});
+const display = shape({
+  view: str, parent: optional(str), state: str, membership: str, sourceRef: str, project: str, reportHash: str,
+  paths: strings, excludedPaths: strings, checks: list(check),
+  rules: list(shape({ id: str, completed: count, skipped: count, errors: count, findings: count, checks: list(check) })),
+  findings: list(shape({ number: count, id: str, summary: str, rule: str, severity: str, confidence: str, correction: str, locations: strings, evidence: strings, passes: strings })),
+  criteria: list(shape({ id: str, intent: str, text: str, declared: str, assessment: v => v === 'unknown' || v === 'unmet', sourceHash: str })),
+  metrics: list(shape({ path: str, metric: str, subject: str, status: str, value: optional(num), reason: optional(str), detail: str })),
+  measured: count, passes: list(shape({ id: str, status: str, detail: str })),
+  intents: list(shape({ id: str, title: str, status: str, sourceKind: str, sourceHash: str })),
+  risk: shape({ rating: str, coverage: str, rationale: str, relationshipCoverage: str, limitations: strings }),
+  inventoryHash: str, warnings: strings, generatedAt: str,
+  reviewWork: optional(shape({ id: str, uid: str, status: str, subject: str, nativeReportHash: str, checklistItems: count,
+    stale: v => typeof v === 'boolean', staleReasons: strings, currentState: str, currentMembership: str, alternatives: count })),
+  exportKind: optional(v => ['native-report', 'stored-review-evidence', 'source-review-subject', 'source-review-detail'].includes(v as string)), reviewLookup: optional(v => v === 'none'),
+  sourceReview: optional(shape({ change: str, sourceId: str, sourceUid: str, sourceStatus: str, sourceHash: str,
+    stage: v => v === 'preview' || v === 'stored', reviewId: optional(str), reviewUid: optional(str), reviewStatus: optional(str), reviewSourceHash: optional(str),
+    subjectRef: str, signature: v => v === 'verified' || v === 'not-verified',
+    criteria: list(shape({ id: str, text: str, anchors: strings })),
+    cards: list(shape({ id: str, criterion: str, reference: str, resultHash: str, path: str, relevance: str,
+      outcome: v => ['pending', 'met', 'unmet'].includes(v as string), rationale: str, evidence: str, result: str })),
+    omissions: list(shape({ reference: str, reason: str })),
+    analysis: optional(sourceAnalysis),
+  })),
+});
+export function isReviewData(value: unknown): value is ReviewData {
+  return shape({ type: v => v === 'review/data', scope: v => typeof v === 'string' && /^[a-f0-9]{64}$/.test(v),
+    revision: v => typeof v === 'string' && /^[a-f0-9]{64}$/.test(v), snapshot: display,
+    actions: shape({ openReview: v => typeof v === 'boolean', chooseReview: v => typeof v === 'boolean', beginReview: optional(v => typeof v === 'boolean'), inspectChange: optional(v => typeof v === 'boolean') }) })(value);
+}

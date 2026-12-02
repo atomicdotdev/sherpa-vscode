@@ -46,7 +46,7 @@ This is a read-only browser of workspace files, not a historical view index, int
 
 - **Header:** project/intent breadcrumb, title, status badge, title editing, and Source access.
 - **Main column:** rendered Description/Why, acceptance-criterion cards, task cards, file references, scope, and constraints.
-- **Criterion links:** scroll to the linked card and highlight it for three seconds so the target is easy to find.
+- **Criterion links:** open the original source intent when needed, scroll/focus its exact criterion anchor and highlight it for three seconds without changing source text.
 - **Sidebar:** status and priority controls, project, author, view, dates, and a collapsed technical-metadata section.
 - **Evidence:** expandable verification information with fields for verifier and evidence.
 - **Prose editing:** Edit opens a CodeMirror Markdown field; Save changes only that section. Cancel leaves the source untouched.
@@ -72,13 +72,17 @@ Open a **trusted, local filesystem** workspace in an Atomic repository, then ope
 - Enter a message and choose **✓ / Atomic: Record Tracked Changes** (or accept the input box). This records the displayed tracked paths, not untracked files, using the displayed status's concurrency fence. Save or close unsaved repository documents first, including documents opened through symlinked repository paths. Backend fence failures are surfaced, not retried automatically.
 - **Atomic History & Views** lists typed **Draft / Shared** views. Expand a view to see its change hashes, then click a hash to inspect the change without switching the working copy. **Load more changes…** pages through that view's history.
 - Right-click a repository in that panel for **Create View**, **Switch View**, or **Delete View**. New views derive from the displayed current view. Deletion requires confirmation and excludes the current view. Switching never bypasses Atomic's dirty-working-copy check and also refuses unsaved editor documents.
+<<<<<<< Updated upstream
+=======
+- Right-click a known **Draft view** and choose **Review** (or run **Atomic: Review Draft View**). This opens a read-only dashboard for that exact recorded draft snapshot, without switching the working copy, publishing a review intent, launching a browser, or requiring linked work to be `needs-review`. The view—not an intent—is the review subject. Shared and unknown-scope views are not draft review subjects. Live recorded inherited files are included; unsaved/unrecorded bytes are not.
+>>>>>>> Stashed changes
 - **Atomic: Push View** and **Atomic: Pull View** choose a remote and view names. Enter a configured remote name or an `https://atomic.storage/...` project URL; the native Atomic service resolves identity authentication and project binding. **Atomic: Add Remote** records a remote through the same native service.
 - **Atomic: Insert View Into View** inserts all changes from one view into another with Atomic's dependency closure and conflict rules. It asks for confirmation and uses the native insertion API; it does not promote Draft/Shared scope. Pull and insertion may refresh the working copy when targeting the current view, so save or close unsaved repository documents first. Inactive targets do not update host files, and unrelated current-working-copy conflict paths are not treated as inactive-target insertion failures.
 - Filesystem events trigger debounced refreshes; **Atomic: Refresh Version Control** retries discovery and reloads state. Errors are available in the **Atomic Version Control** output channel.
 
 ### Change detail
 
-Expand a view in the left **Views** tree and click a change hash. Hashes use Atomic's CLI-compatible Base32 encoding; full hashes are available in the tooltip and detail page. Inspection never switches the working copy. The webview follows the native `atomic change` report: continuous monospace text, change metadata/files, **Attestation**, then **Change Ledger**, rather than dashboard cards.
+Expand a view in the left **Views** tree and click a change hash. Hashes use Atomic's CLI-compatible Base32 encoding; full hashes are available in the tooltip and detail page. Inspection never switches the working copy. The change dashboard presents the recorded request/evidence chain, usage, activity, files/impact and trust panels, with the native chronological ledger available through **Raw ledger**.
 
 - **Lazy navigation:** expanding a view requests 30 history rows with `allViews=false`. Only clicking a hash loads its change details and explicitly linked intents, including for Shared views. There is no bulk change hydration or aggregate dashboard.
 - **Plan ID and intent associations:** the report shows the native API's governing `planId` and its recorded graph/turn source, plus separately labeled intent documents edited by the change. Atomic resolves change-local declarations and current UID/human-key aliases; the webview does not guess governance from filenames, commands or a shared session. Older records with no `plan_id` can still show their associated intent and causal edit evidence without a false “requirement failed” warning. Ambiguous references and partial lookup remain explicit. Current title/Why/source controls are under **Plan, intent & verification notes**; neither a historical intent snapshot nor SHACL/signature/repository-wide 1:1 verification is implied.
@@ -87,7 +91,7 @@ Expand a view in the left **Views** tree and click a change hash. Hashes use Ato
 - **Historical file diffs:** click an eligible filename in the change report or a directly edited blast-radius file to open `vscode.diff` beside the report. Both sides are immutable, read-only snapshots of that selected change's before/after content—not the working-copy file—and already-open diffs survive navigation. Indirect caller/importer files are not offered a fabricated change diff. Snapshot contents stay in the extension host, with an 8 MiB UTF-8 text limit per revision and bounded 32 MiB caches. Binary, directory, missing and unsupported revisions are not silently rendered as empty files.
 - **Blast radius:** the selected-change panel follows Noname's module × hop heatmap: pink direct-file cells, hop-2 caller/importer cells, total bars, a proximity legend and clickable file drill-down. **Open in change graph →** opens the same change's direct edits and structural links, not repository-wide history. Hop counts deduplicate paths; no co-change inference, hash-jitter impact percentages or score-based hiding of callers is used. Graph drawing is capped at 100 files with a visible note; the matrix/drill-down retains all returned files.
 - **Structural coverage:** opt-in native `GetChange.blastRadius` compares recorded before/after sources, including deleted code, and follows incoming current-KG `CALLS`/`INCLUDES`. It does not read unsaved/working-copy sources or automatically enrich the KG. This is a **current repository KG observation, not a historical or view-isolated dependency snapshot**. Unsupported languages, missing content/definitions and bounded analysis are marked partial. An absent result is marked unavailable, never mislabeled a private change or zero impact. See **Analysis coverage** for details.
-- **Recorded actions:** the full bounded ledger stays in recorded order with original kind names and visible command/path previews. Relationship, duration and raw payload details are secondary under **Recorded ledger metadata**; actions are not paged or hidden behind individual disclosures.
+- **Recorded actions:** the dashboard groups consecutive recorded kinds for display, not inferred agent phases. **Raw ledger** retains the full bounded ledger in recorded order with original kinds and inline command/path previews. Relationship, duration and exact JSON remain under **Recorded ledger metadata**.
 - **Attestation evidence:** historical signature validity, source freshness, unknown signer trust and editor-buffer comparison remain separate from link checks and SHACL validation.
 - **Metadata boundary:** libatomic projects safe fields from the canonical Rust-loaded change and retains the V3 bundle. nodeatomic generates the updated types from that addon's descriptor. Atomic Sherpa validates the metadata's schema and change hash and sends decimal-string counters, not binary bundles, prompts or reasoning text, into the webview. Graph counters preserve uint64 precision; BigInt arithmetic preserves token and currency precision.
 - **Exact signed document:** opens the backend's exact stored signed JSON-LD in a frozen, script-free viewer, never mutable editor text. Already-open snapshots remain unchanged by later navigation or refresh.
@@ -110,7 +114,116 @@ This explicitly writes/rebuilds derived database indexes from repository authori
 
 All repository calls run in the extension host through `nodeatomic` → the separately installed Node-enabled `libatomic.dylib`, `libatomic.so`, or `libatomic.dll`. nodeatomic selects the host OS/CPU, validates release metadata/checksums and its exact generated protobuf descriptor, then loads the library in-process. It follows the active Atomic executable on PATH (including executable symlinks), or explicit `ATOMIC_RUNTIME_DIR`, `LIBATOMIC_ADDON`, or `ATOMIC_BIN` configuration. Do not set `ATOMIC_RUNTIME_DIR` together with `LIBATOMIC_ADDON`; paths must be absolute. Automatic discovery excludes empty/relative PATH entries and the current working directory. Use a trusted installation PATH, not workspace-controlled executables.
 
+<<<<<<< Updated upstream
 There is no CLI subprocess, daemon startup, socket, direct database access, or webview native access for any repository operation, including **Push View**, **Pull View**, **Insert View Into View**, and **Add Remote**. The trusted local Rust service uses authentication shared with the CLI; private keys, JWT signing, and delegation stay in Rust, never JavaScript. Native reports, push refusals, partial pull failures, and insertion conflicts are surfaced in **Atomic Version Control**. Missing/incompatible runtimes fail with installation/recovery guidance, not an automatic download, compiler invocation, schema repair, or fallback to another installation. Native editor diffs use read-only backend content; no automatic repository initialization, untracking, restore mutation, or attestation creation is added by this panel.
+=======
+SCM/evidence operations, including **Push View**, **Pull View**, **Insert View Into View**, and **Add Remote**, use no CLI subprocess, daemon startup, socket, direct database access, or webview native access. The trusted local Rust service uses authentication shared with the CLI; private keys, JWT signing, and delegation stay in Rust, never JavaScript. Native reports, push refusals, partial pull failures, and insertion conflicts are surfaced in **Atomic Version Control**. Missing/incompatible runtimes fail with installation/recovery guidance, not an automatic download, compiler invocation, schema repair, or fallback to another installation. Native editor diffs use read-only backend content; no automatic repository initialization, untracking, or restore mutation is added by this panel.
+
+### Change / source-intent reviews
+
+Right-click a **recorded change** under **Atomic History & Views → Views → [view]**
+and select **Review Change**. Review is no longer an action on the view itself.
+The selected full change hash and native recorded governing intent identify the
+pair; titles, edited paths and view membership are not ownership evidence.
+Multiple resolved sources require an explicit choice. Missing/unavailable
+governance fails with guidance rather than falling back to a view-wide review.
+
+Before preparing anything, Sherpa reads retained native review details for the
+exact pair, including completed records:
+
+- **Completed review:** show its retained evidence and original AC judgments;
+  do not generate, prepare, reopen native work or create a replacement.
+- **Existing incomplete review:** resume the same review without changing its
+  judgments, ID or pins. Duplicate matching records require an explicit choice;
+  completed records are preferred over incomplete ones.
+- **No matching review:** prepare a read-only original-criterion preview. Only
+  **Open review work**, followed by host confirmation, stores the exact preview
+  through native `openReview`. This does not approve, sign, record, insert or push.
+- A source intent marked `done` is not proof that this change was reviewed. If no
+  matching review is retained, Sherpa reports that fact and creates nothing.
+- Failed/incomplete lookup is not treated as absence. Legacy spanning view
+  reviews are retained but never reinterpreted as exact-pair review work.
+
+The React review defaults to **Overview**: a plain-language inspection brief,
+concrete files/functions/measurements to inspect next, and visible audit, metric
+and blast-radius summaries. **Audits**, **Metrics**, **Blast radius** and **Criteria**
+provide focused detail rather than a raw evidence dump:
+
+- Audits distinguish findings, completed checks, skipped checks and execution
+  errors. Baseline reads are separate from audit coverage; audits do not execute
+  the test suite.
+- Metrics show native before/after values and supplied coherent deltas, with
+  counting conventions and source regions available on demand. New-file or absent
+  baselines are not fabricated zeroes; missing/unsupported observations are grouped.
+- Blast radius shows native risk drivers, changed functions, module-level changes,
+  bound caller relationships, contract issues and unresolved/search coverage.
+  Zero observed callers under incomplete coverage is explicitly not isolation.
+- Criteria retain the original source ACs/anchors and stored reviewer judgments.
+  Raw card JSON, hashes and long evidence diagnostics remain advanced disclosures;
+  exact exports still preserve every original byte.
+
+Calculations come only from the selected change in the retained native subject.
+Reopening a completed review does not generate a new report or query a live view
+as a substitute for historical dependency evidence. Unsupported/inconsistent
+sections remain visibly unavailable. **Open recorded change** is a fixed host
+action for source/diff inspection, not a browser-supplied path/hash command.
+
+Unavailable observations are not passing evidence. Stored
+`done` and native signature verification are labelled separately; neither proves
+reviewer independence, trust, present applicability or defect-free code. The view
+appears only as retained evidence context. **Open stored judgments** navigates to
+the validated review UID's safe existing document; editing remains the existing
+Intent editor workflow. No approval/signing controls are introduced here.
+
+**JSON** exports the exact native `atomic.review.detail.v1` payload for retained
+work, or exact `atomic.review.subject.v1` payload for a preview, preserving all
+evidence and numeric precision. Opaque subject bytes are never parsed/reserialized
+for native transport; the host retains the original bytes. Unsafe integer values
+are explicitly omitted from display-only JSON instead of shown as rounded facts.
+Opening retains the same UUID/request/subject before awaiting native mutation;
+uncertain outcomes require an explicit exact retry, never an automatic replacement.
+Pending opening requests are host-memory-only (not persisted UI authority), bounded
+to eight previews/requests; restart rechecks native retained work first.
+
+Admission accepts the supported source workflow/worklist/detail schemas, exact
+change/source/criterion/card identities and coherent revision pins. Lookup is
+capped at 500 review records, envelopes at 64 MiB and arrays at 65,536 entries;
+visible criteria/cards are capped at 200 with complete evidence in exports.
+Unknown, oversized, unreadable or inconsistent records fail closed.
+
+Review uses shared React/TypeScript, VSCode Elements/Codicons and compiled
+Tailwind/VS Code-token styles through Bun. The static shell uses only packaged
+assets, a restrictive nonce CSP and validated display messages. No raw evidence,
+generic native calls, paths, IDs or signing keys cross the webview action bridge.
+Current host revision, trust, owner, cancellation and disposal guard actions.
+Bounded/versioned `getState()` / `setState()` restores tabs, searches, filters,
+disclosures and scroll, scoped to repository/project/change/source/review/revision.
+Cached state never authorizes workflow actions or approval. Intent and Change's
+broader frontend migrations and React Flow remain separate work.
+
+### Criterion links
+
+Review task criterion chips open the **original source intent's acceptance
+criterion**, not a copied review task or the first matching title. A source
+directive such as `:::acceptance-criterion{#<UID>-ac-1 ...}` already carries its
+persistent identity; the ticket renders `id="atomic-criterion-<UID>-ac-1"` from
+that ID. No HTML anchor or new ID is inserted into signed Markdown.
+
+Bare IDs and `urn:atomic:ac:...` references normalize to the same anchor. Local
+links highlight/focus the unique criterion; cross-intent task links resolve only
+within the originating canonical vault and open an existing safe source document.
+Multiple comma-separated `satisfies`/`criteria` references get individual links.
+Missing, duplicate, malformed or conflicting references fail without guessing,
+creating files, rewriting evidence or opening arbitrary external targets.
+
+An already-open target editor is reused, including dirty/aliased documents. New
+target editors queue the criterion identity until initialization completes.
+Ticket mode scrolls/focuses/highlights its criterion; Source mode selects its
+current source header. Neither path saves, changes status, resets drafts/history
+or signs anything. The host uses a fragment-free document URI so a navigation
+anchor cannot create a duplicate dirty editor model. This is a targeted navigation
+addition, not the broader Intent frontend migration.
+>>>>>>> Stashed changes
 
 ## Develop and package
 
@@ -118,7 +231,34 @@ Build requirements: Node.js 22+/npm (for VSCE 4), Bun, and a VS Code-compatible 
 
 The minimum editor, VS Code 1.101.0, bundles Electron 35.5.1 and Node 22.15.1. Puppeteer 25 requires Node 22.12+; VS Code 1.100.x still uses Node 20 and is not supported. Keep Puppeteer's separate ESM export bundle. Packaged HTML/PDF export commands were verified in the actual VS Code 1.101.0 extension host on macOS ARM64 with Chrome, including Mermaid, inline/block math, highlighting, and embedded local images. Windows/Linux minimum-version extension-host validation remains required.
 
-The vendored codecs and compatibility fingerprint are generated from the published Atomic v0.22.0 library, not from a development checkout. To adopt another runtime contract, regenerate the upstream nodeatomic package against that complete release, then refresh its built package and provenance notice here. Never change only the expected fingerprint or weaken the loader's contract checks.
+The vendored consumer now includes the complete-review local Atomic v0.22.1
+contract (descriptor `c9e38c199c8f7aa3bd2533346c3202498ecd2e407f024437940945afef704985`).
+See `vendor/nodeatomic/NOTICE` for the exact artifact and producer provenance.
+This is **not** a claim that an arbitrary published v0.22.1 archive matches it;
+external distribution requires a verified matching producer release. To adopt a
+different contract, regenerate upstream codecs and fingerprint together, then
+refresh the built vendored package. Never edit only the fingerprint or weaken
+the runtime compatibility checks. The earlier generation-only runtime with
+descriptor `57dcfea85171b61fa59b772fe7b2b93a669e3b21d25ec14d44ce9a6cc6b9e7d2`
+is incompatible, despite sharing the v0.22.1 version label. The VSIX does not
+install or activate a native runtime. Fully restart Catalyst after explicitly
+installing/activating a matching complete runtime on the extension host.
+
+Local macOS ARM64 handoff artifacts are `releases/atomic-sherpa-0.0.8.vsix` and
+`releases/atomic-runtime-0.22.1-source-review-macos-arm64-release-local.tgz`. The runtime
+archive contains the prebuilt CLI/library/manifest and its activation/rollback
+notes; it is not a public release. It was staged without changing the registered
+runtime or shell profile. Extract it into a new directory, explicitly select that
+directory as the extension host's `ATOMIC_RUNTIME_DIR` (or register it through an
+explicit installation workflow), then fully restart Catalyst. Never overwrite a
+runtime that an editor may have loaded. Other platforms need matching producer
+artifacts; this local macOS package makes no cross-platform support claim.
+This release-profile runtime supersedes the earlier debug-profile archive.
+Sherpa 0.0.7/0.0.8 update presentation/navigation and use the same native descriptor
+as 0.0.6, so no additional runtime rebuild or activation is needed for these UI updates.
+On the development workstation, explicit user-approved activation was subsequently
+completed under `CATA::continuouslee::17`, with the old runtime and registration
+backup preserved. Extracting the archive alone does not activate it elsewhere.
 
 ```sh
 npm ci
@@ -131,6 +271,16 @@ npm run test:atomic:native
 npm run test:atomic:runtime
 # Optional view-tree host-module and built overview browser checks (requires Chrome/Edge).
 npm run test:atomic:graph
+<<<<<<< Updated upstream
+=======
+# Draft-review dashboard browser check (requires Chrome/Edge).
+# ATOMIC_REVIEW_JSON can additionally supply a real native snapshot report.
+npm run test:atomic:review:browser
+# Real Node/native recorded-draft report and admission check (installed runtime).
+npm run test:atomic:review:native
+# Explicit read-only reuse validation against an existing review (no publication).
+npm run test:atomic:review:reuse -- --repository /path/to/repo --view draft-name --review EXISTING_ID
+>>>>>>> Stashed changes
 npm run package:vsix
 # Recheck an existing archive (defaults to the current manifest's release filename).
 npm run verify:vsix
@@ -166,7 +316,11 @@ Preparation synchronizes the manifest version and both lockfile version fields, 
 
 The presentation parser never serializes the whole Markdown or YAML document. Field edits preserve unrelated text, unknown attributes, evidence, quotation style, and comments. Conflicting external source changes keep the active draft and block Save rather than overwriting the changed file. Unsafe prose that would prematurely close a directive is rejected.
 
+<<<<<<< Updated upstream
 Atomic CLI generation, JSON-LD lifting, SHACL validation, signing, and verification are not reimplemented. The version control panel and evidence inspector use the backend consumers; CLI-based intent workflows, signing, and ticket attestation badges remain separate work.
+=======
+Atomic CLI generation, JSON-LD lifting, SHACL validation, signing, and verification are not reimplemented. Version-control evidence and draft review inspection use the in-process consumer; publication/signing and ticket attestation badges remain separate work.
+>>>>>>> Stashed changes
 
 Platform-specific VS Code/Electron host smoke testing remains a release checklist; CI covers Node-level integration, typecheck, tests, build, and universal VSIX packaging on macOS, Linux, and Windows. CodeMirror normalizes line endings internally, so exact CRLF round trips through the entire editor are not yet guaranteed, although targeted edit helpers preserve CRLF.
 

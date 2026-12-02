@@ -1,0 +1,118 @@
+import { describe, expect, test } from 'bun:test';
+import { Window } from 'happy-dom';
+import { mountAtomicGraph } from '../webview/src/atomicGraphView.ts';
+import { activityGroups, isVaultPath, recordedActivityCount, recordedRequest } from '../webview/src/changeNarrative.ts';
+
+const node = (id, kind, label = id, extra = {}) => ({ id, kind, label, loaded: true, ...extra });
+const ledger = (nodes, extra = {}) => ({ available: true, schema: 'atomic.prov.graph.v1', nodes, edges: [],
+  agent: 'OpenCode', session: 'session-1', planId: 'DEMO::lee::1', ...extra });
+const change = (extra = {}) => ({ kind: 'change', id: '01'.repeat(32), message: 'Recorded change message',
+  authors: ['Lee'], dependencies: [], signature: 'Signature present; not verified by this query',
+  provenanceNotice: 'Recorded attribution, not independent proof.',
+  provenance: [ledger([node('goal', 'goal', 'Add unit tests'), node('read', 'exploration', 'Read the test file'),
+    node('edit', 'commitment', 'Extract formatter'), node('check', 'verification', 'Run tests', { durationMs: 422, detail: '{"command":"npm test"}' }),
+    node('decision', 'decision', 'Keep each test focused on one behavior')])],
+  metadata: { status: 'available', usage: [], warnings: [], affectedPaths: ['src/work.ts', '.vault/intents/work/intent.md'] },
+  affectedPaths: ['src/work.ts', '.vault/intents/work/intent.md'], diffPaths: ['src/work.ts'], ...extra });
+function setup(value = change()) {
+  const window = new Window(), root = window.document.createElement('div'), sent = [];
+  window.document.body.append(root);
+  const ui = mountAtomicGraph(root, (message) => sent.push(message));
+  ui.receive({ type: 'state', state: { view: 'feature', workingCopyView: 'main', draft: { intents: [
+    { id: 'DEMO::lee::1', title: 'Work', body: ':::why\nTests matter.\n:::', canOpenSource: true } ] } } });
+  ui.receive({ type: 'selection', selection: value });
+  return { root, ui, sent, close: () => { ui.dispose(); window.happyDOM.abort(); } };
+}
+
+describe('Reference-led selected-change dashboard', () => {
+  test('has the requested hierarchy with a recorded prompt and truthful trust states', () => {
+    const f = setup();
+    expect(f.root.querySelector('.request-title').textContent).toBe('Add unit tests');
+    expect(f.root.querySelector('.request-card .change-message').textContent).toBe('Recorded change message');
+    expect(f.root.querySelectorAll('.change-top-grid > .dashboard-card')).toHaveLength(2);
+    expect(f.root.querySelectorAll('.change-evidence-grid > .dashboard-card')).toHaveLength(3);
+    expect(f.root.querySelectorAll('.provenance-chain li')).toHaveLength(5);
+    expect(f.root.querySelector('.trust-card').textContent).toContain('Signature present; not verified');
+    expect(f.root.querySelector('.trust-card').textContent).toContain('Not run by this query');
+    expect(f.root.querySelector('.trust-card').textContent).not.toContain('ready for review');
+    expect(f.root.querySelector('.usage-cost').textContent).toBe('Not recorded');
+    expect(f.root.querySelector('.usage-scope').textContent).toContain('5 recorded activities');
+    expect(f.root.querySelector('.recorded-decision').textContent).toContain('Keep each test focused');
+    expect(f.root.querySelector('.recorded-decision').textContent).toContain('ledger step 5');
+    f.close();
+  });
+  test('groups contiguous recorded kinds in order, never guesses tool phases or combines ledgers', () => {
+    const value = change({ provenance: [ledger([node('a', 'execution', 'npm test'), node('b', 'execution', 'edit file'),
+      node('c', 'exploration'), node('d', 'execution')]), ledger([node('e', 'execution')])] });
+    const groups = activityGroups(value);
+    expect(groups.map((group) => [group.label, group.nodes.map((item) => item.id)])).toEqual([
+      ['Run tools', ['a', 'b']], ['Explore', ['c']], ['Run tools', ['d']], ['Run tools', ['e']] ]);
+    expect(groups.map((group) => group.start)).toEqual([1, 3, 4, 1]);
+    expect(recordedActivityCount(value)).toBe(5);
+    expect(activityGroups(change({ provenance: [ledger([], { available: false })] }))).toEqual([]);
+  });
+  test('raw ledger retains every node in original order and expands locally without host calls', () => {
+    const f = setup();
+    const raw = f.root.querySelector('.raw-ledger');
+    expect(raw.open).toBe(false);
+    const toggle = [...f.root.querySelectorAll('header button')].find((button) => button.textContent === 'Raw ledger');
+    toggle.click(); expect(raw.open).toBe(true);
+    expect([...raw.querySelectorAll('.activity-row')].map((item) => item.dataset.nodeId)).toEqual(['goal', 'read', 'edit', 'check', 'decision']);
+    expect(f.root.querySelector('.journey-group[data-kind="verification"]').open).toBe(true);
+    expect(raw.textContent).toContain('422 ms');
+    expect(f.sent).toEqual([]);
+    toggle.click(); expect(raw.open).toBe(false);
+    f.close();
+  });
+  test('file filters show only native returned paths and retain safe diff links', () => {
+    const f = setup();
+    f.root.querySelector('[data-filter="vault"]').click();
+    expect(f.root.querySelectorAll('.changed-file-list .file-summary')).toHaveLength(1);
+    expect(f.root.querySelector('.changed-file-list').textContent).toContain('.vault/intents/work/intent.md');
+    expect(f.root.querySelector('.changed-file-list button')).toBeNull();
+    f.root.querySelector('[data-filter="code"]').click();
+    expect(f.root.querySelector('.changed-file-list').textContent).toContain('src/work.ts');
+    expect(f.root.querySelector('[data-filter="code"]').getAttribute('aria-pressed')).toBe('true');
+    f.root.querySelector('.changed-file-list button').click();
+    expect(f.sent).toEqual([{ action: 'openDiff', id: '01'.repeat(32), path: 'src/work.ts' }]);
+    expect(isVaultPath('.vaultish/test.ts')).toBe(false);
+    f.close();
+  });
+  test('missing and multiple recorded goals are explicit, and messages never masquerade as prompts', () => {
+    const value = change({ provenance: [] });
+    const f = setup(value);
+    expect(f.root.querySelector('.request-card h2').textContent).toContain('request unavailable');
+    expect(f.root.querySelector('.request-title').textContent).toBe('Recorded change message');
+    expect(f.root.querySelector('.journey-card').textContent).toContain('No agent phases inferred');
+    expect(f.root.querySelector('.recorded-decision')).toBeNull();
+    expect(recordedActivityCount(value)).toBeUndefined();
+    expect(recordedRequest(value).primary).toBeUndefined();
+    f.ui.receive({ type: 'selection', selection: change({ provenance: [], affectedPaths: undefined, metadata: undefined }) });
+    expect(f.root.querySelector('.usage-scope').textContent).toContain('Paths unavailable');
+    expect(f.root.querySelector('.usage-scope').textContent).not.toContain('0 returned paths');
+    f.ui.receive({ type: 'selection', selection: change({ provenance: [ledger([node('a', 'goal', 'First'), node('b', 'goal', 'Second')])] }) });
+    expect(f.root.querySelector('.request-title').textContent).toBe('First');
+    expect(f.root.querySelector('.request-source').textContent).toContain('2 recorded goals');
+    f.close();
+  });
+  test('escapes untrusted prompt/decision text and never fabricates trust from a verify activity', () => {
+    const f = setup(change({ provenance: [ledger([node('g', 'goal', '<img src=x onerror=bad()>'),
+      node('v', 'verification', 'SHACL passed; signature verified'), node('d', 'decision', '</p><script>bad()</script>')])] }));
+    expect(f.root.querySelector('img, script')).toBeNull();
+    expect(f.root.querySelector('.request-title').textContent).toContain('<img');
+    expect(f.root.querySelector('.trust-state').textContent).toContain('verification incomplete');
+    expect(f.root.querySelector('.trust-card').textContent).toContain('Not run by this query');
+    f.close();
+  });
+  test('stale toolbar, filter and diff controls cannot act after invalidation or change selection', () => {
+    const f = setup();
+    const rawButton = [...f.root.querySelectorAll('header button')].find((button) => button.textContent === 'Raw ledger');
+    const raw = f.root.querySelector('.raw-ledger'), diff = f.root.querySelector('.changed-file-list button');
+    f.ui.receive({ type: 'selection', selection: change({ id: '02'.repeat(32) }) });
+    rawButton.click(); diff.click(); expect(raw.open).toBe(false); expect(f.sent).toEqual([]);
+    const newDiff = f.root.querySelector('.changed-file-list button');
+    f.ui.receive({ type: 'invalidated' }); newDiff.click();
+    expect(f.sent).toEqual([]); expect(f.root.querySelector('.dashboard-card')).toBeNull();
+    f.close();
+  });
+});

@@ -5,6 +5,7 @@ import { EditorView } from '@codemirror/view';
 import { history, undo, redo } from '@codemirror/commands';
 import { atomicIntentExtensions, atomicIntentDocumentField } from '../webview/src/helpers/atomicIntent.ts';
 import { readFileSync } from 'node:fs';
+import { criterionAnchor, criterionHref } from '../src/shared/criterionReference.ts';
 
 const browserWindow = new Window();
 for (const key of ['document', 'MutationObserver', 'HTMLElement', 'HTMLButtonElement', 'HTMLSelectElement', 'Node', 'Text', 'Event', 'CustomEvent', 'KeyboardEvent', 'DOMRect']) {
@@ -111,7 +112,7 @@ test('task criterion navigation highlights and focuses its card without changing
   const criterion = view.state.field(atomicIntentDocumentField).directives.find((item) => item.name === 'acceptance-criterion');
   let navigated = false;
   view.dom.querySelector('[data-ticket-id="ac-1"]').scrollIntoView = () => { navigated = true; };
-  const link = [...view.dom.querySelectorAll('[data-directive="task"] button')].find((item) => item.classList.contains('atomic-ticket-link'));
+  const link = view.dom.querySelector('[data-directive="task"] .atomic-ticket-link');
   link.click();
   expect(navigated).toBe(true);
   const target = view.dom.querySelector('[data-ticket-id="ac-1"]');
@@ -119,6 +120,65 @@ test('task criterion navigation highlights and focuses its card without changing
   expect(document.activeElement).toBe(target);
   expect(view.dom.querySelector('.atomic-ticket').textContent).not.toContain(criterion.header);
   expect(view.state.doc.toString()).toBe(source);
+});
+
+test('criteria expose stable source-ID anchors and canonical URNs resolve locally', () => {
+  const canonical = source.replace('criteria=ac-1', 'criteria=urn:atomic:ac:ac-1');
+  const { view } = createView({ text: canonical, readOnly: true });
+  const target = view.dom.querySelector('[data-ticket-id="ac-1"]'), link = view.dom.querySelector('.atomic-ticket-link');
+  expect(target.id).toBe(criterionAnchor('ac-1')); expect(link.tagName).toBe('A');
+  expect(link.getAttribute('href')).toBe(`#${target.id}`); expect(link.getAttribute('aria-disabled')).toBeNull();
+  link.click(); expect(target.classList.contains('atomic-ticket-card-highlighted')).toBe(true);
+  expect(document.activeElement).toBe(target); expect(view.state.doc.toString()).toBe(canonical);
+});
+
+test('review tasks send a canonical criterion navigation link instead of a dead local button', () => {
+  const sourceUid = '01M8T17H8WWBA4Z0YQ3MF9WZ6P', reference = `urn:atomic:ac:${sourceUid}-ac-1`, requests = [];
+  const review = `---\nentry_type: intent\nuid: 01M8S35CKZ3NC20XEBSR72VMGT\nid: TEST::review::1\ntitle: Review\nstatus: done\n---\n:::task{#review-task status=done criteria=${reference}}\nInspect the original criterion.\n::review-card{intent=urn:atomic:intent:${sourceUid} criterion=${reference} card=pinned result=pin outcome=met}\n:::\n`;
+  const { view } = createView({ text: review, readOnly: true, onOpenLink: href => requests.push(href) });
+  const link = view.dom.querySelector('.atomic-ticket-link');
+  expect(link.tagName).toBe('A'); expect(link.textContent).toContain('Open original criterion');
+  expect(link.getAttribute('href')).toBe(criterionHref(reference)); link.click();
+  expect(requests).toEqual([criterionHref(reference)]); expect(view.state.doc.toString()).toBe(review);
+  expect(undo(view)).toBe(false);
+});
+
+test('comma-separated satisfies criteria each get a unique exact-ID link', () => {
+  const extra = '\n:::acceptance-criterion{#ac-2 status=unmet}\nSecond outcome.\n:::\n';
+  const text = source.replace('criteria=ac-1', 'satisfies="ac-1, urn:atomic:ac:ac-2"') + extra;
+  const { view } = createView({ text }); const links = view.dom.querySelectorAll('.atomic-ticket-link');
+  expect(links.length).toBe(2); expect(links[1].getAttribute('href')).toBe(`#${criterionAnchor('ac-2')}`);
+  links[1].click(); expect(view.dom.querySelector('[data-ticket-id="ac-2"]').classList.contains('atomic-ticket-card-highlighted')).toBe(true);
+  expect(view.state.doc.toString()).toBe(text);
+});
+
+test('duplicate criterion IDs do not create ambiguous anchors or navigate to the first match', () => {
+  const text = source + '\n:::acceptance-criterion{#ac-1 status=unmet}\nDuplicate.\n:::\n';
+  const { view } = createView({ text }); const link = view.dom.querySelector('.atomic-ticket-link');
+  expect(link.getAttribute('aria-disabled')).toBe('true'); expect(link.hasAttribute('href')).toBe(false); link.click();
+  expect(view.dom.querySelector('.atomic-ticket-card-highlighted')).toBeNull();
+  expect(view.dom.querySelectorAll(`[id="${criterionAnchor('ac-1')}"]`).length).toBe(0); expect(view.state.doc.toString()).toBe(text);
+});
+
+test('criterion navigation preserves an already-dirty document and its undo/redo history', () => {
+  const { view } = createView();
+  const select = view.dom.querySelector('[data-directive="task"] select'); select.value = 'done'; select.dispatchEvent(new Event('change'));
+  const dirty = view.state.doc.toString(); view.dom.querySelector('.atomic-ticket-link').click();
+  expect(view.state.doc.toString()).toBe(dirty); expect(undo(view)).toBe(true); expect(view.state.doc.toString()).toBe(source);
+  expect(view.dom.querySelector('.atomic-ticket-acceptance-criterion').id).toBe(criterionAnchor('ac-1'));
+  expect(redo(view)).toBe(true); expect(view.state.doc.toString()).toBe(dirty);
+});
+
+test('stale criterion links cannot reveal an obsolete card over a conflicting dirty draft', () => {
+  const { view } = createView();
+  [...view.dom.querySelectorAll('[data-directive="task"] button')].find(b => b.textContent === 'Edit').click();
+  const nested = EditorView.findFromDOM(view.dom.querySelector('.atomic-ticket-prose-editor .cm-editor'));
+  nested.dispatch({ changes: { from: 0, insert: 'Uncommitted draft. ' } });
+  const from = source.indexOf('#ac-1') + 1; view.dispatch({ changes: { from, to: from + 4, insert: 'ac-2' } });
+  view.dom.querySelector('.atomic-ticket-link').click();
+  expect(view.dom.querySelector('.atomic-ticket-card-highlighted')).toBeNull();
+  expect(view.dom.querySelector('.atomic-ticket-link-notice').textContent).toContain('unsaved edit');
+  expect(nested.state.doc.toString()).toContain('Uncommitted draft.'); expect(view.state.doc.toString()).toBe(source.replace('#ac-1', '#ac-2'));
 });
 
 test('navigating to another criterion clears the previous highlight and repeated clicks keep one target', () => {

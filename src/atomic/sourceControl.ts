@@ -12,6 +12,12 @@ import type { AtomicRepository } from 'nodeatomic' with { 'resolution-mode': 'im
 import { AtomicDiffEditor } from './diffEditor';
 import { revisionText } from './fileDiff';
 import type { Status } from './model';
+<<<<<<< Updated upstream
+=======
+import type { ReviewRuntime } from './review';
+import { SourceReviewOpening, reviewSources, sourcePair, findSourceReviews, inspectSourceReview, type SourceReviewRecord } from './sourceReview';
+import { AtomicReviewPanel } from './reviewPanel';
+>>>>>>> Stashed changes
 
 type Consumer = { openRepository(root: string): Promise<AtomicRepository>; resolveRuntime(): unknown };
 type Resource = vscode.SourceControlResourceState & { atomicPath: string; owner: RepositoryUI };
@@ -26,7 +32,7 @@ type RepositoryUI = {
   graph?: AtomicGraphPanel;
   viewHistory?: Map<string, History>;
 };
-type Node = vscode.TreeItem & { owner?: RepositoryUI; children?: Node[]; viewName?: string };
+type Node = vscode.TreeItem & { owner?: RepositoryUI; children?: Node[]; viewName?: string; changeHash?: Uint8Array };
 
 /** Native SCM integration. The webview never receives service access or native code. */
 class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Disposable {
@@ -42,9 +48,18 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
   private readonly output = vscode.window.createOutputChannel('Atomic Version Control');
   private readonly diffs = new AtomicDiffEditor();
   private readonly installGuide = new AtomicInstallGuide();
+<<<<<<< Updated upstream
 
   constructor(private readonly context: vscode.ExtensionContext) {
     this.disposables.push(this.output, this.diffs, this.installGuide,
+=======
+  private readonly reviews: AtomicReviewPanel;
+  private readonly reviewOpening = new SourceReviewOpening();
+
+  constructor(private readonly context: vscode.ExtensionContext) {
+    this.reviews = new AtomicReviewPanel(context.extensionUri);
+    this.disposables.push(this.output, this.diffs, this.installGuide, this.reviews, this.reviewOpening,
+>>>>>>> Stashed changes
       vscode.window.registerTreeDataProvider('sherpaAtomic.repository', this),
       vscode.workspace.onDidChangeWorkspaceFolders(() => { void this.discover(); }),
       vscode.workspace.onDidGrantWorkspaceTrust(() => { void this.discover(); })
@@ -136,6 +151,64 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
       if (!owner || !this.isOwner(owner) || !owner.session.views?.views.some((view) => view.name === node?.viewName)) return;
       this.openGraph(owner, undefined, node!.viewName);
     });
+<<<<<<< Updated upstream
+=======
+    const openChangeReview = async (node?: Node): Promise<void> => {
+      this.requireTrusted();
+      const owner = node?.owner, bytes = node?.changeHash;
+      if (!owner || !this.isOwner(owner)) return;
+      if (node.contextValue !== 'atomicChange' || !(bytes instanceof Uint8Array) || bytes.length !== 32) throw new Error('Select a recorded change in Atomic History & Views to review. View-wide review work is no longer created.');
+      const change = displayChangeHash(Buffer.from(bytes).toString('hex'));
+      await vscode.window.withProgress(
+        { location: vscode.ProgressLocation.Notification, title: `Atomic: Review change ${change.slice(0, 12)}`, cancellable: false },
+        () => owner.session.run(async () => {
+          const valid = () => this.isOwner(owner) && vscode.workspace.isTrusted;
+          if (!valid()) return;
+          const sources = await reviewSources(owner.session.client, bytes);
+          if (!valid()) return;
+          const selected = sources.length === 1 ? sources[0] : (await vscode.window.showQuickPick(sources.map(source => ({ label: source.id, description: source.title, source })),
+            { title: 'Select the recorded source intent', placeHolder: 'No source intent is inferred from edited files.' }))?.source;
+          if (!selected || !valid()) return;
+          const pair = await sourcePair(owner.session.client, change, selected.id, selected.uid);
+          if (!valid()) return;
+          const key = JSON.stringify([owner.session.root, pair.sourceUid, change]);
+          const inspectChange = async () => { if (valid()) this.openGraph(owner, bytes, node.viewName); };
+          const choose = async (records: SourceReviewRecord[]): Promise<SourceReviewRecord | undefined> => records.length === 1 ? records[0]
+            : (await vscode.window.showQuickPick(records.map(record => ({ label: record.id, description: record.status, record })),
+              { title: 'Choose retained review work for this exact change/intent pair', ignoreFocusOut: true }))?.record;
+          const display = async (record: SourceReviewRecord) => {
+            this.reviewOpening.resolved(key);
+            await inspectSourceReview(owner.session.client, record);
+            if (!valid()) return;
+            this.output.appendLine(`Reopen ${record.status === 'done' ? 'completed' : 'existing'} source review ${record.id} for ${pair.sourceId} / ${change}; no generation or opening`);
+            this.reviews.show(record.snapshot, valid, { ownerKey: key, inspectChange, openReview: () => this.openReviewIntent(owner, record.uid) });
+          };
+          const existing = await findSourceReviews(owner.session.client, pair, valid);
+          if (!valid()) return;
+          if (existing.length) { const record = await choose(existing); if (record && valid()) await display(record); return; }
+          if (pair.sourceStatus === 'done') throw new Error('The source intent is done, but no retained review matches this exact change. Completion is not inferred and no replacement review was created.');
+          const prepared = await this.reviewOpening.preview(owner.session.client, key, pair);
+          if (!valid()) return;
+          this.reviews.show(prepared.snapshot, valid, { ownerKey: key, inspectChange, onClose: () => this.reviewOpening.releasePreview(key, prepared), beginReview: () => owner.session.run(async () => {
+            if (!valid()) return;
+            // Recheck absence immediately before an explicitly confirmed mutation.
+            const now = await sourcePair(owner.session.client, change, selected.id, selected.uid);
+            if (!valid()) return;
+            const found = await findSourceReviews(owner.session.client, now, valid);
+            if (!valid()) return;
+            if (found.length) { const record = await choose(found); if (record && valid()) await display(record); return; }
+            if (now.sourceStatus === 'done') throw new Error('The source intent is now done. Reopen the change to inspect existing review work; no new work was created.');
+            const confirmation = await vscode.window.showWarningMessage(`Start a review for ${pair.sourceId} on change ${change.slice(0, 12)}?`,
+              { modal: true, detail: 'This creates review tasks from the exact displayed evidence. It does not approve, sign, complete, record or push work. If an opening outcome was uncertain, this retries the exact retained request.' }, 'Start review');
+            if (confirmation !== 'Start review' || !valid()) return;
+            const record = await this.reviewOpening.open(owner.session.client, key, prepared);
+            if (valid()) await display(record);
+          }) });
+        })
+      );
+    };
+    command('reviewChange', (node?: Node) => openChangeReview(node));
+>>>>>>> Stashed changes
     command('showChange', async (owner: RepositoryUI, hash: Uint8Array, viewName?: string) => {
       if (this.isOwner(owner)) this.openGraph(owner, hash, viewName);
     });
@@ -249,6 +322,21 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
     if (!this.isOwner(owner)) return;
     owner.graph ??= new AtomicGraphPanel(this.context, owner.session, () => this.isOwner(owner), () => { owner.graph = undefined; }, this.diffs);
     owner.graph.reveal(hash, viewName ?? owner.session.status?.view);
+  }
+
+  private async openReviewIntent(owner: RepositoryUI, uid: string): Promise<void> {
+    this.requireTrusted();
+    if (!this.isOwner(owner) || !/^[0-9A-HJKMNP-TV-Z]{26}$/.test(uid)) return;
+    // Canonical scaffold location derived only from the native stored UID, never
+    // from a webview path. Navigation is not a filesystem evidence fallback.
+    const file = resolveRepositoryPath(owner.session.root, `.vault/intents/${uid}/intent.md`);
+    const info = await lstat(file);
+    if (!info.isFile() || info.isSymbolicLink()) throw new Error('The stored review checklist has no safe existing on-disk document. No file was created.');
+    const [root, canonical] = await Promise.all([realpath(owner.session.root), realpath(file)]);
+    resolveRepositoryPath(root, path.relative(root, canonical));
+    this.requireTrusted();
+    if (!this.isOwner(owner)) return;
+    await vscode.commands.executeCommand('sherpaIntent.open', vscode.Uri.file(canonical));
   }
 
   private requireTrusted(): void {
@@ -477,7 +565,7 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
   getTreeItem(node: Node): vscode.TreeItem { return node; }
 
   getChildren(node?: Node): Node[] | Promise<Node[]> {
-    if (node?.owner && node.viewName) return this.viewChanges(node.owner, node.viewName);
+    if (node?.owner && node.viewName && !node.changeHash) return this.viewChanges(node.owner, node.viewName);
     if (node) return node.children ?? [];
     if (!this.repositories.size) {
       const issue = this.discoveryIssue;
@@ -532,7 +620,7 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
         const id = displayChangeHash(Buffer.from(hash).toString('hex'));
         const subject = (entry.message || '').split(/\r?\n/)[0].trim();
         // Message first, like other history views; the short hash stays visible as the description.
-        return { label: subject || '(no message)', description: id.slice(0, 12),
+        return { label: subject || '(no message)', description: id.slice(0, 12), owner, viewName: view, changeHash: Uint8Array.from(hash), contextValue: 'atomicChange',
           tooltip: `${id}\n${entry.message || ''}`, iconPath: new vscode.ThemeIcon('history'),
           command: { command: 'sherpaAtomic.showChange', title: 'Show Change', arguments: [owner, hash, view] } };
       });

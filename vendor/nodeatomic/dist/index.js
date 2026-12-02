@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 import { call, proto as atomic } from './native.js';
 export { call, proto } from './native.js';
 export { AtomicRuntimeError, resolveRuntime } from './runtime/loader.mjs';
-export { openRepository, AtomicRepository } from './repository.js';
+export { openRepository, AtomicRepository, validateTurnEvent } from './repository.js';
 export { KnowledgeClient } from './knowledge.js';
 const statusNames = {
     [atomic.FileStatus.FILE_STATUS_MODIFIED]: 'modified',

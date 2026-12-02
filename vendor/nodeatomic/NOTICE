@@ -1,9 +1,21 @@
 Vendored nodeatomic JavaScript consumer and generated protobuf codecs.
 
 Source: https://github.com/atomicdotdev/nodeatomic
-Source revision: ec31722a1237f42147f4eba3b172e4455b19271f
-Generated codecs/fingerprint use the published Atomic v0.22.0 descriptor.
-Native producer revision: 61d8040ed25508ca00b778ae01d7c32499f1cab3
+Source checkout Git HEAD: 30c3bda6685465d9f1dbab8cc6ad675ed243fedb
+Built package includes Atomic-recorded NODE::continuouslee::6 (complete native
+ReviewService lifecycle) and prior GenerateReview/rollout work. This is a local development
+artifact, not an assertion that the Git HEAD alone reproduces all built files.
+Package: nodeatomic@0.1.0; refreshed 2026-12-01 using npm pack (no native build).
+Package SHA-256: 2920c620f2bec377f2f0e22e07fd0310771c46bb4f7c3378538d15316807ee93
+Generated codecs/fingerprint use the review-enabled local producer descriptor.
+Native producer checkout: ed66f25271ec1de1a95215c8361b054d0842d780
+Producer artifacts: existing target/debug atomic and Node-enabled liblibatomic.dylib,
+including local full-review work. No producer compilation or runtime activation.
+Producer version: 0.22.1 local development, not a published matching release.
+Descriptor SHA-256: c9e38c199c8f7aa3bd2533346c3202498ecd2e407f024437940945afef704985
+Subsequent release-profile handoff: existing target/release atomic and
+liblibatomic.dylib (node feature enabled) export this identical full descriptor.
+The consumer/codecs did not need regeneration; the 0.0.6 VSIX is unchanged.
 License: MIT OR Apache-2.0
 
 The vendored files are distributed under the MIT license in the repository

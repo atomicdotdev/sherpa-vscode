@@ -3343,6 +3343,465 @@ export namespace atomic {
     }
 
     /**
+     * Properties of a DispatchTurnEventRequest.
+     * @deprecated Use atomic.DispatchTurnEventRequest.$Properties instead.
+     */
+    interface IDispatchTurnEventRequest extends atomic.DispatchTurnEventRequest.$Properties {
+    }
+
+    /** Represents a DispatchTurnEventRequest. */
+    class DispatchTurnEventRequest {
+
+        /**
+         * Constructs a new DispatchTurnEventRequest.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: atomic.DispatchTurnEventRequest.$Properties);
+
+        /** Unknown fields preserved while decoding when enabled */
+        $unknowns?: Uint8Array[];
+
+        /** DispatchTurnEventRequest repository. */
+        repository?: (atomic.RepositoryRef.$Properties|null);
+
+        /** DispatchTurnEventRequest meta. */
+        meta?: (atomic.RequestMeta.$Properties|null);
+
+        /** DispatchTurnEventRequest agentId. */
+        agentId: string;
+
+        /** DispatchTurnEventRequest agentDisplayName. */
+        agentDisplayName?: (string|null);
+
+        /** DispatchTurnEventRequest agentIdentity. */
+        agentIdentity?: (string|null);
+
+        /** DispatchTurnEventRequest event. */
+        event?: (atomic.TurnEventBody.$Properties|null);
+
+        /**
+         * Creates a new DispatchTurnEventRequest instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns DispatchTurnEventRequest instance
+         */
+        static create(properties: atomic.DispatchTurnEventRequest.$Shape): atomic.DispatchTurnEventRequest & atomic.DispatchTurnEventRequest.$Shape;
+        static create(properties?: atomic.DispatchTurnEventRequest.$Properties): atomic.DispatchTurnEventRequest;
+
+        /**
+         * Encodes the specified DispatchTurnEventRequest message. Does not implicitly {@link atomic.DispatchTurnEventRequest.verify|verify} messages.
+         * @param message DispatchTurnEventRequest message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encode(message: atomic.DispatchTurnEventRequest.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified DispatchTurnEventRequest message, length delimited. Does not implicitly {@link atomic.DispatchTurnEventRequest.verify|verify} messages.
+         * @param message DispatchTurnEventRequest message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encodeDelimited(message: atomic.DispatchTurnEventRequest.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a DispatchTurnEventRequest message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns {atomic.DispatchTurnEventRequest & atomic.DispatchTurnEventRequest.$Shape} DispatchTurnEventRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): atomic.DispatchTurnEventRequest & atomic.DispatchTurnEventRequest.$Shape;
+
+        /**
+         * Decodes a DispatchTurnEventRequest message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns {atomic.DispatchTurnEventRequest & atomic.DispatchTurnEventRequest.$Shape} DispatchTurnEventRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): atomic.DispatchTurnEventRequest & atomic.DispatchTurnEventRequest.$Shape;
+
+        /**
+         * Verifies a DispatchTurnEventRequest message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a DispatchTurnEventRequest message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns DispatchTurnEventRequest
+         */
+        static fromObject(object: { [k: string]: any }): atomic.DispatchTurnEventRequest;
+
+        /**
+         * Creates a plain object from a DispatchTurnEventRequest message. Also converts values to other types if specified.
+         * @param message DispatchTurnEventRequest
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        static toObject(message: atomic.DispatchTurnEventRequest, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this DispatchTurnEventRequest to JSON.
+         * @returns JSON object
+         */
+        toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the type url for DispatchTurnEventRequest
+         * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns The type url
+         */
+        static getTypeUrl(prefix?: string): string;
+    }
+
+    namespace DispatchTurnEventRequest {
+
+        /** Properties of a DispatchTurnEventRequest. */
+        interface $Properties {
+
+            /** DispatchTurnEventRequest repository */
+            repository?: (atomic.RepositoryRef.$Properties|null);
+
+            /** DispatchTurnEventRequest meta */
+            meta?: (atomic.RequestMeta.$Properties|null);
+
+            /** DispatchTurnEventRequest agentId */
+            agentId?: (string|null);
+
+            /** DispatchTurnEventRequest agentDisplayName */
+            agentDisplayName?: (string|null);
+
+            /** DispatchTurnEventRequest agentIdentity */
+            agentIdentity?: (string|null);
+
+            /** DispatchTurnEventRequest event */
+            event?: (atomic.TurnEventBody.$Properties|null);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+        }
+
+        /** Shape of a DispatchTurnEventRequest. */
+        type $Shape = atomic.DispatchTurnEventRequest.$Properties;
+    }
+
+    /**
+     * Properties of a TurnEventBody.
+     * @deprecated Use atomic.TurnEventBody.$Properties instead.
+     */
+    interface ITurnEventBody extends atomic.TurnEventBody.$Properties {
+    }
+
+    /** Represents a TurnEventBody. */
+    class TurnEventBody {
+
+        /**
+         * Constructs a new TurnEventBody.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: atomic.TurnEventBody.$Properties);
+
+        /** Unknown fields preserved while decoding when enabled */
+        $unknowns?: Uint8Array[];
+
+        /** TurnEventBody sessionId. */
+        sessionId: string;
+
+        /** TurnEventBody eventType. */
+        eventType: string;
+
+        /** TurnEventBody prompt. */
+        prompt?: (string|null);
+
+        /** TurnEventBody toolName. */
+        toolName?: (string|null);
+
+        /** TurnEventBody toolUseId. */
+        toolUseId?: (string|null);
+
+        /** TurnEventBody timestamp. */
+        timestamp?: (google.protobuf.Timestamp.$Properties|null);
+
+        /** TurnEventBody rawJson. */
+        rawJson?: (Uint8Array|null);
+
+        /** TurnEventBody parentSessionId. */
+        parentSessionId?: (string|null);
+
+        /**
+         * Creates a new TurnEventBody instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns TurnEventBody instance
+         */
+        static create(properties: atomic.TurnEventBody.$Shape): atomic.TurnEventBody & atomic.TurnEventBody.$Shape;
+        static create(properties?: atomic.TurnEventBody.$Properties): atomic.TurnEventBody;
+
+        /**
+         * Encodes the specified TurnEventBody message. Does not implicitly {@link atomic.TurnEventBody.verify|verify} messages.
+         * @param message TurnEventBody message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encode(message: atomic.TurnEventBody.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified TurnEventBody message, length delimited. Does not implicitly {@link atomic.TurnEventBody.verify|verify} messages.
+         * @param message TurnEventBody message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encodeDelimited(message: atomic.TurnEventBody.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a TurnEventBody message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns {atomic.TurnEventBody & atomic.TurnEventBody.$Shape} TurnEventBody
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): atomic.TurnEventBody & atomic.TurnEventBody.$Shape;
+
+        /**
+         * Decodes a TurnEventBody message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns {atomic.TurnEventBody & atomic.TurnEventBody.$Shape} TurnEventBody
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): atomic.TurnEventBody & atomic.TurnEventBody.$Shape;
+
+        /**
+         * Verifies a TurnEventBody message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a TurnEventBody message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns TurnEventBody
+         */
+        static fromObject(object: { [k: string]: any }): atomic.TurnEventBody;
+
+        /**
+         * Creates a plain object from a TurnEventBody message. Also converts values to other types if specified.
+         * @param message TurnEventBody
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        static toObject(message: atomic.TurnEventBody, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this TurnEventBody to JSON.
+         * @returns JSON object
+         */
+        toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the type url for TurnEventBody
+         * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns The type url
+         */
+        static getTypeUrl(prefix?: string): string;
+    }
+
+    namespace TurnEventBody {
+
+        /** Properties of a TurnEventBody. */
+        interface $Properties {
+
+            /** TurnEventBody sessionId */
+            sessionId?: (string|null);
+
+            /** TurnEventBody eventType */
+            eventType?: (string|null);
+
+            /** TurnEventBody prompt */
+            prompt?: (string|null);
+
+            /** TurnEventBody toolName */
+            toolName?: (string|null);
+
+            /** TurnEventBody toolUseId */
+            toolUseId?: (string|null);
+
+            /** TurnEventBody timestamp */
+            timestamp?: (google.protobuf.Timestamp.$Properties|null);
+
+            /** TurnEventBody rawJson */
+            rawJson?: (Uint8Array|null);
+
+            /** TurnEventBody parentSessionId */
+            parentSessionId?: (string|null);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+        }
+
+        /** Shape of a TurnEventBody. */
+        type $Shape = atomic.TurnEventBody.$Properties;
+    }
+
+    /**
+     * Properties of a DispatchTurnEventResponse.
+     * @deprecated Use atomic.DispatchTurnEventResponse.$Properties instead.
+     */
+    interface IDispatchTurnEventResponse extends atomic.DispatchTurnEventResponse.$Properties {
+    }
+
+    /** Represents a DispatchTurnEventResponse. */
+    class DispatchTurnEventResponse {
+
+        /**
+         * Constructs a new DispatchTurnEventResponse.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: atomic.DispatchTurnEventResponse.$Properties);
+
+        /** Unknown fields preserved while decoding when enabled */
+        $unknowns?: Uint8Array[];
+
+        /** DispatchTurnEventResponse sessionId. */
+        sessionId: string;
+
+        /** DispatchTurnEventResponse recorded. */
+        recorded: boolean;
+
+        /** DispatchTurnEventResponse changeHash. */
+        changeHash?: (atomic.Hash.$Properties|null);
+
+        /** DispatchTurnEventResponse view. */
+        view?: (string|null);
+
+        /** DispatchTurnEventResponse files. */
+        files: string[];
+
+        /** DispatchTurnEventResponse warnings. */
+        warnings: string[];
+
+        /** DispatchTurnEventResponse meta. */
+        meta?: (atomic.ResponseMeta.$Properties|null);
+
+        /**
+         * Creates a new DispatchTurnEventResponse instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns DispatchTurnEventResponse instance
+         */
+        static create(properties: atomic.DispatchTurnEventResponse.$Shape): atomic.DispatchTurnEventResponse & atomic.DispatchTurnEventResponse.$Shape;
+        static create(properties?: atomic.DispatchTurnEventResponse.$Properties): atomic.DispatchTurnEventResponse;
+
+        /**
+         * Encodes the specified DispatchTurnEventResponse message. Does not implicitly {@link atomic.DispatchTurnEventResponse.verify|verify} messages.
+         * @param message DispatchTurnEventResponse message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encode(message: atomic.DispatchTurnEventResponse.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified DispatchTurnEventResponse message, length delimited. Does not implicitly {@link atomic.DispatchTurnEventResponse.verify|verify} messages.
+         * @param message DispatchTurnEventResponse message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encodeDelimited(message: atomic.DispatchTurnEventResponse.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a DispatchTurnEventResponse message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns {atomic.DispatchTurnEventResponse & atomic.DispatchTurnEventResponse.$Shape} DispatchTurnEventResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): atomic.DispatchTurnEventResponse & atomic.DispatchTurnEventResponse.$Shape;
+
+        /**
+         * Decodes a DispatchTurnEventResponse message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns {atomic.DispatchTurnEventResponse & atomic.DispatchTurnEventResponse.$Shape} DispatchTurnEventResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): atomic.DispatchTurnEventResponse & atomic.DispatchTurnEventResponse.$Shape;
+
+        /**
+         * Verifies a DispatchTurnEventResponse message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a DispatchTurnEventResponse message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns DispatchTurnEventResponse
+         */
+        static fromObject(object: { [k: string]: any }): atomic.DispatchTurnEventResponse;
+
+        /**
+         * Creates a plain object from a DispatchTurnEventResponse message. Also converts values to other types if specified.
+         * @param message DispatchTurnEventResponse
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        static toObject(message: atomic.DispatchTurnEventResponse, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this DispatchTurnEventResponse to JSON.
+         * @returns JSON object
+         */
+        toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the type url for DispatchTurnEventResponse
+         * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns The type url
+         */
+        static getTypeUrl(prefix?: string): string;
+    }
+
+    namespace DispatchTurnEventResponse {
+
+        /** Properties of a DispatchTurnEventResponse. */
+        interface $Properties {
+
+            /** DispatchTurnEventResponse sessionId */
+            sessionId?: (string|null);
+
+            /** DispatchTurnEventResponse recorded */
+            recorded?: (boolean|null);
+
+            /** DispatchTurnEventResponse changeHash */
+            changeHash?: (atomic.Hash.$Properties|null);
+
+            /** DispatchTurnEventResponse view */
+            view?: (string|null);
+
+            /** DispatchTurnEventResponse files */
+            files?: (string[]|null);
+
+            /** DispatchTurnEventResponse warnings */
+            warnings?: (string[]|null);
+
+            /** DispatchTurnEventResponse meta */
+            meta?: (atomic.ResponseMeta.$Properties|null);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+        }
+
+        /** Shape of a DispatchTurnEventResponse. */
+        type $Shape = atomic.DispatchTurnEventResponse.$Properties;
+    }
+
+    /**
      * Properties of a LogRequest.
      * @deprecated Use atomic.LogRequest.$Properties instead.
      */
@@ -12120,6 +12579,12 @@ export namespace atomic {
         /** InsertChangesResponse hasConflicts. */
         hasConflicts: boolean;
 
+        /** InsertChangesResponse reviewDecision. */
+        reviewDecision?: (atomic.NativeReviewDecisionEvidence.$Properties|null);
+
+        /** InsertChangesResponse reviewApproval. */
+        reviewApproval?: (atomic.NativeReviewApprovalEvidence.$Properties|null);
+
         /** InsertChangesResponse meta. */
         meta?: (atomic.ResponseMeta.$Properties|null);
 
@@ -12240,6 +12705,12 @@ export namespace atomic {
             /** InsertChangesResponse hasConflicts */
             hasConflicts?: (boolean|null);
 
+            /** InsertChangesResponse reviewDecision */
+            reviewDecision?: (atomic.NativeReviewDecisionEvidence.$Properties|null);
+
+            /** InsertChangesResponse reviewApproval */
+            reviewApproval?: (atomic.NativeReviewApprovalEvidence.$Properties|null);
+
             /** InsertChangesResponse meta */
             meta?: (atomic.ResponseMeta.$Properties|null);
 
@@ -12249,6 +12720,288 @@ export namespace atomic {
 
         /** Shape of an InsertChangesResponse. */
         type $Shape = atomic.InsertChangesResponse.$Properties;
+    }
+
+    /**
+     * Properties of a NativeReviewDecisionEvidence.
+     * @deprecated Use atomic.NativeReviewDecisionEvidence.$Properties instead.
+     */
+    interface INativeReviewDecisionEvidence extends atomic.NativeReviewDecisionEvidence.$Properties {
+    }
+
+    /** Represents a NativeReviewDecisionEvidence. */
+    class NativeReviewDecisionEvidence {
+
+        /**
+         * Constructs a new NativeReviewDecisionEvidence.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: atomic.NativeReviewDecisionEvidence.$Properties);
+
+        /** Unknown fields preserved while decoding when enabled */
+        $unknowns?: Uint8Array[];
+
+        /** NativeReviewDecisionEvidence decision. */
+        decision: string;
+
+        /** NativeReviewDecisionEvidence reportHash. */
+        reportHash: string;
+
+        /** NativeReviewDecisionEvidence readiness. */
+        readiness: string;
+
+        /** NativeReviewDecisionEvidence disposition. */
+        disposition: string;
+
+        /** NativeReviewDecisionEvidence acceptedDegradations. */
+        acceptedDegradations: (number|Long);
+
+        /** NativeReviewDecisionEvidence signer. */
+        signer: string;
+
+        /**
+         * Creates a new NativeReviewDecisionEvidence instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns NativeReviewDecisionEvidence instance
+         */
+        static create(properties: atomic.NativeReviewDecisionEvidence.$Shape): atomic.NativeReviewDecisionEvidence & atomic.NativeReviewDecisionEvidence.$Shape;
+        static create(properties?: atomic.NativeReviewDecisionEvidence.$Properties): atomic.NativeReviewDecisionEvidence;
+
+        /**
+         * Encodes the specified NativeReviewDecisionEvidence message. Does not implicitly {@link atomic.NativeReviewDecisionEvidence.verify|verify} messages.
+         * @param message NativeReviewDecisionEvidence message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encode(message: atomic.NativeReviewDecisionEvidence.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified NativeReviewDecisionEvidence message, length delimited. Does not implicitly {@link atomic.NativeReviewDecisionEvidence.verify|verify} messages.
+         * @param message NativeReviewDecisionEvidence message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encodeDelimited(message: atomic.NativeReviewDecisionEvidence.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a NativeReviewDecisionEvidence message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns {atomic.NativeReviewDecisionEvidence & atomic.NativeReviewDecisionEvidence.$Shape} NativeReviewDecisionEvidence
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): atomic.NativeReviewDecisionEvidence & atomic.NativeReviewDecisionEvidence.$Shape;
+
+        /**
+         * Decodes a NativeReviewDecisionEvidence message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns {atomic.NativeReviewDecisionEvidence & atomic.NativeReviewDecisionEvidence.$Shape} NativeReviewDecisionEvidence
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): atomic.NativeReviewDecisionEvidence & atomic.NativeReviewDecisionEvidence.$Shape;
+
+        /**
+         * Verifies a NativeReviewDecisionEvidence message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a NativeReviewDecisionEvidence message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns NativeReviewDecisionEvidence
+         */
+        static fromObject(object: { [k: string]: any }): atomic.NativeReviewDecisionEvidence;
+
+        /**
+         * Creates a plain object from a NativeReviewDecisionEvidence message. Also converts values to other types if specified.
+         * @param message NativeReviewDecisionEvidence
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        static toObject(message: atomic.NativeReviewDecisionEvidence, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this NativeReviewDecisionEvidence to JSON.
+         * @returns JSON object
+         */
+        toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the type url for NativeReviewDecisionEvidence
+         * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns The type url
+         */
+        static getTypeUrl(prefix?: string): string;
+    }
+
+    namespace NativeReviewDecisionEvidence {
+
+        /** Properties of a NativeReviewDecisionEvidence. */
+        interface $Properties {
+
+            /** NativeReviewDecisionEvidence decision */
+            decision?: (string|null);
+
+            /** NativeReviewDecisionEvidence reportHash */
+            reportHash?: (string|null);
+
+            /** NativeReviewDecisionEvidence readiness */
+            readiness?: (string|null);
+
+            /** NativeReviewDecisionEvidence disposition */
+            disposition?: (string|null);
+
+            /** NativeReviewDecisionEvidence acceptedDegradations */
+            acceptedDegradations?: (number|Long|null);
+
+            /** NativeReviewDecisionEvidence signer */
+            signer?: (string|null);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+        }
+
+        /** Shape of a NativeReviewDecisionEvidence. */
+        type $Shape = atomic.NativeReviewDecisionEvidence.$Properties;
+    }
+
+    /**
+     * Properties of a NativeReviewApprovalEvidence.
+     * @deprecated Use atomic.NativeReviewApprovalEvidence.$Properties instead.
+     */
+    interface INativeReviewApprovalEvidence extends atomic.NativeReviewApprovalEvidence.$Properties {
+    }
+
+    /** Represents a NativeReviewApprovalEvidence. */
+    class NativeReviewApprovalEvidence {
+
+        /**
+         * Constructs a new NativeReviewApprovalEvidence.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: atomic.NativeReviewApprovalEvidence.$Properties);
+
+        /** Unknown fields preserved while decoding when enabled */
+        $unknowns?: Uint8Array[];
+
+        /** NativeReviewApprovalEvidence approval. */
+        approval: string;
+
+        /** NativeReviewApprovalEvidence review. */
+        review: string;
+
+        /** NativeReviewApprovalEvidence contentHash. */
+        contentHash: string;
+
+        /** NativeReviewApprovalEvidence signer. */
+        signer: string;
+
+        /**
+         * Creates a new NativeReviewApprovalEvidence instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns NativeReviewApprovalEvidence instance
+         */
+        static create(properties: atomic.NativeReviewApprovalEvidence.$Shape): atomic.NativeReviewApprovalEvidence & atomic.NativeReviewApprovalEvidence.$Shape;
+        static create(properties?: atomic.NativeReviewApprovalEvidence.$Properties): atomic.NativeReviewApprovalEvidence;
+
+        /**
+         * Encodes the specified NativeReviewApprovalEvidence message. Does not implicitly {@link atomic.NativeReviewApprovalEvidence.verify|verify} messages.
+         * @param message NativeReviewApprovalEvidence message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encode(message: atomic.NativeReviewApprovalEvidence.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified NativeReviewApprovalEvidence message, length delimited. Does not implicitly {@link atomic.NativeReviewApprovalEvidence.verify|verify} messages.
+         * @param message NativeReviewApprovalEvidence message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encodeDelimited(message: atomic.NativeReviewApprovalEvidence.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a NativeReviewApprovalEvidence message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns {atomic.NativeReviewApprovalEvidence & atomic.NativeReviewApprovalEvidence.$Shape} NativeReviewApprovalEvidence
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): atomic.NativeReviewApprovalEvidence & atomic.NativeReviewApprovalEvidence.$Shape;
+
+        /**
+         * Decodes a NativeReviewApprovalEvidence message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns {atomic.NativeReviewApprovalEvidence & atomic.NativeReviewApprovalEvidence.$Shape} NativeReviewApprovalEvidence
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): atomic.NativeReviewApprovalEvidence & atomic.NativeReviewApprovalEvidence.$Shape;
+
+        /**
+         * Verifies a NativeReviewApprovalEvidence message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a NativeReviewApprovalEvidence message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns NativeReviewApprovalEvidence
+         */
+        static fromObject(object: { [k: string]: any }): atomic.NativeReviewApprovalEvidence;
+
+        /**
+         * Creates a plain object from a NativeReviewApprovalEvidence message. Also converts values to other types if specified.
+         * @param message NativeReviewApprovalEvidence
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        static toObject(message: atomic.NativeReviewApprovalEvidence, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this NativeReviewApprovalEvidence to JSON.
+         * @returns JSON object
+         */
+        toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the type url for NativeReviewApprovalEvidence
+         * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns The type url
+         */
+        static getTypeUrl(prefix?: string): string;
+    }
+
+    namespace NativeReviewApprovalEvidence {
+
+        /** Properties of a NativeReviewApprovalEvidence. */
+        interface $Properties {
+
+            /** NativeReviewApprovalEvidence approval */
+            approval?: (string|null);
+
+            /** NativeReviewApprovalEvidence review */
+            review?: (string|null);
+
+            /** NativeReviewApprovalEvidence contentHash */
+            contentHash?: (string|null);
+
+            /** NativeReviewApprovalEvidence signer */
+            signer?: (string|null);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+        }
+
+        /** Shape of a NativeReviewApprovalEvidence. */
+        type $Shape = atomic.NativeReviewApprovalEvidence.$Properties;
     }
 
     /**
@@ -16995,6 +17748,9 @@ export namespace atomic {
         /** GetWorkflowSnapshotRequest repository. */
         repository?: (atomic.RepositoryRef.$Properties|null);
 
+        /** GetWorkflowSnapshotRequest reviewDocument. */
+        reviewDocument?: (Uint8Array|null);
+
         /**
          * Creates a new GetWorkflowSnapshotRequest instance using the specified properties.
          * @param [properties] Properties to set
@@ -17082,6 +17838,9 @@ export namespace atomic {
             /** GetWorkflowSnapshotRequest repository */
             repository?: (atomic.RepositoryRef.$Properties|null);
 
+            /** GetWorkflowSnapshotRequest reviewDocument */
+            reviewDocument?: (Uint8Array|null);
+
             /** Unknown fields preserved while decoding when enabled */
             $unknowns?: Uint8Array[];
         }
@@ -17126,6 +17885,9 @@ export namespace atomic {
 
         /** GetWorkflowSnapshotResponse edges. */
         edges: atomic.KGEdge.$Properties[];
+
+        /** GetWorkflowSnapshotResponse reviewPreviewIdentity. */
+        reviewPreviewIdentity?: (string|null);
 
         /**
          * Creates a new GetWorkflowSnapshotResponse instance using the specified properties.
@@ -17228,6 +17990,9 @@ export namespace atomic {
 
             /** GetWorkflowSnapshotResponse edges */
             edges?: (atomic.KGEdge.$Properties[]|null);
+
+            /** GetWorkflowSnapshotResponse reviewPreviewIdentity */
+            reviewPreviewIdentity?: (string|null);
 
             /** Unknown fields preserved while decoding when enabled */
             $unknowns?: Uint8Array[];
@@ -17545,6 +18310,2107 @@ export namespace atomic {
 
         /** Shape of a MaintainKnowledgeGraphResponse. */
         type $Shape = atomic.MaintainKnowledgeGraphResponse.$Properties;
+    }
+
+    /**
+     * Properties of a GenerateReviewRequest.
+     * @deprecated Use atomic.GenerateReviewRequest.$Properties instead.
+     */
+    interface IGenerateReviewRequest extends atomic.GenerateReviewRequest.$Properties {
+    }
+
+    /** Represents a GenerateReviewRequest. */
+    class GenerateReviewRequest {
+
+        /**
+         * Constructs a new GenerateReviewRequest.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: atomic.GenerateReviewRequest.$Properties);
+
+        /** Unknown fields preserved while decoding when enabled */
+        $unknowns?: Uint8Array[];
+
+        /** GenerateReviewRequest repository. */
+        repository?: (atomic.RepositoryRef.$Properties|null);
+
+        /** GenerateReviewRequest turn. */
+        turn?: (string|null);
+
+        /** GenerateReviewRequest intent. */
+        intent?: (string|null);
+
+        /** GenerateReviewRequest change. */
+        change?: (string|null);
+
+        /** GenerateReviewRequest view. */
+        view?: (string|null);
+
+        /** GenerateReviewRequest fromView. */
+        fromView?: (string|null);
+
+        /** GenerateReviewRequest toView. */
+        toView?: (string|null);
+
+        /** GenerateReviewRequest findings. */
+        findings?: (Uint8Array|null);
+
+        /** GenerateReviewRequest riskProfile. */
+        riskProfile?: (Uint8Array|null);
+
+        /** GenerateReviewRequest sessionId. */
+        sessionId?: (string|null);
+
+        /**
+         * Creates a new GenerateReviewRequest instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns GenerateReviewRequest instance
+         */
+        static create(properties: atomic.GenerateReviewRequest.$Shape): atomic.GenerateReviewRequest & atomic.GenerateReviewRequest.$Shape;
+        static create(properties?: atomic.GenerateReviewRequest.$Properties): atomic.GenerateReviewRequest;
+
+        /**
+         * Encodes the specified GenerateReviewRequest message. Does not implicitly {@link atomic.GenerateReviewRequest.verify|verify} messages.
+         * @param message GenerateReviewRequest message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encode(message: atomic.GenerateReviewRequest.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified GenerateReviewRequest message, length delimited. Does not implicitly {@link atomic.GenerateReviewRequest.verify|verify} messages.
+         * @param message GenerateReviewRequest message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encodeDelimited(message: atomic.GenerateReviewRequest.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a GenerateReviewRequest message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns {atomic.GenerateReviewRequest & atomic.GenerateReviewRequest.$Shape} GenerateReviewRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): atomic.GenerateReviewRequest & atomic.GenerateReviewRequest.$Shape;
+
+        /**
+         * Decodes a GenerateReviewRequest message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns {atomic.GenerateReviewRequest & atomic.GenerateReviewRequest.$Shape} GenerateReviewRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): atomic.GenerateReviewRequest & atomic.GenerateReviewRequest.$Shape;
+
+        /**
+         * Verifies a GenerateReviewRequest message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a GenerateReviewRequest message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns GenerateReviewRequest
+         */
+        static fromObject(object: { [k: string]: any }): atomic.GenerateReviewRequest;
+
+        /**
+         * Creates a plain object from a GenerateReviewRequest message. Also converts values to other types if specified.
+         * @param message GenerateReviewRequest
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        static toObject(message: atomic.GenerateReviewRequest, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this GenerateReviewRequest to JSON.
+         * @returns JSON object
+         */
+        toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the type url for GenerateReviewRequest
+         * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns The type url
+         */
+        static getTypeUrl(prefix?: string): string;
+    }
+
+    namespace GenerateReviewRequest {
+
+        /** Properties of a GenerateReviewRequest. */
+        interface $Properties {
+
+            /** GenerateReviewRequest repository */
+            repository?: (atomic.RepositoryRef.$Properties|null);
+
+            /** GenerateReviewRequest turn */
+            turn?: (string|null);
+
+            /** GenerateReviewRequest intent */
+            intent?: (string|null);
+
+            /** GenerateReviewRequest change */
+            change?: (string|null);
+
+            /** GenerateReviewRequest view */
+            view?: (string|null);
+
+            /** GenerateReviewRequest fromView */
+            fromView?: (string|null);
+
+            /** GenerateReviewRequest toView */
+            toView?: (string|null);
+
+            /** GenerateReviewRequest findings */
+            findings?: (Uint8Array|null);
+
+            /** GenerateReviewRequest riskProfile */
+            riskProfile?: (Uint8Array|null);
+
+            /** GenerateReviewRequest sessionId */
+            sessionId?: (string|null);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+        }
+
+        /** Shape of a GenerateReviewRequest. */
+        type $Shape = atomic.GenerateReviewRequest.$Properties;
+    }
+
+    /**
+     * Properties of a GenerateReviewResponse.
+     * @deprecated Use atomic.GenerateReviewResponse.$Properties instead.
+     */
+    interface IGenerateReviewResponse extends atomic.GenerateReviewResponse.$Properties {
+    }
+
+    /** Represents a GenerateReviewResponse. */
+    class GenerateReviewResponse {
+
+        /**
+         * Constructs a new GenerateReviewResponse.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: atomic.GenerateReviewResponse.$Properties);
+
+        /** Unknown fields preserved while decoding when enabled */
+        $unknowns?: Uint8Array[];
+
+        /** GenerateReviewResponse report. */
+        report?: (atomic.VersionedBytes.$Properties|null);
+
+        /**
+         * Creates a new GenerateReviewResponse instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns GenerateReviewResponse instance
+         */
+        static create(properties: atomic.GenerateReviewResponse.$Shape): atomic.GenerateReviewResponse & atomic.GenerateReviewResponse.$Shape;
+        static create(properties?: atomic.GenerateReviewResponse.$Properties): atomic.GenerateReviewResponse;
+
+        /**
+         * Encodes the specified GenerateReviewResponse message. Does not implicitly {@link atomic.GenerateReviewResponse.verify|verify} messages.
+         * @param message GenerateReviewResponse message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encode(message: atomic.GenerateReviewResponse.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified GenerateReviewResponse message, length delimited. Does not implicitly {@link atomic.GenerateReviewResponse.verify|verify} messages.
+         * @param message GenerateReviewResponse message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encodeDelimited(message: atomic.GenerateReviewResponse.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a GenerateReviewResponse message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns {atomic.GenerateReviewResponse & atomic.GenerateReviewResponse.$Shape} GenerateReviewResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): atomic.GenerateReviewResponse & atomic.GenerateReviewResponse.$Shape;
+
+        /**
+         * Decodes a GenerateReviewResponse message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns {atomic.GenerateReviewResponse & atomic.GenerateReviewResponse.$Shape} GenerateReviewResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): atomic.GenerateReviewResponse & atomic.GenerateReviewResponse.$Shape;
+
+        /**
+         * Verifies a GenerateReviewResponse message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a GenerateReviewResponse message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns GenerateReviewResponse
+         */
+        static fromObject(object: { [k: string]: any }): atomic.GenerateReviewResponse;
+
+        /**
+         * Creates a plain object from a GenerateReviewResponse message. Also converts values to other types if specified.
+         * @param message GenerateReviewResponse
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        static toObject(message: atomic.GenerateReviewResponse, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this GenerateReviewResponse to JSON.
+         * @returns JSON object
+         */
+        toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the type url for GenerateReviewResponse
+         * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns The type url
+         */
+        static getTypeUrl(prefix?: string): string;
+    }
+
+    namespace GenerateReviewResponse {
+
+        /** Properties of a GenerateReviewResponse. */
+        interface $Properties {
+
+            /** GenerateReviewResponse report */
+            report?: (atomic.VersionedBytes.$Properties|null);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+        }
+
+        /** Shape of a GenerateReviewResponse. */
+        type $Shape = atomic.GenerateReviewResponse.$Properties;
+    }
+
+    /**
+     * Properties of a RenderReviewRequest.
+     * @deprecated Use atomic.RenderReviewRequest.$Properties instead.
+     */
+    interface IRenderReviewRequest extends atomic.RenderReviewRequest.$Properties {
+    }
+
+    /** Represents a RenderReviewRequest. */
+    class RenderReviewRequest {
+
+        /**
+         * Constructs a new RenderReviewRequest.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: atomic.RenderReviewRequest.$Properties);
+
+        /** Unknown fields preserved while decoding when enabled */
+        $unknowns?: Uint8Array[];
+
+        /** RenderReviewRequest repository. */
+        repository?: (atomic.RepositoryRef.$Properties|null);
+
+        /** RenderReviewRequest selection. */
+        selection?: (atomic.GenerateReviewRequest.$Properties|null);
+
+        /** RenderReviewRequest format. */
+        format: atomic.ReviewOutputFormat;
+
+        /** RenderReviewRequest details. */
+        details: boolean;
+
+        /**
+         * Creates a new RenderReviewRequest instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns RenderReviewRequest instance
+         */
+        static create(properties: atomic.RenderReviewRequest.$Shape): atomic.RenderReviewRequest & atomic.RenderReviewRequest.$Shape;
+        static create(properties?: atomic.RenderReviewRequest.$Properties): atomic.RenderReviewRequest;
+
+        /**
+         * Encodes the specified RenderReviewRequest message. Does not implicitly {@link atomic.RenderReviewRequest.verify|verify} messages.
+         * @param message RenderReviewRequest message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encode(message: atomic.RenderReviewRequest.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified RenderReviewRequest message, length delimited. Does not implicitly {@link atomic.RenderReviewRequest.verify|verify} messages.
+         * @param message RenderReviewRequest message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encodeDelimited(message: atomic.RenderReviewRequest.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a RenderReviewRequest message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns {atomic.RenderReviewRequest & atomic.RenderReviewRequest.$Shape} RenderReviewRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): atomic.RenderReviewRequest & atomic.RenderReviewRequest.$Shape;
+
+        /**
+         * Decodes a RenderReviewRequest message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns {atomic.RenderReviewRequest & atomic.RenderReviewRequest.$Shape} RenderReviewRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): atomic.RenderReviewRequest & atomic.RenderReviewRequest.$Shape;
+
+        /**
+         * Verifies a RenderReviewRequest message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a RenderReviewRequest message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns RenderReviewRequest
+         */
+        static fromObject(object: { [k: string]: any }): atomic.RenderReviewRequest;
+
+        /**
+         * Creates a plain object from a RenderReviewRequest message. Also converts values to other types if specified.
+         * @param message RenderReviewRequest
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        static toObject(message: atomic.RenderReviewRequest, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this RenderReviewRequest to JSON.
+         * @returns JSON object
+         */
+        toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the type url for RenderReviewRequest
+         * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns The type url
+         */
+        static getTypeUrl(prefix?: string): string;
+    }
+
+    namespace RenderReviewRequest {
+
+        /** Properties of a RenderReviewRequest. */
+        interface $Properties {
+
+            /** RenderReviewRequest repository */
+            repository?: (atomic.RepositoryRef.$Properties|null);
+
+            /** RenderReviewRequest selection */
+            selection?: (atomic.GenerateReviewRequest.$Properties|null);
+
+            /** RenderReviewRequest format */
+            format?: (atomic.ReviewOutputFormat|null);
+
+            /** RenderReviewRequest details */
+            details?: (boolean|null);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+        }
+
+        /** Shape of a RenderReviewRequest. */
+        type $Shape = atomic.RenderReviewRequest.$Properties;
+    }
+
+    /** ReviewOutputFormat enum. */
+    enum ReviewOutputFormat {
+
+        /** REVIEW_OUTPUT_FORMAT_UNSPECIFIED value */
+        REVIEW_OUTPUT_FORMAT_UNSPECIFIED = 0,
+
+        /** REVIEW_OUTPUT_FORMAT_TEXT value */
+        REVIEW_OUTPUT_FORMAT_TEXT = 1,
+
+        /** REVIEW_OUTPUT_FORMAT_HTML value */
+        REVIEW_OUTPUT_FORMAT_HTML = 2
+    }
+
+    /**
+     * Properties of a RenderReviewResponse.
+     * @deprecated Use atomic.RenderReviewResponse.$Properties instead.
+     */
+    interface IRenderReviewResponse extends atomic.RenderReviewResponse.$Properties {
+    }
+
+    /** Represents a RenderReviewResponse. */
+    class RenderReviewResponse {
+
+        /**
+         * Constructs a new RenderReviewResponse.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: atomic.RenderReviewResponse.$Properties);
+
+        /** Unknown fields preserved while decoding when enabled */
+        $unknowns?: Uint8Array[];
+
+        /** RenderReviewResponse content. */
+        content: string;
+
+        /** RenderReviewResponse mediaType. */
+        mediaType: string;
+
+        /**
+         * Creates a new RenderReviewResponse instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns RenderReviewResponse instance
+         */
+        static create(properties: atomic.RenderReviewResponse.$Shape): atomic.RenderReviewResponse & atomic.RenderReviewResponse.$Shape;
+        static create(properties?: atomic.RenderReviewResponse.$Properties): atomic.RenderReviewResponse;
+
+        /**
+         * Encodes the specified RenderReviewResponse message. Does not implicitly {@link atomic.RenderReviewResponse.verify|verify} messages.
+         * @param message RenderReviewResponse message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encode(message: atomic.RenderReviewResponse.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified RenderReviewResponse message, length delimited. Does not implicitly {@link atomic.RenderReviewResponse.verify|verify} messages.
+         * @param message RenderReviewResponse message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encodeDelimited(message: atomic.RenderReviewResponse.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a RenderReviewResponse message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns {atomic.RenderReviewResponse & atomic.RenderReviewResponse.$Shape} RenderReviewResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): atomic.RenderReviewResponse & atomic.RenderReviewResponse.$Shape;
+
+        /**
+         * Decodes a RenderReviewResponse message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns {atomic.RenderReviewResponse & atomic.RenderReviewResponse.$Shape} RenderReviewResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): atomic.RenderReviewResponse & atomic.RenderReviewResponse.$Shape;
+
+        /**
+         * Verifies a RenderReviewResponse message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a RenderReviewResponse message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns RenderReviewResponse
+         */
+        static fromObject(object: { [k: string]: any }): atomic.RenderReviewResponse;
+
+        /**
+         * Creates a plain object from a RenderReviewResponse message. Also converts values to other types if specified.
+         * @param message RenderReviewResponse
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        static toObject(message: atomic.RenderReviewResponse, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this RenderReviewResponse to JSON.
+         * @returns JSON object
+         */
+        toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the type url for RenderReviewResponse
+         * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns The type url
+         */
+        static getTypeUrl(prefix?: string): string;
+    }
+
+    namespace RenderReviewResponse {
+
+        /** Properties of a RenderReviewResponse. */
+        interface $Properties {
+
+            /** RenderReviewResponse content */
+            content?: (string|null);
+
+            /** RenderReviewResponse mediaType */
+            mediaType?: (string|null);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+        }
+
+        /** Shape of a RenderReviewResponse. */
+        type $Shape = atomic.RenderReviewResponse.$Properties;
+    }
+
+    /**
+     * Properties of a PrepareSourceReviewRequest.
+     * @deprecated Use atomic.PrepareSourceReviewRequest.$Properties instead.
+     */
+    interface IPrepareSourceReviewRequest extends atomic.PrepareSourceReviewRequest.$Properties {
+    }
+
+    /** Represents a PrepareSourceReviewRequest. */
+    class PrepareSourceReviewRequest {
+
+        /**
+         * Constructs a new PrepareSourceReviewRequest.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: atomic.PrepareSourceReviewRequest.$Properties);
+
+        /** Unknown fields preserved while decoding when enabled */
+        $unknowns?: Uint8Array[];
+
+        /** PrepareSourceReviewRequest repository. */
+        repository?: (atomic.RepositoryRef.$Properties|null);
+
+        /** PrepareSourceReviewRequest sourceIntent. */
+        sourceIntent: string;
+
+        /** PrepareSourceReviewRequest change. */
+        change?: (string|null);
+
+        /** PrepareSourceReviewRequest findings. */
+        findings?: (Uint8Array|null);
+
+        /**
+         * Creates a new PrepareSourceReviewRequest instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns PrepareSourceReviewRequest instance
+         */
+        static create(properties: atomic.PrepareSourceReviewRequest.$Shape): atomic.PrepareSourceReviewRequest & atomic.PrepareSourceReviewRequest.$Shape;
+        static create(properties?: atomic.PrepareSourceReviewRequest.$Properties): atomic.PrepareSourceReviewRequest;
+
+        /**
+         * Encodes the specified PrepareSourceReviewRequest message. Does not implicitly {@link atomic.PrepareSourceReviewRequest.verify|verify} messages.
+         * @param message PrepareSourceReviewRequest message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encode(message: atomic.PrepareSourceReviewRequest.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified PrepareSourceReviewRequest message, length delimited. Does not implicitly {@link atomic.PrepareSourceReviewRequest.verify|verify} messages.
+         * @param message PrepareSourceReviewRequest message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encodeDelimited(message: atomic.PrepareSourceReviewRequest.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a PrepareSourceReviewRequest message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns {atomic.PrepareSourceReviewRequest & atomic.PrepareSourceReviewRequest.$Shape} PrepareSourceReviewRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): atomic.PrepareSourceReviewRequest & atomic.PrepareSourceReviewRequest.$Shape;
+
+        /**
+         * Decodes a PrepareSourceReviewRequest message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns {atomic.PrepareSourceReviewRequest & atomic.PrepareSourceReviewRequest.$Shape} PrepareSourceReviewRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): atomic.PrepareSourceReviewRequest & atomic.PrepareSourceReviewRequest.$Shape;
+
+        /**
+         * Verifies a PrepareSourceReviewRequest message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a PrepareSourceReviewRequest message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns PrepareSourceReviewRequest
+         */
+        static fromObject(object: { [k: string]: any }): atomic.PrepareSourceReviewRequest;
+
+        /**
+         * Creates a plain object from a PrepareSourceReviewRequest message. Also converts values to other types if specified.
+         * @param message PrepareSourceReviewRequest
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        static toObject(message: atomic.PrepareSourceReviewRequest, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this PrepareSourceReviewRequest to JSON.
+         * @returns JSON object
+         */
+        toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the type url for PrepareSourceReviewRequest
+         * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns The type url
+         */
+        static getTypeUrl(prefix?: string): string;
+    }
+
+    namespace PrepareSourceReviewRequest {
+
+        /** Properties of a PrepareSourceReviewRequest. */
+        interface $Properties {
+
+            /** PrepareSourceReviewRequest repository */
+            repository?: (atomic.RepositoryRef.$Properties|null);
+
+            /** PrepareSourceReviewRequest sourceIntent */
+            sourceIntent?: (string|null);
+
+            /** PrepareSourceReviewRequest change */
+            change?: (string|null);
+
+            /** PrepareSourceReviewRequest findings */
+            findings?: (Uint8Array|null);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+        }
+
+        /** Shape of a PrepareSourceReviewRequest. */
+        type $Shape = atomic.PrepareSourceReviewRequest.$Properties;
+    }
+
+    /**
+     * Properties of a PrepareSourceReviewResponse.
+     * @deprecated Use atomic.PrepareSourceReviewResponse.$Properties instead.
+     */
+    interface IPrepareSourceReviewResponse extends atomic.PrepareSourceReviewResponse.$Properties {
+    }
+
+    /** Represents a PrepareSourceReviewResponse. */
+    class PrepareSourceReviewResponse {
+
+        /**
+         * Constructs a new PrepareSourceReviewResponse.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: atomic.PrepareSourceReviewResponse.$Properties);
+
+        /** Unknown fields preserved while decoding when enabled */
+        $unknowns?: Uint8Array[];
+
+        /** PrepareSourceReviewResponse subject. */
+        subject?: (atomic.VersionedBytes.$Properties|null);
+
+        /** PrepareSourceReviewResponse markdown. */
+        markdown: string;
+
+        /** PrepareSourceReviewResponse subjectRef. */
+        subjectRef: string;
+
+        /** PrepareSourceReviewResponse reportHash. */
+        reportHash: string;
+
+        /**
+         * Creates a new PrepareSourceReviewResponse instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns PrepareSourceReviewResponse instance
+         */
+        static create(properties: atomic.PrepareSourceReviewResponse.$Shape): atomic.PrepareSourceReviewResponse & atomic.PrepareSourceReviewResponse.$Shape;
+        static create(properties?: atomic.PrepareSourceReviewResponse.$Properties): atomic.PrepareSourceReviewResponse;
+
+        /**
+         * Encodes the specified PrepareSourceReviewResponse message. Does not implicitly {@link atomic.PrepareSourceReviewResponse.verify|verify} messages.
+         * @param message PrepareSourceReviewResponse message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encode(message: atomic.PrepareSourceReviewResponse.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified PrepareSourceReviewResponse message, length delimited. Does not implicitly {@link atomic.PrepareSourceReviewResponse.verify|verify} messages.
+         * @param message PrepareSourceReviewResponse message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encodeDelimited(message: atomic.PrepareSourceReviewResponse.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a PrepareSourceReviewResponse message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns {atomic.PrepareSourceReviewResponse & atomic.PrepareSourceReviewResponse.$Shape} PrepareSourceReviewResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): atomic.PrepareSourceReviewResponse & atomic.PrepareSourceReviewResponse.$Shape;
+
+        /**
+         * Decodes a PrepareSourceReviewResponse message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns {atomic.PrepareSourceReviewResponse & atomic.PrepareSourceReviewResponse.$Shape} PrepareSourceReviewResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): atomic.PrepareSourceReviewResponse & atomic.PrepareSourceReviewResponse.$Shape;
+
+        /**
+         * Verifies a PrepareSourceReviewResponse message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a PrepareSourceReviewResponse message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns PrepareSourceReviewResponse
+         */
+        static fromObject(object: { [k: string]: any }): atomic.PrepareSourceReviewResponse;
+
+        /**
+         * Creates a plain object from a PrepareSourceReviewResponse message. Also converts values to other types if specified.
+         * @param message PrepareSourceReviewResponse
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        static toObject(message: atomic.PrepareSourceReviewResponse, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this PrepareSourceReviewResponse to JSON.
+         * @returns JSON object
+         */
+        toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the type url for PrepareSourceReviewResponse
+         * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns The type url
+         */
+        static getTypeUrl(prefix?: string): string;
+    }
+
+    namespace PrepareSourceReviewResponse {
+
+        /** Properties of a PrepareSourceReviewResponse. */
+        interface $Properties {
+
+            /** PrepareSourceReviewResponse subject */
+            subject?: (atomic.VersionedBytes.$Properties|null);
+
+            /** PrepareSourceReviewResponse markdown */
+            markdown?: (string|null);
+
+            /** PrepareSourceReviewResponse subjectRef */
+            subjectRef?: (string|null);
+
+            /** PrepareSourceReviewResponse reportHash */
+            reportHash?: (string|null);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+        }
+
+        /** Shape of a PrepareSourceReviewResponse. */
+        type $Shape = atomic.PrepareSourceReviewResponse.$Properties;
+    }
+
+    /**
+     * Properties of a GetReviewRequest.
+     * @deprecated Use atomic.GetReviewRequest.$Properties instead.
+     */
+    interface IGetReviewRequest extends atomic.GetReviewRequest.$Properties {
+    }
+
+    /** Represents a GetReviewRequest. */
+    class GetReviewRequest {
+
+        /**
+         * Constructs a new GetReviewRequest.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: atomic.GetReviewRequest.$Properties);
+
+        /** Unknown fields preserved while decoding when enabled */
+        $unknowns?: Uint8Array[];
+
+        /** GetReviewRequest repository. */
+        repository?: (atomic.RepositoryRef.$Properties|null);
+
+        /** GetReviewRequest reviewIntent. */
+        reviewIntent: string;
+
+        /**
+         * Creates a new GetReviewRequest instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns GetReviewRequest instance
+         */
+        static create(properties: atomic.GetReviewRequest.$Shape): atomic.GetReviewRequest & atomic.GetReviewRequest.$Shape;
+        static create(properties?: atomic.GetReviewRequest.$Properties): atomic.GetReviewRequest;
+
+        /**
+         * Encodes the specified GetReviewRequest message. Does not implicitly {@link atomic.GetReviewRequest.verify|verify} messages.
+         * @param message GetReviewRequest message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encode(message: atomic.GetReviewRequest.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified GetReviewRequest message, length delimited. Does not implicitly {@link atomic.GetReviewRequest.verify|verify} messages.
+         * @param message GetReviewRequest message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encodeDelimited(message: atomic.GetReviewRequest.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a GetReviewRequest message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns {atomic.GetReviewRequest & atomic.GetReviewRequest.$Shape} GetReviewRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): atomic.GetReviewRequest & atomic.GetReviewRequest.$Shape;
+
+        /**
+         * Decodes a GetReviewRequest message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns {atomic.GetReviewRequest & atomic.GetReviewRequest.$Shape} GetReviewRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): atomic.GetReviewRequest & atomic.GetReviewRequest.$Shape;
+
+        /**
+         * Verifies a GetReviewRequest message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a GetReviewRequest message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns GetReviewRequest
+         */
+        static fromObject(object: { [k: string]: any }): atomic.GetReviewRequest;
+
+        /**
+         * Creates a plain object from a GetReviewRequest message. Also converts values to other types if specified.
+         * @param message GetReviewRequest
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        static toObject(message: atomic.GetReviewRequest, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this GetReviewRequest to JSON.
+         * @returns JSON object
+         */
+        toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the type url for GetReviewRequest
+         * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns The type url
+         */
+        static getTypeUrl(prefix?: string): string;
+    }
+
+    namespace GetReviewRequest {
+
+        /** Properties of a GetReviewRequest. */
+        interface $Properties {
+
+            /** GetReviewRequest repository */
+            repository?: (atomic.RepositoryRef.$Properties|null);
+
+            /** GetReviewRequest reviewIntent */
+            reviewIntent?: (string|null);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+        }
+
+        /** Shape of a GetReviewRequest. */
+        type $Shape = atomic.GetReviewRequest.$Properties;
+    }
+
+    /**
+     * Properties of a GetReviewResponse.
+     * @deprecated Use atomic.GetReviewResponse.$Properties instead.
+     */
+    interface IGetReviewResponse extends atomic.GetReviewResponse.$Properties {
+    }
+
+    /** Represents a GetReviewResponse. */
+    class GetReviewResponse {
+
+        /**
+         * Constructs a new GetReviewResponse.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: atomic.GetReviewResponse.$Properties);
+
+        /** Unknown fields preserved while decoding when enabled */
+        $unknowns?: Uint8Array[];
+
+        /** GetReviewResponse detail. */
+        detail?: (atomic.VersionedBytes.$Properties|null);
+
+        /** GetReviewResponse sourceHash. */
+        sourceHash: string;
+
+        /** GetReviewResponse subjectRef. */
+        subjectRef: string;
+
+        /**
+         * Creates a new GetReviewResponse instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns GetReviewResponse instance
+         */
+        static create(properties: atomic.GetReviewResponse.$Shape): atomic.GetReviewResponse & atomic.GetReviewResponse.$Shape;
+        static create(properties?: atomic.GetReviewResponse.$Properties): atomic.GetReviewResponse;
+
+        /**
+         * Encodes the specified GetReviewResponse message. Does not implicitly {@link atomic.GetReviewResponse.verify|verify} messages.
+         * @param message GetReviewResponse message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encode(message: atomic.GetReviewResponse.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified GetReviewResponse message, length delimited. Does not implicitly {@link atomic.GetReviewResponse.verify|verify} messages.
+         * @param message GetReviewResponse message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encodeDelimited(message: atomic.GetReviewResponse.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a GetReviewResponse message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns {atomic.GetReviewResponse & atomic.GetReviewResponse.$Shape} GetReviewResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): atomic.GetReviewResponse & atomic.GetReviewResponse.$Shape;
+
+        /**
+         * Decodes a GetReviewResponse message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns {atomic.GetReviewResponse & atomic.GetReviewResponse.$Shape} GetReviewResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): atomic.GetReviewResponse & atomic.GetReviewResponse.$Shape;
+
+        /**
+         * Verifies a GetReviewResponse message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a GetReviewResponse message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns GetReviewResponse
+         */
+        static fromObject(object: { [k: string]: any }): atomic.GetReviewResponse;
+
+        /**
+         * Creates a plain object from a GetReviewResponse message. Also converts values to other types if specified.
+         * @param message GetReviewResponse
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        static toObject(message: atomic.GetReviewResponse, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this GetReviewResponse to JSON.
+         * @returns JSON object
+         */
+        toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the type url for GetReviewResponse
+         * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns The type url
+         */
+        static getTypeUrl(prefix?: string): string;
+    }
+
+    namespace GetReviewResponse {
+
+        /** Properties of a GetReviewResponse. */
+        interface $Properties {
+
+            /** GetReviewResponse detail */
+            detail?: (atomic.VersionedBytes.$Properties|null);
+
+            /** GetReviewResponse sourceHash */
+            sourceHash?: (string|null);
+
+            /** GetReviewResponse subjectRef */
+            subjectRef?: (string|null);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+        }
+
+        /** Shape of a GetReviewResponse. */
+        type $Shape = atomic.GetReviewResponse.$Properties;
+    }
+
+    /**
+     * Properties of an InspectReviewsRequest.
+     * @deprecated Use atomic.InspectReviewsRequest.$Properties instead.
+     */
+    interface IInspectReviewsRequest extends atomic.InspectReviewsRequest.$Properties {
+    }
+
+    /** Represents an InspectReviewsRequest. */
+    class InspectReviewsRequest {
+
+        /**
+         * Constructs a new InspectReviewsRequest.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: atomic.InspectReviewsRequest.$Properties);
+
+        /** Unknown fields preserved while decoding when enabled */
+        $unknowns?: Uint8Array[];
+
+        /** InspectReviewsRequest repository. */
+        repository?: (atomic.RepositoryRef.$Properties|null);
+
+        /**
+         * Creates a new InspectReviewsRequest instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns InspectReviewsRequest instance
+         */
+        static create(properties: atomic.InspectReviewsRequest.$Shape): atomic.InspectReviewsRequest & atomic.InspectReviewsRequest.$Shape;
+        static create(properties?: atomic.InspectReviewsRequest.$Properties): atomic.InspectReviewsRequest;
+
+        /**
+         * Encodes the specified InspectReviewsRequest message. Does not implicitly {@link atomic.InspectReviewsRequest.verify|verify} messages.
+         * @param message InspectReviewsRequest message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encode(message: atomic.InspectReviewsRequest.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified InspectReviewsRequest message, length delimited. Does not implicitly {@link atomic.InspectReviewsRequest.verify|verify} messages.
+         * @param message InspectReviewsRequest message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encodeDelimited(message: atomic.InspectReviewsRequest.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes an InspectReviewsRequest message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns {atomic.InspectReviewsRequest & atomic.InspectReviewsRequest.$Shape} InspectReviewsRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): atomic.InspectReviewsRequest & atomic.InspectReviewsRequest.$Shape;
+
+        /**
+         * Decodes an InspectReviewsRequest message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns {atomic.InspectReviewsRequest & atomic.InspectReviewsRequest.$Shape} InspectReviewsRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): atomic.InspectReviewsRequest & atomic.InspectReviewsRequest.$Shape;
+
+        /**
+         * Verifies an InspectReviewsRequest message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates an InspectReviewsRequest message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns InspectReviewsRequest
+         */
+        static fromObject(object: { [k: string]: any }): atomic.InspectReviewsRequest;
+
+        /**
+         * Creates a plain object from an InspectReviewsRequest message. Also converts values to other types if specified.
+         * @param message InspectReviewsRequest
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        static toObject(message: atomic.InspectReviewsRequest, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this InspectReviewsRequest to JSON.
+         * @returns JSON object
+         */
+        toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the type url for InspectReviewsRequest
+         * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns The type url
+         */
+        static getTypeUrl(prefix?: string): string;
+    }
+
+    namespace InspectReviewsRequest {
+
+        /** Properties of an InspectReviewsRequest. */
+        interface $Properties {
+
+            /** InspectReviewsRequest repository */
+            repository?: (atomic.RepositoryRef.$Properties|null);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+        }
+
+        /** Shape of an InspectReviewsRequest. */
+        type $Shape = atomic.InspectReviewsRequest.$Properties;
+    }
+
+    /**
+     * Properties of an InspectReviewsResponse.
+     * @deprecated Use atomic.InspectReviewsResponse.$Properties instead.
+     */
+    interface IInspectReviewsResponse extends atomic.InspectReviewsResponse.$Properties {
+    }
+
+    /** Represents an InspectReviewsResponse. */
+    class InspectReviewsResponse {
+
+        /**
+         * Constructs a new InspectReviewsResponse.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: atomic.InspectReviewsResponse.$Properties);
+
+        /** Unknown fields preserved while decoding when enabled */
+        $unknowns?: Uint8Array[];
+
+        /** InspectReviewsResponse inventory. */
+        inventory?: (atomic.VersionedBytes.$Properties|null);
+
+        /**
+         * Creates a new InspectReviewsResponse instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns InspectReviewsResponse instance
+         */
+        static create(properties: atomic.InspectReviewsResponse.$Shape): atomic.InspectReviewsResponse & atomic.InspectReviewsResponse.$Shape;
+        static create(properties?: atomic.InspectReviewsResponse.$Properties): atomic.InspectReviewsResponse;
+
+        /**
+         * Encodes the specified InspectReviewsResponse message. Does not implicitly {@link atomic.InspectReviewsResponse.verify|verify} messages.
+         * @param message InspectReviewsResponse message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encode(message: atomic.InspectReviewsResponse.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified InspectReviewsResponse message, length delimited. Does not implicitly {@link atomic.InspectReviewsResponse.verify|verify} messages.
+         * @param message InspectReviewsResponse message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encodeDelimited(message: atomic.InspectReviewsResponse.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes an InspectReviewsResponse message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns {atomic.InspectReviewsResponse & atomic.InspectReviewsResponse.$Shape} InspectReviewsResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): atomic.InspectReviewsResponse & atomic.InspectReviewsResponse.$Shape;
+
+        /**
+         * Decodes an InspectReviewsResponse message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns {atomic.InspectReviewsResponse & atomic.InspectReviewsResponse.$Shape} InspectReviewsResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): atomic.InspectReviewsResponse & atomic.InspectReviewsResponse.$Shape;
+
+        /**
+         * Verifies an InspectReviewsResponse message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates an InspectReviewsResponse message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns InspectReviewsResponse
+         */
+        static fromObject(object: { [k: string]: any }): atomic.InspectReviewsResponse;
+
+        /**
+         * Creates a plain object from an InspectReviewsResponse message. Also converts values to other types if specified.
+         * @param message InspectReviewsResponse
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        static toObject(message: atomic.InspectReviewsResponse, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this InspectReviewsResponse to JSON.
+         * @returns JSON object
+         */
+        toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the type url for InspectReviewsResponse
+         * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns The type url
+         */
+        static getTypeUrl(prefix?: string): string;
+    }
+
+    namespace InspectReviewsResponse {
+
+        /** Properties of an InspectReviewsResponse. */
+        interface $Properties {
+
+            /** InspectReviewsResponse inventory */
+            inventory?: (atomic.VersionedBytes.$Properties|null);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+        }
+
+        /** Shape of an InspectReviewsResponse. */
+        type $Shape = atomic.InspectReviewsResponse.$Properties;
+    }
+
+    /**
+     * Properties of an OpenReviewRequest.
+     * @deprecated Use atomic.OpenReviewRequest.$Properties instead.
+     */
+    interface IOpenReviewRequest extends atomic.OpenReviewRequest.$Properties {
+    }
+
+    /** Represents an OpenReviewRequest. */
+    class OpenReviewRequest {
+
+        /**
+         * Constructs a new OpenReviewRequest.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: atomic.OpenReviewRequest.$Properties);
+
+        /** Unknown fields preserved while decoding when enabled */
+        $unknowns?: Uint8Array[];
+
+        /** OpenReviewRequest repository. */
+        repository?: (atomic.RepositoryRef.$Properties|null);
+
+        /** OpenReviewRequest meta. */
+        meta?: (atomic.RequestMeta.$Properties|null);
+
+        /** OpenReviewRequest subject. */
+        subject?: (atomic.VersionedBytes.$Properties|null);
+
+        /**
+         * Creates a new OpenReviewRequest instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns OpenReviewRequest instance
+         */
+        static create(properties: atomic.OpenReviewRequest.$Shape): atomic.OpenReviewRequest & atomic.OpenReviewRequest.$Shape;
+        static create(properties?: atomic.OpenReviewRequest.$Properties): atomic.OpenReviewRequest;
+
+        /**
+         * Encodes the specified OpenReviewRequest message. Does not implicitly {@link atomic.OpenReviewRequest.verify|verify} messages.
+         * @param message OpenReviewRequest message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encode(message: atomic.OpenReviewRequest.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified OpenReviewRequest message, length delimited. Does not implicitly {@link atomic.OpenReviewRequest.verify|verify} messages.
+         * @param message OpenReviewRequest message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encodeDelimited(message: atomic.OpenReviewRequest.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes an OpenReviewRequest message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns {atomic.OpenReviewRequest & atomic.OpenReviewRequest.$Shape} OpenReviewRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): atomic.OpenReviewRequest & atomic.OpenReviewRequest.$Shape;
+
+        /**
+         * Decodes an OpenReviewRequest message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns {atomic.OpenReviewRequest & atomic.OpenReviewRequest.$Shape} OpenReviewRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): atomic.OpenReviewRequest & atomic.OpenReviewRequest.$Shape;
+
+        /**
+         * Verifies an OpenReviewRequest message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates an OpenReviewRequest message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns OpenReviewRequest
+         */
+        static fromObject(object: { [k: string]: any }): atomic.OpenReviewRequest;
+
+        /**
+         * Creates a plain object from an OpenReviewRequest message. Also converts values to other types if specified.
+         * @param message OpenReviewRequest
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        static toObject(message: atomic.OpenReviewRequest, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this OpenReviewRequest to JSON.
+         * @returns JSON object
+         */
+        toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the type url for OpenReviewRequest
+         * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns The type url
+         */
+        static getTypeUrl(prefix?: string): string;
+    }
+
+    namespace OpenReviewRequest {
+
+        /** Properties of an OpenReviewRequest. */
+        interface $Properties {
+
+            /** OpenReviewRequest repository */
+            repository?: (atomic.RepositoryRef.$Properties|null);
+
+            /** OpenReviewRequest meta */
+            meta?: (atomic.RequestMeta.$Properties|null);
+
+            /** OpenReviewRequest subject */
+            subject?: (atomic.VersionedBytes.$Properties|null);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+        }
+
+        /** Shape of an OpenReviewRequest. */
+        type $Shape = atomic.OpenReviewRequest.$Properties;
+    }
+
+    /**
+     * Properties of an OpenReviewResponse.
+     * @deprecated Use atomic.OpenReviewResponse.$Properties instead.
+     */
+    interface IOpenReviewResponse extends atomic.OpenReviewResponse.$Properties {
+    }
+
+    /** Represents an OpenReviewResponse. */
+    class OpenReviewResponse {
+
+        /**
+         * Constructs a new OpenReviewResponse.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: atomic.OpenReviewResponse.$Properties);
+
+        /** Unknown fields preserved while decoding when enabled */
+        $unknowns?: Uint8Array[];
+
+        /** OpenReviewResponse review. */
+        review?: (atomic.VersionedBytes.$Properties|null);
+
+        /** OpenReviewResponse meta. */
+        meta?: (atomic.ResponseMeta.$Properties|null);
+
+        /**
+         * Creates a new OpenReviewResponse instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns OpenReviewResponse instance
+         */
+        static create(properties: atomic.OpenReviewResponse.$Shape): atomic.OpenReviewResponse & atomic.OpenReviewResponse.$Shape;
+        static create(properties?: atomic.OpenReviewResponse.$Properties): atomic.OpenReviewResponse;
+
+        /**
+         * Encodes the specified OpenReviewResponse message. Does not implicitly {@link atomic.OpenReviewResponse.verify|verify} messages.
+         * @param message OpenReviewResponse message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encode(message: atomic.OpenReviewResponse.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified OpenReviewResponse message, length delimited. Does not implicitly {@link atomic.OpenReviewResponse.verify|verify} messages.
+         * @param message OpenReviewResponse message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encodeDelimited(message: atomic.OpenReviewResponse.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes an OpenReviewResponse message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns {atomic.OpenReviewResponse & atomic.OpenReviewResponse.$Shape} OpenReviewResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): atomic.OpenReviewResponse & atomic.OpenReviewResponse.$Shape;
+
+        /**
+         * Decodes an OpenReviewResponse message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns {atomic.OpenReviewResponse & atomic.OpenReviewResponse.$Shape} OpenReviewResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): atomic.OpenReviewResponse & atomic.OpenReviewResponse.$Shape;
+
+        /**
+         * Verifies an OpenReviewResponse message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates an OpenReviewResponse message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns OpenReviewResponse
+         */
+        static fromObject(object: { [k: string]: any }): atomic.OpenReviewResponse;
+
+        /**
+         * Creates a plain object from an OpenReviewResponse message. Also converts values to other types if specified.
+         * @param message OpenReviewResponse
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        static toObject(message: atomic.OpenReviewResponse, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this OpenReviewResponse to JSON.
+         * @returns JSON object
+         */
+        toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the type url for OpenReviewResponse
+         * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns The type url
+         */
+        static getTypeUrl(prefix?: string): string;
+    }
+
+    namespace OpenReviewResponse {
+
+        /** Properties of an OpenReviewResponse. */
+        interface $Properties {
+
+            /** OpenReviewResponse review */
+            review?: (atomic.VersionedBytes.$Properties|null);
+
+            /** OpenReviewResponse meta */
+            meta?: (atomic.ResponseMeta.$Properties|null);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+        }
+
+        /** Shape of an OpenReviewResponse. */
+        type $Shape = atomic.OpenReviewResponse.$Properties;
+    }
+
+    /**
+     * Properties of an ApproveReviewRequest.
+     * @deprecated Use atomic.ApproveReviewRequest.$Properties instead.
+     */
+    interface IApproveReviewRequest extends atomic.ApproveReviewRequest.$Properties {
+    }
+
+    /** Represents an ApproveReviewRequest. */
+    class ApproveReviewRequest {
+
+        /**
+         * Constructs a new ApproveReviewRequest.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: atomic.ApproveReviewRequest.$Properties);
+
+        /** Unknown fields preserved while decoding when enabled */
+        $unknowns?: Uint8Array[];
+
+        /** ApproveReviewRequest repository. */
+        repository?: (atomic.RepositoryRef.$Properties|null);
+
+        /** ApproveReviewRequest meta. */
+        meta?: (atomic.RequestMeta.$Properties|null);
+
+        /** ApproveReviewRequest reviewIntent. */
+        reviewIntent: string;
+
+        /** ApproveReviewRequest identity. */
+        identity: string;
+
+        /** ApproveReviewRequest expectedSubject. */
+        expectedSubject: string;
+
+        /** ApproveReviewRequest expectedReviewSourceHash. */
+        expectedReviewSourceHash: string;
+
+        /** ApproveReviewRequest confirm. */
+        confirm: boolean;
+
+        /** ApproveReviewRequest acceptedFindings. */
+        acceptedFindings: { [k: string]: string };
+
+        /**
+         * Creates a new ApproveReviewRequest instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns ApproveReviewRequest instance
+         */
+        static create(properties: atomic.ApproveReviewRequest.$Shape): atomic.ApproveReviewRequest & atomic.ApproveReviewRequest.$Shape;
+        static create(properties?: atomic.ApproveReviewRequest.$Properties): atomic.ApproveReviewRequest;
+
+        /**
+         * Encodes the specified ApproveReviewRequest message. Does not implicitly {@link atomic.ApproveReviewRequest.verify|verify} messages.
+         * @param message ApproveReviewRequest message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encode(message: atomic.ApproveReviewRequest.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified ApproveReviewRequest message, length delimited. Does not implicitly {@link atomic.ApproveReviewRequest.verify|verify} messages.
+         * @param message ApproveReviewRequest message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encodeDelimited(message: atomic.ApproveReviewRequest.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes an ApproveReviewRequest message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns {atomic.ApproveReviewRequest & atomic.ApproveReviewRequest.$Shape} ApproveReviewRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): atomic.ApproveReviewRequest & atomic.ApproveReviewRequest.$Shape;
+
+        /**
+         * Decodes an ApproveReviewRequest message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns {atomic.ApproveReviewRequest & atomic.ApproveReviewRequest.$Shape} ApproveReviewRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): atomic.ApproveReviewRequest & atomic.ApproveReviewRequest.$Shape;
+
+        /**
+         * Verifies an ApproveReviewRequest message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates an ApproveReviewRequest message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns ApproveReviewRequest
+         */
+        static fromObject(object: { [k: string]: any }): atomic.ApproveReviewRequest;
+
+        /**
+         * Creates a plain object from an ApproveReviewRequest message. Also converts values to other types if specified.
+         * @param message ApproveReviewRequest
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        static toObject(message: atomic.ApproveReviewRequest, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this ApproveReviewRequest to JSON.
+         * @returns JSON object
+         */
+        toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the type url for ApproveReviewRequest
+         * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns The type url
+         */
+        static getTypeUrl(prefix?: string): string;
+    }
+
+    namespace ApproveReviewRequest {
+
+        /** Properties of an ApproveReviewRequest. */
+        interface $Properties {
+
+            /** ApproveReviewRequest repository */
+            repository?: (atomic.RepositoryRef.$Properties|null);
+
+            /** ApproveReviewRequest meta */
+            meta?: (atomic.RequestMeta.$Properties|null);
+
+            /** ApproveReviewRequest reviewIntent */
+            reviewIntent?: (string|null);
+
+            /** ApproveReviewRequest identity */
+            identity?: (string|null);
+
+            /** ApproveReviewRequest expectedSubject */
+            expectedSubject?: (string|null);
+
+            /** ApproveReviewRequest expectedReviewSourceHash */
+            expectedReviewSourceHash?: (string|null);
+
+            /** ApproveReviewRequest confirm */
+            confirm?: (boolean|null);
+
+            /** ApproveReviewRequest acceptedFindings */
+            acceptedFindings?: ({ [k: string]: string }|null);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+        }
+
+        /** Shape of an ApproveReviewRequest. */
+        type $Shape = atomic.ApproveReviewRequest.$Properties;
+    }
+
+    /**
+     * Properties of an ApproveReviewResponse.
+     * @deprecated Use atomic.ApproveReviewResponse.$Properties instead.
+     */
+    interface IApproveReviewResponse extends atomic.ApproveReviewResponse.$Properties {
+    }
+
+    /** Represents an ApproveReviewResponse. */
+    class ApproveReviewResponse {
+
+        /**
+         * Constructs a new ApproveReviewResponse.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: atomic.ApproveReviewResponse.$Properties);
+
+        /** Unknown fields preserved while decoding when enabled */
+        $unknowns?: Uint8Array[];
+
+        /** ApproveReviewResponse approval. */
+        approval?: (atomic.VersionedBytes.$Properties|null);
+
+        /** ApproveReviewResponse meta. */
+        meta?: (atomic.ResponseMeta.$Properties|null);
+
+        /**
+         * Creates a new ApproveReviewResponse instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns ApproveReviewResponse instance
+         */
+        static create(properties: atomic.ApproveReviewResponse.$Shape): atomic.ApproveReviewResponse & atomic.ApproveReviewResponse.$Shape;
+        static create(properties?: atomic.ApproveReviewResponse.$Properties): atomic.ApproveReviewResponse;
+
+        /**
+         * Encodes the specified ApproveReviewResponse message. Does not implicitly {@link atomic.ApproveReviewResponse.verify|verify} messages.
+         * @param message ApproveReviewResponse message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encode(message: atomic.ApproveReviewResponse.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified ApproveReviewResponse message, length delimited. Does not implicitly {@link atomic.ApproveReviewResponse.verify|verify} messages.
+         * @param message ApproveReviewResponse message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encodeDelimited(message: atomic.ApproveReviewResponse.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes an ApproveReviewResponse message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns {atomic.ApproveReviewResponse & atomic.ApproveReviewResponse.$Shape} ApproveReviewResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): atomic.ApproveReviewResponse & atomic.ApproveReviewResponse.$Shape;
+
+        /**
+         * Decodes an ApproveReviewResponse message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns {atomic.ApproveReviewResponse & atomic.ApproveReviewResponse.$Shape} ApproveReviewResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): atomic.ApproveReviewResponse & atomic.ApproveReviewResponse.$Shape;
+
+        /**
+         * Verifies an ApproveReviewResponse message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates an ApproveReviewResponse message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns ApproveReviewResponse
+         */
+        static fromObject(object: { [k: string]: any }): atomic.ApproveReviewResponse;
+
+        /**
+         * Creates a plain object from an ApproveReviewResponse message. Also converts values to other types if specified.
+         * @param message ApproveReviewResponse
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        static toObject(message: atomic.ApproveReviewResponse, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this ApproveReviewResponse to JSON.
+         * @returns JSON object
+         */
+        toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the type url for ApproveReviewResponse
+         * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns The type url
+         */
+        static getTypeUrl(prefix?: string): string;
+    }
+
+    namespace ApproveReviewResponse {
+
+        /** Properties of an ApproveReviewResponse. */
+        interface $Properties {
+
+            /** ApproveReviewResponse approval */
+            approval?: (atomic.VersionedBytes.$Properties|null);
+
+            /** ApproveReviewResponse meta */
+            meta?: (atomic.ResponseMeta.$Properties|null);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+        }
+
+        /** Shape of an ApproveReviewResponse. */
+        type $Shape = atomic.ApproveReviewResponse.$Properties;
+    }
+
+    /**
+     * Properties of a CancelReviewJobRequest.
+     * @deprecated Use atomic.CancelReviewJobRequest.$Properties instead.
+     */
+    interface ICancelReviewJobRequest extends atomic.CancelReviewJobRequest.$Properties {
+    }
+
+    /** Represents a CancelReviewJobRequest. */
+    class CancelReviewJobRequest {
+
+        /**
+         * Constructs a new CancelReviewJobRequest.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: atomic.CancelReviewJobRequest.$Properties);
+
+        /** Unknown fields preserved while decoding when enabled */
+        $unknowns?: Uint8Array[];
+
+        /** CancelReviewJobRequest repository. */
+        repository?: (atomic.RepositoryRef.$Properties|null);
+
+        /** CancelReviewJobRequest meta. */
+        meta?: (atomic.RequestMeta.$Properties|null);
+
+        /** CancelReviewJobRequest jobId. */
+        jobId: string;
+
+        /**
+         * Creates a new CancelReviewJobRequest instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns CancelReviewJobRequest instance
+         */
+        static create(properties: atomic.CancelReviewJobRequest.$Shape): atomic.CancelReviewJobRequest & atomic.CancelReviewJobRequest.$Shape;
+        static create(properties?: atomic.CancelReviewJobRequest.$Properties): atomic.CancelReviewJobRequest;
+
+        /**
+         * Encodes the specified CancelReviewJobRequest message. Does not implicitly {@link atomic.CancelReviewJobRequest.verify|verify} messages.
+         * @param message CancelReviewJobRequest message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encode(message: atomic.CancelReviewJobRequest.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified CancelReviewJobRequest message, length delimited. Does not implicitly {@link atomic.CancelReviewJobRequest.verify|verify} messages.
+         * @param message CancelReviewJobRequest message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encodeDelimited(message: atomic.CancelReviewJobRequest.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a CancelReviewJobRequest message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns {atomic.CancelReviewJobRequest & atomic.CancelReviewJobRequest.$Shape} CancelReviewJobRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): atomic.CancelReviewJobRequest & atomic.CancelReviewJobRequest.$Shape;
+
+        /**
+         * Decodes a CancelReviewJobRequest message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns {atomic.CancelReviewJobRequest & atomic.CancelReviewJobRequest.$Shape} CancelReviewJobRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): atomic.CancelReviewJobRequest & atomic.CancelReviewJobRequest.$Shape;
+
+        /**
+         * Verifies a CancelReviewJobRequest message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a CancelReviewJobRequest message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns CancelReviewJobRequest
+         */
+        static fromObject(object: { [k: string]: any }): atomic.CancelReviewJobRequest;
+
+        /**
+         * Creates a plain object from a CancelReviewJobRequest message. Also converts values to other types if specified.
+         * @param message CancelReviewJobRequest
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        static toObject(message: atomic.CancelReviewJobRequest, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this CancelReviewJobRequest to JSON.
+         * @returns JSON object
+         */
+        toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the type url for CancelReviewJobRequest
+         * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns The type url
+         */
+        static getTypeUrl(prefix?: string): string;
+    }
+
+    namespace CancelReviewJobRequest {
+
+        /** Properties of a CancelReviewJobRequest. */
+        interface $Properties {
+
+            /** CancelReviewJobRequest repository */
+            repository?: (atomic.RepositoryRef.$Properties|null);
+
+            /** CancelReviewJobRequest meta */
+            meta?: (atomic.RequestMeta.$Properties|null);
+
+            /** CancelReviewJobRequest jobId */
+            jobId?: (string|null);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+        }
+
+        /** Shape of a CancelReviewJobRequest. */
+        type $Shape = atomic.CancelReviewJobRequest.$Properties;
+    }
+
+    /**
+     * Properties of a CancelReviewJobResponse.
+     * @deprecated Use atomic.CancelReviewJobResponse.$Properties instead.
+     */
+    interface ICancelReviewJobResponse extends atomic.CancelReviewJobResponse.$Properties {
+    }
+
+    /** Represents a CancelReviewJobResponse. */
+    class CancelReviewJobResponse {
+
+        /**
+         * Constructs a new CancelReviewJobResponse.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: atomic.CancelReviewJobResponse.$Properties);
+
+        /** Unknown fields preserved while decoding when enabled */
+        $unknowns?: Uint8Array[];
+
+        /** CancelReviewJobResponse job. */
+        job?: (atomic.VersionedBytes.$Properties|null);
+
+        /** CancelReviewJobResponse meta. */
+        meta?: (atomic.ResponseMeta.$Properties|null);
+
+        /**
+         * Creates a new CancelReviewJobResponse instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns CancelReviewJobResponse instance
+         */
+        static create(properties: atomic.CancelReviewJobResponse.$Shape): atomic.CancelReviewJobResponse & atomic.CancelReviewJobResponse.$Shape;
+        static create(properties?: atomic.CancelReviewJobResponse.$Properties): atomic.CancelReviewJobResponse;
+
+        /**
+         * Encodes the specified CancelReviewJobResponse message. Does not implicitly {@link atomic.CancelReviewJobResponse.verify|verify} messages.
+         * @param message CancelReviewJobResponse message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encode(message: atomic.CancelReviewJobResponse.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified CancelReviewJobResponse message, length delimited. Does not implicitly {@link atomic.CancelReviewJobResponse.verify|verify} messages.
+         * @param message CancelReviewJobResponse message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encodeDelimited(message: atomic.CancelReviewJobResponse.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a CancelReviewJobResponse message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns {atomic.CancelReviewJobResponse & atomic.CancelReviewJobResponse.$Shape} CancelReviewJobResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): atomic.CancelReviewJobResponse & atomic.CancelReviewJobResponse.$Shape;
+
+        /**
+         * Decodes a CancelReviewJobResponse message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns {atomic.CancelReviewJobResponse & atomic.CancelReviewJobResponse.$Shape} CancelReviewJobResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): atomic.CancelReviewJobResponse & atomic.CancelReviewJobResponse.$Shape;
+
+        /**
+         * Verifies a CancelReviewJobResponse message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a CancelReviewJobResponse message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns CancelReviewJobResponse
+         */
+        static fromObject(object: { [k: string]: any }): atomic.CancelReviewJobResponse;
+
+        /**
+         * Creates a plain object from a CancelReviewJobResponse message. Also converts values to other types if specified.
+         * @param message CancelReviewJobResponse
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        static toObject(message: atomic.CancelReviewJobResponse, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this CancelReviewJobResponse to JSON.
+         * @returns JSON object
+         */
+        toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the type url for CancelReviewJobResponse
+         * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns The type url
+         */
+        static getTypeUrl(prefix?: string): string;
+    }
+
+    namespace CancelReviewJobResponse {
+
+        /** Properties of a CancelReviewJobResponse. */
+        interface $Properties {
+
+            /** CancelReviewJobResponse job */
+            job?: (atomic.VersionedBytes.$Properties|null);
+
+            /** CancelReviewJobResponse meta */
+            meta?: (atomic.ResponseMeta.$Properties|null);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+        }
+
+        /** Shape of a CancelReviewJobResponse. */
+        type $Shape = atomic.CancelReviewJobResponse.$Properties;
     }
 }
 

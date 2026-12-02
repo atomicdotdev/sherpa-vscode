@@ -3025,11 +3025,11 @@ body {
 .atomic-ticket-prose code { font-family: var(--ticket-mono); background: var(--ticket-code-bg); border-radius: 3px; padding: 1px 4px; }
 .atomic-ticket-prose pre { overflow: auto; padding: 12px; background: var(--ticket-code-bg); border-radius: 6px; }
 .atomic-ticket-prose a { color: var(--ticket-link); }
-.atomic-ticket-card-links { padding: 0 16px 12px; }
+.atomic-ticket-card-links { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px 12px; }
 .atomic-ticket-link { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border: 1px solid var(--ticket-border); border-radius: 999px;
-  background: transparent; color: var(--ticket-link); font: inherit; font-size: 12px; cursor: pointer; max-width: 100%; }
-.atomic-ticket-link:hover:not(:disabled) { border-color: var(--ticket-link); background: color-mix(in srgb, var(--ticket-link) 8%, transparent); }
-.atomic-ticket-link:disabled { color: var(--ticket-muted); cursor: default; }
+  background: transparent; color: var(--ticket-link); font: inherit; font-size: 12px; cursor: pointer; max-width: 100%; text-decoration: none; overflow-wrap: anywhere; }
+.atomic-ticket-link:hover:not([aria-disabled="true"]) { border-color: var(--ticket-link); background: color-mix(in srgb, var(--ticket-link) 8%, transparent); }
+.atomic-ticket-link[aria-disabled="true"] { color: var(--ticket-muted); cursor: default; }
 .atomic-ticket-files { display: flex; flex-wrap: wrap; gap: 6px; border-top: 1px solid var(--ticket-border); padding: 10px 14px; }
 .atomic-ticket-file { overflow-wrap: anywhere; max-width: 100%; font-family: var(--ticket-mono); font-size: 11px; color: var(--ticket-fg); }
 .atomic-ticket-file .atomic-ticket-icon { color: var(--ticket-muted); }
@@ -3065,7 +3065,7 @@ body {
 .atomic-ticket-primary { background: var(--vscode-button-background, #0052cc); color: var(--vscode-button-foreground, #fff); }
 .atomic-ticket-primary:hover:not(:disabled) { background: var(--vscode-button-hoverBackground, var(--vscode-button-background, #0052cc)); }
 .atomic-ticket :is(button, select):disabled { opacity: .55; cursor: default; }
-.atomic-ticket :is(button, select, input, textarea):focus-visible { outline: 2px solid var(--ticket-focus); outline-offset: 2px; }
+.atomic-ticket :is(a, button, select, input, textarea):focus-visible { outline: 2px solid var(--ticket-focus); outline-offset: 2px; }
 .atomic-ticket-input { display: block; width: 100%; padding: 8px 10px; border: 1px solid var(--vscode-input-border, #555); background: var(--vscode-input-background, #252526); color: var(--vscode-input-foreground, #ddd); border-radius: 4px; font: inherit; }
 .atomic-ticket-input:is(textarea) { min-height: 120px; resize: vertical; }
 .atomic-ticket-input:focus { outline: 1px solid var(--ticket-focus); border-color: var(--ticket-focus); }

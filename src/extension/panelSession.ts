@@ -26,6 +26,7 @@ import {
 } from '../shared/extensionConfig';
 import type { NormalizedKeymapBinding } from '../shared/keymapConfig';
 import { openLink, resolveLocalLinkTargets, resolveWebviewImageSrc, resolveWikiLinkTargets } from '../shared/documentLinks';
+import { CRITERION_LINK_SCHEME, criterionFromHref, criterionId } from '../shared/criterionReference';
 import type { ExportStyleEnvironment } from '../export/runtime';
 import type { ThemeSettings } from '../shared/themeDefaults';
 import type { RawVscodeTheme } from '../shared/vscodeTheme';
@@ -116,6 +117,7 @@ type OpenLinkMessage = {
   type: 'openLink';
   href: string;
 };
+type CriterionNavigationResult = { type: 'criterionNavigationResult'; criterion: string; found: boolean };
 
 type ResolveImageSrcMessage = {
   type: 'resolveImageSrc';
@@ -276,6 +278,7 @@ type WebviewMessage =
   | SetFindOptionsMessage
   | ViewPositionChangedMessage
   | OpenLinkMessage
+  | CriterionNavigationResult
   | ResolveImageSrcMessage
   | ResolveWikiLinksMessage
   | ResolveLocalLinksMessage
@@ -319,6 +322,7 @@ type PanelSessionControllerParams = {
   onPanelActivated: (panel: vscode.WebviewPanel) => void;
   onPanelViewStateChanged: () => void;
   onPanelDisposed: (panel: vscode.WebviewPanel) => void;
+  onOpenCriterion?: (criterion: string) => Promise<void>;
 };
 
 export type PanelSession = {
@@ -330,6 +334,7 @@ export type PanelSession = {
   prepareSave: () => Promise<boolean>;
   requestExportSnapshot: () => Promise<{ text: string; environment?: ExportStyleEnvironment }>;
   rejectPendingExportSnapshots: (reason: Error) => void;
+  revealCriterion: (criterion: string) => Promise<void>;
 };
 
 export type PanelSessionController = {
@@ -359,6 +364,7 @@ export function createPanelSessionController(params: PanelSessionControllerParam
   let applyQueue: Promise<void> = Promise.resolve();
   let webviewReady = false;
   let initDelivered = false;
+  let initDelivery: Promise<void> | null = null;
   let isApplyingOwnChange = false;
   let applyGeneration = 0;
   let lastAppliedNormalizedText: string | null = null;
@@ -371,6 +377,9 @@ export function createPanelSessionController(params: PanelSessionControllerParam
   let lastSavedRememberedLine: number | null = null;
   let lastSavedRememberedLineOffset = 0;
   let disposed = false;
+  let pendingCriterion: { criterion: string; token: number } | null = null;
+  let criterionToken = 0;
+  let lastRequestedCriterion: string | null = null;
   const workspaceRoot = vscode.workspace.getWorkspaceFolder(document.uri)?.uri.fsPath;
   const pendingExportSnapshots = new Map<string, PendingExportSnapshot>();
 
@@ -600,10 +609,9 @@ export function createPanelSessionController(params: PanelSessionControllerParam
     if (disposed || initDelivered || !webviewReady) {
       return;
     }
-    const posted = await sendInit();
-    if (posted) {
-      initDelivered = true;
-    }
+    if (initDelivery) return initDelivery;
+    initDelivery = (async () => { if (await sendInit() && !disposed) initDelivered = true; })();
+    try { await initDelivery; } finally { initDelivery = null; }
   };
 
   const requestExportSnapshot = async (): Promise<{ text: string; environment?: ExportStyleEnvironment }> => {
@@ -681,11 +689,13 @@ export function createPanelSessionController(params: PanelSessionControllerParam
   };
 
   const postRevealSelection = async (selection: RevealSelectionPayload): Promise<void> => {
+    if (lastRequestedCriterion) return;
     if (!webviewReady) {
       pendingRevealSelection = selection;
       return;
     }
     await ensureInitDelivered();
+    if (lastRequestedCriterion) return;
     if (!initDelivered) {
       pendingRevealSelection = selection;
       return;
@@ -710,8 +720,24 @@ export function createPanelSessionController(params: PanelSessionControllerParam
     }
     await postRevealSelection(pendingRevealSelection);
   };
+  const deliverCriterion = async (request: { criterion: string; token: number }): Promise<void> => {
+    if (!webviewReady) return;
+    await ensureInitDelivered();
+    if (disposed || !initDelivered || pendingCriterion !== request) return;
+    pendingCriterion = null;
+    if (!await postToWebview({ type: 'revealCriterion', criterion: request.criterion }) && !disposed && criterionToken === request.token) pendingCriterion = request;
+  };
+  const revealCriterion = async (reference: string): Promise<void> => {
+    const id = criterionId(reference);
+    if (disposed || !id) return;
+    lastRequestedCriterion = id; pendingCriterion = { criterion: id, token: ++criterionToken };
+    pendingRevealSelection = null; pendingRestoreTopLine = null; pendingRestoreTopLineOffset = 0;
+    await deliverCriterion(pendingCriterion);
+  };
+  const flushCriterion = async () => { if (pendingCriterion) await deliverCriterion(pendingCriterion); };
 
   const postFocusEditor = async (): Promise<void> => {
+    if (lastRequestedCriterion) return;
     if (!webviewReady) {
       return;
     }
@@ -720,6 +746,7 @@ export function createPanelSessionController(params: PanelSessionControllerParam
       return;
     }
     await ensureInitDelivered();
+    if (lastRequestedCriterion) return;
     if (!initDelivered) {
       return;
     }
@@ -728,6 +755,7 @@ export function createPanelSessionController(params: PanelSessionControllerParam
   };
 
   const sendRevealSelectionForEditor = async (textEditor: vscode.TextEditor | undefined): Promise<void> => {
+    if (lastRequestedCriterion) return;
     if (!isTextEditorForDocument(textEditor)) {
       return;
     }
@@ -813,7 +841,8 @@ export function createPanelSessionController(params: PanelSessionControllerParam
     ensureInitDelivered,
     prepareSave,
     requestExportSnapshot,
-    rejectPendingExportSnapshots
+    rejectPendingExportSnapshots,
+    revealCriterion
   };
 
   const handleMessage = async (raw: WebviewMessage): Promise<void> => {
@@ -825,6 +854,7 @@ export function createPanelSessionController(params: PanelSessionControllerParam
         webviewReady = true;
         await ensureInitDelivered();
         await flushPendingRevealSelection();
+        await flushCriterion();
         return;
       case 'setMode':
         mode = raw.mode;
@@ -872,7 +902,19 @@ export function createPanelSessionController(params: PanelSessionControllerParam
         await onExportDocument(session, raw.format);
         return;
       case 'openLink':
+        if (typeof raw.href !== 'string') return;
+        if (raw.href.startsWith(CRITERION_LINK_SCHEME)) {
+          const reference = criterionFromHref(raw.href);
+          if (!reference || !params.onOpenCriterion) { void vscode.window.showWarningMessage('The criterion link is invalid or unavailable.'); return; }
+          await enqueue(async () => { if (!disposed) await params.onOpenCriterion!(reference); });
+          return;
+        }
         await openLink(raw.href, documentUri);
+        return;
+      case 'criterionNavigationResult':
+        if (typeof raw.criterion === 'string' && raw.criterion === lastRequestedCriterion && raw.found === false) {
+          void vscode.window.showWarningMessage('The linked acceptance criterion is no longer available or is ambiguous in this intent.');
+        }
         return;
       case 'resolveImageSrc': {
         const response: ResolvedImageSrcMessage = {
@@ -1025,6 +1067,7 @@ export function createPanelSessionController(params: PanelSessionControllerParam
     if (!isTextEditorForDocument(event.textEditor)) {
       return;
     }
+    lastRequestedCriterion = null; pendingCriterion = null;
     runBackground(sendRevealSelectionForEditor(event.textEditor), 'sendRevealSelectionForEditor.selection');
   });
 
@@ -1042,6 +1085,7 @@ export function createPanelSessionController(params: PanelSessionControllerParam
   const viewStateSubscription = panel.onDidChangeViewState((event) => {
     if (event.webviewPanel.active) {
       onPanelActivated(event.webviewPanel);
+      if (lastRequestedCriterion) { runBackground(flushCriterion(), 'flushCriterion'); onPanelViewStateChanged(); return; }
       runBackground(flushPendingRevealSelection(), 'flushPendingRevealSelection');
       runBackground(sendRevealSelectionForEditor(findEditorForDocumentReveal()), 'sendRevealSelectionForEditor.viewState');
       runBackground(postFocusEditor(), 'postFocusEditor');
@@ -1060,6 +1104,7 @@ export function createPanelSessionController(params: PanelSessionControllerParam
       return;
     }
     disposed = true;
+    pendingCriterion = null; lastRequestedCriterion = null;
 
     runBackground(enqueue(async () => {
       try {

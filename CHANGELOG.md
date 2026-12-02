@@ -1,12 +1,12 @@
 # Atomic Sherpa
 
-<<<<<<< Updated upstream
 ## Unreleased
+- Resolve committed merge-conflict markers in the extension manifest, review command registration, and documentation, preserving both workspace Intents and change/source review features. Repair the focused Atomic test command to reference existing suites so CI can install and verify the combined branch.
 - Add a dedicated Intents Activity Bar view grouped by workspace folder, with title/ID search, declared-status filtering, priority/path tooltips, ticket opening, and automatic refresh. Browse current workspace files without an Atomic installation or repository; include hidden/Git-ignored vault entries, keep malformed metadata visible, and isolate nested folders, dependencies, VCS internals, and external symlinks.
 - Share intent YAML metadata parsing between the ticket editor and workspace browser, preserving the existing source-editing and validation boundaries.
 - Add workspace-persisted intent sorting by title, ID, declared status, priority, created date, and updated date in both directions. Preserve project grouping and active filters; use natural text ordering, declared timestamps, stable ties, and missing values last without rereading or modifying files.
 - Select intent icons by canonical `kind` rather than status, with distinct feature, bug, chore, remediation, and review icons. Recognize Atomic's default feature kind when omitted; retain generic icons for unknown kinds and warning icons for unreadable metadata. Preserve status text/filtering/sorting and expose type in tooltips/accessibility without implying review approval or adding review-graph actions.
-=======
+
 ## 0.0.8 - 2026-12-01
 - Turn review-task criterion chips into real links to the exact original source-intent criterion. Normalize canonical AC URNs/local IDs and render stable unique anchors from existing directive IDs without rewriting Markdown or invalidating signatures.
 - Resolve cross-intent links only from declared task/card references and the same safe canonical vault. Missing/duplicate/malformed/fenced/foreign-path/symlink targets are refused rather than guessed or opened externally; multiple criteria remain individually navigable.
@@ -46,7 +46,6 @@
 - Add searchable All / Code & other / Vault recorded-path lists with filename/folder rows, plus searchable and status-filtered conformance evidence. Keep linked intent context secondary to the draft review.
 - Preserve read-only native generation, exact snapshot JSON/pins, workspace-trust and owner guards, and separate approval/publication. The bundled consumer requires the matching review-enabled Atomic runtime documented in its provenance notice.
 - Exercise realistic 27-path, 90-metric, 187-criterion density with wide/normal/narrow layouts, keyboard controls, light/dark themes and strict CSP. This is a local VSIX build, not a claim of a published matching producer release.
->>>>>>> Stashed changes
 
 ## 0.0.2 - 2026-11-16
 - Detect missing Atomic installations in trusted local workspaces before repository initialization, including Git-only projects, and link the warning to the installation guide. Reuse nodeatomic's metadata-only discovery without native loading or CLI execution; retain trust gating and full validation for existing Atomic repositories.

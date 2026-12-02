@@ -72,10 +72,7 @@ Open a **trusted, local filesystem** workspace in an Atomic repository, then ope
 - Enter a message and choose **✓ / Atomic: Record Tracked Changes** (or accept the input box). This records the displayed tracked paths, not untracked files, using the displayed status's concurrency fence. Save or close unsaved repository documents first, including documents opened through symlinked repository paths. Backend fence failures are surfaced, not retried automatically.
 - **Atomic History & Views** lists typed **Draft / Shared** views. Expand a view to see its change hashes, then click a hash to inspect the change without switching the working copy. **Load more changes…** pages through that view's history.
 - Right-click a repository in that panel for **Create View**, **Switch View**, or **Delete View**. New views derive from the displayed current view. Deletion requires confirmation and excludes the current view. Switching never bypasses Atomic's dirty-working-copy check and also refuses unsaved editor documents.
-<<<<<<< Updated upstream
-=======
-- Right-click a known **Draft view** and choose **Review** (or run **Atomic: Review Draft View**). This opens a read-only dashboard for that exact recorded draft snapshot, without switching the working copy, publishing a review intent, launching a browser, or requiring linked work to be `needs-review`. The view—not an intent—is the review subject. Shared and unknown-scope views are not draft review subjects. Live recorded inherited files are included; unsaved/unrecorded bytes are not.
->>>>>>> Stashed changes
+
 - **Atomic: Push View** and **Atomic: Pull View** choose a remote and view names. Enter a configured remote name or an `https://atomic.storage/...` project URL; the native Atomic service resolves identity authentication and project binding. **Atomic: Add Remote** records a remote through the same native service.
 - **Atomic: Insert View Into View** inserts all changes from one view into another with Atomic's dependency closure and conflict rules. It asks for confirmation and uses the native insertion API; it does not promote Draft/Shared scope. Pull and insertion may refresh the working copy when targeting the current view, so save or close unsaved repository documents first. Inactive targets do not update host files, and unrelated current-working-copy conflict paths are not treated as inactive-target insertion failures.
 - Filesystem events trigger debounced refreshes; **Atomic: Refresh Version Control** retries discovery and reloads state. Errors are available in the **Atomic Version Control** output channel.
@@ -114,9 +111,6 @@ This explicitly writes/rebuilds derived database indexes from repository authori
 
 All repository calls run in the extension host through `nodeatomic` → the separately installed Node-enabled `libatomic.dylib`, `libatomic.so`, or `libatomic.dll`. nodeatomic selects the host OS/CPU, validates release metadata/checksums and its exact generated protobuf descriptor, then loads the library in-process. It follows the active Atomic executable on PATH (including executable symlinks), or explicit `ATOMIC_RUNTIME_DIR`, `LIBATOMIC_ADDON`, or `ATOMIC_BIN` configuration. Do not set `ATOMIC_RUNTIME_DIR` together with `LIBATOMIC_ADDON`; paths must be absolute. Automatic discovery excludes empty/relative PATH entries and the current working directory. Use a trusted installation PATH, not workspace-controlled executables.
 
-<<<<<<< Updated upstream
-There is no CLI subprocess, daemon startup, socket, direct database access, or webview native access for any repository operation, including **Push View**, **Pull View**, **Insert View Into View**, and **Add Remote**. The trusted local Rust service uses authentication shared with the CLI; private keys, JWT signing, and delegation stay in Rust, never JavaScript. Native reports, push refusals, partial pull failures, and insertion conflicts are surfaced in **Atomic Version Control**. Missing/incompatible runtimes fail with installation/recovery guidance, not an automatic download, compiler invocation, schema repair, or fallback to another installation. Native editor diffs use read-only backend content; no automatic repository initialization, untracking, restore mutation, or attestation creation is added by this panel.
-=======
 SCM/evidence operations, including **Push View**, **Pull View**, **Insert View Into View**, and **Add Remote**, use no CLI subprocess, daemon startup, socket, direct database access, or webview native access. The trusted local Rust service uses authentication shared with the CLI; private keys, JWT signing, and delegation stay in Rust, never JavaScript. Native reports, push refusals, partial pull failures, and insertion conflicts are surfaced in **Atomic Version Control**. Missing/incompatible runtimes fail with installation/recovery guidance, not an automatic download, compiler invocation, schema repair, or fallback to another installation. Native editor diffs use read-only backend content; no automatic repository initialization, untracking, or restore mutation is added by this panel.
 
 ### Change / source-intent reviews
@@ -223,7 +217,6 @@ current source header. Neither path saves, changes status, resets drafts/history
 or signs anything. The host uses a fragment-free document URI so a navigation
 anchor cannot create a duplicate dirty editor model. This is a targeted navigation
 addition, not the broader Intent frontend migration.
->>>>>>> Stashed changes
 
 ## Develop and package
 
@@ -271,8 +264,6 @@ npm run test:atomic:native
 npm run test:atomic:runtime
 # Optional view-tree host-module and built overview browser checks (requires Chrome/Edge).
 npm run test:atomic:graph
-<<<<<<< Updated upstream
-=======
 # Draft-review dashboard browser check (requires Chrome/Edge).
 # ATOMIC_REVIEW_JSON can additionally supply a real native snapshot report.
 npm run test:atomic:review:browser
@@ -280,7 +271,6 @@ npm run test:atomic:review:browser
 npm run test:atomic:review:native
 # Explicit read-only reuse validation against an existing review (no publication).
 npm run test:atomic:review:reuse -- --repository /path/to/repo --view draft-name --review EXISTING_ID
->>>>>>> Stashed changes
 npm run package:vsix
 # Recheck an existing archive (defaults to the current manifest's release filename).
 npm run verify:vsix
@@ -316,11 +306,7 @@ Preparation synchronizes the manifest version and both lockfile version fields, 
 
 The presentation parser never serializes the whole Markdown or YAML document. Field edits preserve unrelated text, unknown attributes, evidence, quotation style, and comments. Conflicting external source changes keep the active draft and block Save rather than overwriting the changed file. Unsafe prose that would prematurely close a directive is rejected.
 
-<<<<<<< Updated upstream
-Atomic CLI generation, JSON-LD lifting, SHACL validation, signing, and verification are not reimplemented. The version control panel and evidence inspector use the backend consumers; CLI-based intent workflows, signing, and ticket attestation badges remain separate work.
-=======
 Atomic CLI generation, JSON-LD lifting, SHACL validation, signing, and verification are not reimplemented. Version-control evidence and draft review inspection use the in-process consumer; publication/signing and ticket attestation badges remain separate work.
->>>>>>> Stashed changes
 
 Platform-specific VS Code/Electron host smoke testing remains a release checklist; CI covers Node-level integration, typecheck, tests, build, and universal VSIX packaging on macOS, Linux, and Windows. CodeMirror normalizes line endings internally, so exact CRLF round trips through the entire editor are not yet guaranteed, although targeted edit helpers preserve CRLF.
 

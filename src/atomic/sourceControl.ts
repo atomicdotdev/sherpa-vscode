@@ -12,12 +12,9 @@ import type { AtomicRepository } from 'nodeatomic' with { 'resolution-mode': 'im
 import { AtomicDiffEditor } from './diffEditor';
 import { revisionText } from './fileDiff';
 import type { Status } from './model';
-<<<<<<< Updated upstream
-=======
 import type { ReviewRuntime } from './review';
 import { SourceReviewOpening, reviewSources, sourcePair, findSourceReviews, inspectSourceReview, type SourceReviewRecord } from './sourceReview';
 import { AtomicReviewPanel } from './reviewPanel';
->>>>>>> Stashed changes
 
 type Consumer = { openRepository(root: string): Promise<AtomicRepository>; resolveRuntime(): unknown };
 type Resource = vscode.SourceControlResourceState & { atomicPath: string; owner: RepositoryUI };
@@ -48,18 +45,12 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
   private readonly output = vscode.window.createOutputChannel('Atomic Version Control');
   private readonly diffs = new AtomicDiffEditor();
   private readonly installGuide = new AtomicInstallGuide();
-<<<<<<< Updated upstream
-
-  constructor(private readonly context: vscode.ExtensionContext) {
-    this.disposables.push(this.output, this.diffs, this.installGuide,
-=======
   private readonly reviews: AtomicReviewPanel;
   private readonly reviewOpening = new SourceReviewOpening();
 
   constructor(private readonly context: vscode.ExtensionContext) {
     this.reviews = new AtomicReviewPanel(context.extensionUri);
     this.disposables.push(this.output, this.diffs, this.installGuide, this.reviews, this.reviewOpening,
->>>>>>> Stashed changes
       vscode.window.registerTreeDataProvider('sherpaAtomic.repository', this),
       vscode.workspace.onDidChangeWorkspaceFolders(() => { void this.discover(); }),
       vscode.workspace.onDidGrantWorkspaceTrust(() => { void this.discover(); })
@@ -151,8 +142,6 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
       if (!owner || !this.isOwner(owner) || !owner.session.views?.views.some((view) => view.name === node?.viewName)) return;
       this.openGraph(owner, undefined, node!.viewName);
     });
-<<<<<<< Updated upstream
-=======
     const openChangeReview = async (node?: Node): Promise<void> => {
       this.requireTrusted();
       const owner = node?.owner, bytes = node?.changeHash;
@@ -208,7 +197,6 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
       );
     };
     command('reviewChange', (node?: Node) => openChangeReview(node));
->>>>>>> Stashed changes
     command('showChange', async (owner: RepositoryUI, hash: Uint8Array, viewName?: string) => {
       if (this.isOwner(owner)) this.openGraph(owner, hash, viewName);
     });

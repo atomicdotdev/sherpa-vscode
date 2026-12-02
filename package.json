@@ -82,15 +82,12 @@
         "icon": "$(history)"
       },
       {
-<<<<<<< Updated upstream
-=======
         "command": "sherpaAtomic.reviewChange",
         "title": "Atomic: Review Change",
         "shortTitle": "Review",
         "icon": "$(checklist)"
       },
       {
->>>>>>> Stashed changes
         "command": "sherpaAtomic.refresh",
         "title": "Atomic: Refresh Version Control",
         "icon": "$(refresh)"
@@ -258,14 +255,11 @@
       ],
       "view/item/context": [
         {
-<<<<<<< Updated upstream
-=======
           "command": "sherpaAtomic.reviewChange",
           "when": "view == sherpaAtomic.repository && viewItem == atomicChange",
           "group": "atomic@1"
         },
         {
->>>>>>> Stashed changes
           "command": "sherpaAtomic.openGraph",
           "when": "view == sherpaAtomic.repository && viewItem == atomicRepository",
           "group": "navigation"
@@ -965,16 +959,12 @@
   "scripts": {
     "install:all": "npm ci",
     "test": "bun test scripts/",
-<<<<<<< Updated upstream
-    "test:atomic": "bun test scripts/atomicIntent.test.mjs scripts/atomicIntentView.test.mjs scripts/intentMetadata.test.mjs scripts/workspaceIntents.test.mjs scripts/atomicSourceControl.test.mjs scripts/atomicDiscovery.test.mjs scripts/atomicErrors.test.mjs scripts/atomicEvidence.test.mjs scripts/atomicDraftView.test.mjs scripts/atomicChangeMetadata.test.mjs scripts/atomicBlastRadius.test.mjs scripts/atomicFileDiff.test.mjs scripts/atomicPlanContext.test.mjs",
-=======
-    "test:atomic": "bun test scripts/atomicIntent.test.mjs scripts/atomicIntentView.test.mjs scripts/atomicCriterionNavigation.test.mjs scripts/atomicSourceControl.test.mjs scripts/atomicDiscovery.test.mjs scripts/atomicErrors.test.mjs scripts/atomicEvidence.test.mjs scripts/atomicDraftView.test.mjs scripts/atomicChangeMetadata.test.mjs scripts/atomicBlastRadius.test.mjs scripts/atomicFileDiff.test.mjs scripts/atomicPlanContext.test.mjs scripts/atomicReview.test.mjs scripts/atomicReviewDashboard.test.mjs scripts/atomicReviewReuse.test.mjs scripts/atomicSourceReview.test.mjs scripts/atomicReviewAnalysis.test.mjs scripts/atomicReviewHost.test.mjs",
+    "test:atomic": "bun test scripts/atomicIntent.test.mjs scripts/atomicIntentView.test.mjs scripts/intentMetadata.test.mjs scripts/workspaceIntents.test.mjs scripts/atomicCriterionNavigation.test.mjs scripts/atomicSourceControl.test.mjs scripts/atomicDiscovery.test.mjs scripts/atomicErrors.test.mjs scripts/atomicEvidence.test.mjs scripts/atomicDraftView.test.mjs scripts/atomicChangeMetadata.test.mjs scripts/atomicBlastRadius.test.mjs scripts/atomicFileDiff.test.mjs scripts/atomicPlanContext.test.mjs scripts/atomicReviewDashboard.test.mjs scripts/atomicReviewReuse.test.mjs scripts/atomicSourceReview.test.mjs scripts/atomicReviewAnalysis.test.mjs",
     "test:atomic:review:browser": "bun scripts/atomicReviewBrowserSmoke.mjs",
     "test:atomic:review:native": "bun scripts/atomicReviewNativeSmoke.mjs",
     "test:atomic:review:source:native": "bun scripts/atomicSourceReviewNativeSmoke.mjs",
     "test:atomic:review:analysis:native": "bun scripts/atomicReviewAnalysisNativeSmoke.mjs",
     "test:atomic:review:reuse": "bun scripts/atomicReviewReuseNativeSmoke.mjs",
->>>>>>> Stashed changes
     "test:atomic:graph": "bun run build:extension:graph && bun scripts/atomicViewHostSmoke.mjs && bun scripts/atomicDiffHostSmoke.mjs && bun scripts/atomicGraphSmoke.mjs",
     "test:atomic:native": "bun run build:extension:atomic && node scripts/atomicNativeSmoke.mjs",
     "test:atomic:runtime": "node scripts/atomicRuntimeSmoke.mjs --native",

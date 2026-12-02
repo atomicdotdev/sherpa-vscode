@@ -58,6 +58,9 @@ complete-review work recorded as `NODE::continuouslee::6` on checkout
 libatomic descriptor. The vendored build under
 `vendor/nodeatomic` is used only at build time and is excluded from the VSIX.
 Its NOTICE records the exact packed artifact checksum and producer descriptor.
+Sherpa additionally maintains a local method-compatibility and review-capability
+patch, including generated compatibility data and regeneration tooling; that
+patch is not claimed to be part of the upstream checkout or original npm pack.
 
 nodeatomic is licensed under MIT OR Apache-2.0. The repository MIT license is in
 `LICENSE`; the Apache-2.0 text is in `THIRD_PARTY_APACHE_LICENSE.txt`.

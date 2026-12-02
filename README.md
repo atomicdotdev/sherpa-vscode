@@ -12,7 +12,9 @@ Download the VSIX and its `SHA256SUMS` file from [GitHub Releases](https://githu
 
 Local packages are written to `releases/`. Use the version confirmed by the build and verification output; a source version bump alone does not update the installed extension.
 
-**Atomic prerequisite:** This build targets the published **Atomic v0.22.0** runtime. Follow [Atomic’s official installation instructions](https://docs.atomic.dev/getting-started/installation) for your platform and install the complete [compatible v0.22.0 release](https://github.com/atomicdotdev/atomic/releases/tag/v0.22.0) on the **extension host**, including its CLI, platform library, and `libatomic-runtime.json`. The official installer registers the installation for discovery; manual archives can use PATH or an absolute `ATOMIC_RUNTIME_DIR`. Older CLI-only installations and different native contracts are rejected. For Remote SSH/WSL/containers, install Atomic remotely. Fully restart the editor after installation or updates. Sherpa does not bundle, download, install, update, or repair Atomic. Intent/Markdown editing does not require Atomic.
+**Atomic prerequisite:** Ordinary Atomic version control has an independent baseline: the published **Atomic v0.22.0** runtime. Follow [Atomic’s official installation instructions](https://docs.atomic.dev/getting-started/installation) for your platform and install the complete [v0.22.0 release](https://github.com/atomicdotdev/atomic/releases/tag/v0.22.0) or a runtime with compatible native contracts on the **extension host**, including its CLI, platform library, and `libatomic-runtime.json`. The official installer registers the installation for discovery; manual archives can use PATH or an absolute `ATOMIC_RUNTIME_DIR`. CLI-only installations, integrity failures, unsupported platforms, and incompatible method contracts are rejected. For Remote SSH/WSL/containers, install Atomic remotely. Fully restart the editor after installation or updates. Sherpa does not bundle, download, install, update, or repair Atomic. Intent/Markdown editing does not require Atomic.
+
+**Reviews have a separate requirement:** The minimum public version for **Review Change** is **Atomic 0.23.0**, which is **upcoming and not currently published**. Native capabilities—not semver alone—authorize reviews: a verified development build may support them even with an older version label, but a version label never overrides incompatible contracts. On a compatible baseline runtime without reviews, ordinary SCM/history remains available. Review Change reports the installed version when known (or honestly says it is unknown), offers **Installation Guide** and **View Diagnostics**, and issues no review or governance reads, mutations, or automatic retries.
 
 **Setup help:** Run **Atomic: Installation Guide**, use the book button in **Atomic History & Views**, or click a missing/incompatible Atomic warning. The read-only guide identifies the extension host, links to the official instructions, and offers **Refresh Atomic** and **View diagnostics**. It does not run an installer or terminal commands. Repository-upgrade and other backend errors still open diagnostics rather than installation guidance.
 
@@ -109,7 +111,7 @@ atomic doctor repair-native-indexes
 
 This explicitly writes/rebuilds derived database indexes from repository authority. If it refuses, preserve the full error and resolve the reported authority problem rather than deleting the database or reinitializing the repository. Once it succeeds, run **Atomic: Refresh Version Control**. The extension does not run migrations or repairs automatically. Click the panel's warning or recovery item to open the exact per-repository error and guidance.
 
-All repository calls run in the extension host through `nodeatomic` → the separately installed Node-enabled `libatomic.dylib`, `libatomic.so`, or `libatomic.dll`. nodeatomic selects the host OS/CPU, validates release metadata/checksums and its exact generated protobuf descriptor, then loads the library in-process. It follows the active Atomic executable on PATH (including executable symlinks), or explicit `ATOMIC_RUNTIME_DIR`, `LIBATOMIC_ADDON`, or `ATOMIC_BIN` configuration. Do not set `ATOMIC_RUNTIME_DIR` together with `LIBATOMIC_ADDON`; paths must be absolute. Automatic discovery excludes empty/relative PATH entries and the current working directory. Use a trusted installation PATH, not workspace-controlled executables.
+All repository calls run in the extension host through `nodeatomic` → the separately installed Node-enabled `libatomic.dylib`, `libatomic.so`, or `libatomic.dll`. nodeatomic selects the host OS/CPU, validates release metadata/checksums and native method compatibility, then loads the library in-process. Baseline SCM compatibility is independent of the complete ReviewService capability gate; an exact whole-descriptor fingerprint is not a global feature requirement. Incompatible method contracts still fail closed. Discovery follows the active Atomic executable on PATH (including executable symlinks), or explicit `ATOMIC_RUNTIME_DIR`, `LIBATOMIC_ADDON`, or `ATOMIC_BIN` configuration. Do not set `ATOMIC_RUNTIME_DIR` together with `LIBATOMIC_ADDON`; paths must be absolute. Automatic discovery excludes empty/relative PATH entries and the current working directory. Use a trusted installation PATH, not workspace-controlled executables.
 
 SCM/evidence operations, including **Push View**, **Pull View**, **Insert View Into View**, and **Add Remote**, use no CLI subprocess, daemon startup, socket, direct database access, or webview native access. The trusted local Rust service uses authentication shared with the CLI; private keys, JWT signing, and delegation stay in Rust, never JavaScript. Native reports, push refusals, partial pull failures, and insertion conflicts are surfaced in **Atomic Version Control**. Missing/incompatible runtimes fail with installation/recovery guidance, not an automatic download, compiler invocation, schema repair, or fallback to another installation. Native editor diffs use read-only backend content; no automatic repository initialization, untracking, or restore mutation is added by this panel.
 
@@ -121,6 +123,16 @@ The selected full change hash and native recorded governing intent identify the
 pair; titles, edited paths and view membership are not ownership evidence.
 Multiple resolved sources require an explicit choice. Missing/unavailable
 governance fails with guidance rather than falling back to a view-wide review.
+
+Before showing progress, reading governance/review data, or opening a panel,
+Sherpa checks the successfully loaded runtime for the complete compatible native
+ReviewService lifecycle. Unsupported reviews receive feature-specific upgrade
+guidance, not a repository-schema repair or a global “Atomic unavailable” state.
+The public minimum is **0.23.0 (upcoming, not currently published)**; an actual
+capability-bearing development build can work below that version. Install or
+activate a compatible complete runtime on the extension host and fully restart
+the editor before trying again. Missing/broken runtimes retain their distinct
+integrity, load, platform, or contract errors.
 
 Before preparing anything, Sherpa reads retained native review details for the
 exact pair, including completed records:
@@ -224,18 +236,23 @@ Build requirements: Node.js 22+/npm (for VSCE 4), Bun, and a VS Code-compatible 
 
 The minimum editor, VS Code 1.101.0, bundles Electron 35.5.1 and Node 22.15.1. Puppeteer 25 requires Node 22.12+; VS Code 1.100.x still uses Node 20 and is not supported. Keep Puppeteer's separate ESM export bundle. Packaged HTML/PDF export commands were verified in the actual VS Code 1.101.0 extension host on macOS ARM64 with Chrome, including Mermaid, inline/block math, highlighting, and embedded local images. Windows/Linux minimum-version extension-host validation remains required.
 
-The vendored consumer now includes the complete-review local Atomic v0.22.1
+The vendored generated codecs include the complete-review local Atomic v0.22.1
 contract (descriptor `c9e38c199c8f7aa3bd2533346c3202498ecd2e407f024437940945afef704985`).
-See `vendor/nodeatomic/NOTICE` for the exact artifact and producer provenance.
-This is **not** a claim that an arbitrary published v0.22.1 archive matches it;
-external distribution requires a verified matching producer release. To adopt a
-different contract, regenerate upstream codecs and fingerprint together, then
-refresh the built vendored package. Never edit only the fingerprint or weaken
-the runtime compatibility checks. The earlier generation-only runtime with
-descriptor `57dcfea85171b61fa59b772fe7b2b93a669e3b21d25ec14d44ce9a6cc6b9e7d2`
-is incompatible, despite sharing the v0.22.1 version label. The VSIX does not
-install or activate a native runtime. Fully restart Catalyst after explicitly
-installing/activating a matching complete runtime on the extension host.
+This repository supplies feature-scoped runtime compatibility checks alongside
+those codecs; see `vendor/nodeatomic/NOTICE` for exact artifact and producer
+provenance. Published v0.22.0 is the independent baseline for ordinary SCM, not a
+requirement to implement reviews. The complete native ReviewService contract is
+checked separately before any review dispatch. The tested development runtime
+can provide that contract while reporting v0.22.1; arbitrary v0.22.1 archives,
+including the earlier generation-only runtime, do not thereby gain review
+support. The public review minimum v0.23.0 is upcoming and not currently published.
+To adopt different native methods, regenerate upstream codecs and descriptor
+metadata together, refresh the built vendored package, and update this repo's
+compatibility checks. Never edit only a fingerprint, authorize support from a
+version label, or weaken integrity/platform/manifest or method-contract checks.
+The VSIX does not install or activate a native runtime. Fully restart Catalyst
+after explicitly installing/activating a compatible complete runtime on the
+extension host.
 
 Local macOS ARM64 handoff artifacts are `releases/atomic-sherpa-0.0.8.vsix` and
 `releases/atomic-runtime-0.22.1-source-review-macos-arm64-release-local.tgz`. The runtime
@@ -262,6 +279,10 @@ npm run typecheck
 npm run test:atomic:native
 # Native dispatch without creating a repository (also supports PATH discovery).
 npm run test:atomic:runtime
+# Published baseline: real SCM plus local review refusal, using a matching CLI/library pair.
+ATOMIC_RUNTIME_DIR=/path/to/0.22.0 ATOMIC_BIN=/path/to/0.22.0/atomic npm run test:atomic:compatibility:native
+# Review-capable runtime: same SCM scenario plus native review inspection.
+ATOMIC_RUNTIME_DIR=/path/to/review-runtime ATOMIC_BIN=/path/to/review-runtime/atomic npm run test:atomic:compatibility:native -- --reviews
 # Optional view-tree host-module and built overview browser checks (requires Chrome/Edge).
 npm run test:atomic:graph
 # Draft-review dashboard browser check (requires Chrome/Edge).

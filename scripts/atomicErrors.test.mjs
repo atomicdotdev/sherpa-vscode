@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { describeAtomicError } from '../src/atomic/errors.ts';
+import { describeAtomicError, isReviewUnsupportedError } from '../src/atomic/errors.ts';
 
 test('legacy schema rejection is an upgrade requirement, not missing repository or addon', () => {
   const message = 'Internal error: atomic:REPOSITORY: Database error: IO error: PATH_CLAIMS migration required (missing schema completion marker; expected version 1)';
@@ -47,4 +47,30 @@ test('typed runtime failure takes precedence over a migration-looking message', 
   expect(issue.requiresRuntimeSetup).toBe(true);
   expect(issue.requiresUpgrade).toBe(false);
   expect(issue.detail).toBe(error.message);
+});
+
+test('unsupported reviews request feature setup without a repository repair', () => {
+  const error = Object.assign(new Error('Reviews require Atomic 0.23.0 or later; installed runtime: 0.22.0. Upgrade on the extension host and fully restart.'), {
+    code: 'ATOMIC_FEATURE_UNSUPPORTED', feature: 'reviews', minimumVersion: '0.23.0', installedVersion: '0.22.0',
+  });
+  const issue = describeAtomicError(error);
+  expect(isReviewUnsupportedError(error)).toBe(true);
+  expect(issue.requiresRuntimeSetup).toBe(true);
+  expect(issue.requiresUpgrade).toBe(false);
+  expect(issue.detail).toBe(error.message);
+  expect(issue.recovery).toMatch(/version control remains available/i);
+  expect(issue.recovery).toMatch(/not currently published/i);
+  expect(issue.recovery).not.toMatch(/repair-native-indexes/);
+});
+
+test('review feature code takes precedence over migration-like text but not other failures', () => {
+  const error = Object.assign(new Error('PATH_CLAIMS migration required'), { code: 'ATOMIC_FEATURE_UNSUPPORTED', feature: 'reviews' });
+  const issue = describeAtomicError(error);
+  expect(issue.requiresUpgrade).toBe(false);
+  expect(issue.requiresRuntimeSetup).toBe(true);
+  expect(issue.detail).toBe(error.message);
+  for (const value of [undefined, 'ATOMIC_FEATURE_UNSUPPORTED', { code: 'ATOMIC_FEATURE_UNSUPPORTED' },
+    { code: 'ATOMIC_FEATURE_UNSUPPORTED', feature: 'other' }, { code: 'ATOMIC_RUNTIME_LOAD', feature: 'reviews' }]) {
+    expect(isReviewUnsupportedError(value)).toBe(false);
+  }
 });

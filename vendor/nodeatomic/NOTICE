@@ -16,6 +16,13 @@ Descriptor SHA-256: c9e38c199c8f7aa3bd2533346c3202498ecd2e407f024437940945afef70
 Subsequent release-profile handoff: existing target/release atomic and
 liblibatomic.dylib (node feature enabled) export this identical full descriptor.
 The consumer/codecs did not need regeneration; the 0.0.6 VSIX is unchanged.
+
+Sherpa compatibility patch (2026-12-02): method-scoped native contract validation,
+an explicit published-0.22.0 insertion-response contract, and complete-review
+capability gating with a 0.23.0 minimum public release. These local modifications
+are not included in the upstream checkout or original package checksum above.
+Generated compatibility data and its regeneration script are retained in this
+repository; no native runtime is vendored or activated by this patch.
 License: MIT OR Apache-2.0
 
 The vendored files are distributed under the MIT license in the repository

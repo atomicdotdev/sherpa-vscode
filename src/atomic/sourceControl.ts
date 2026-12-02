@@ -3,7 +3,7 @@ import { stat, lstat, realpath } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import * as vscode from 'vscode';
 import { RepositorySession, resolveRepositoryPath, isRepositoryFilePath, statusIdentity, statusLabels, summarizeView, viewTreeDescription, partitionRepositoryFiles, type History } from './model';
-import { describeAtomicError, type AtomicIssue } from './errors';
+import { describeAtomicError, isReviewUnsupportedError, type AtomicIssue } from './errors';
 import { AtomicGraphPanel } from './graphPanel';
 import { AtomicInstallGuide } from './installGuide';
 import { displayChangeHash } from '../shared/atomicHash';
@@ -147,6 +147,7 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
       const owner = node?.owner, bytes = node?.changeHash;
       if (!owner || !this.isOwner(owner)) return;
       if (node.contextValue !== 'atomicChange' || !(bytes instanceof Uint8Array) || bytes.length !== 32) throw new Error('Select a recorded change in Atomic History & Views to review. View-wide review work is no longer created.');
+      owner.session.client.requireReviewSupport();
       const change = displayChangeHash(Buffer.from(bytes).toString('hex'));
       await vscode.window.withProgress(
         { location: vscode.ProgressLocation.Notification, title: `Atomic: Review change ${change.slice(0, 12)}`, cancellable: false },
@@ -619,7 +620,15 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
     });
   }
 
-  private report(error: unknown): void {
+  private async report(error: unknown): Promise<void> {
+    if (isReviewUnsupportedError(error)) {
+      const issue = describeAtomicError(error);
+      this.output.appendLine(`${issue.detail}\n${issue.recovery}`);
+      const action = await vscode.window.showErrorMessage(`Atomic: ${issue.detail}`, 'Installation Guide', 'View Diagnostics');
+      if (action === 'Installation Guide') this.installGuide.show();
+      else if (action === 'View Diagnostics') this.output.show(true);
+      return;
+    }
     this.output.appendLine(String(error));
     void vscode.window.showErrorMessage(`Atomic: ${error instanceof Error ? error.message : String(error)}`);
   }

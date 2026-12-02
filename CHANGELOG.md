@@ -1,6 +1,7 @@
 # Atomic Sherpa
 
 ## Unreleased
+- Keep ordinary Atomic SCM/history compatible with the published 0.22.0 baseline through per-method contract checks, preserving integrity/platform validation. Gate reviews separately on the complete native ReviewService lifecycle; unsupported Review Change actions report installed/minimum versions and offer Installation Guide and View Diagnostics without issuing review requests or disabling SCM. Document the upcoming 0.23.0 public review minimum and capability-bearing development builds.
 - Resolve committed merge-conflict markers in the extension manifest, review command registration, and documentation, preserving both workspace Intents and change/source review features. Repair the focused Atomic test command to reference existing suites so CI can install and verify the combined branch.
 - Add a dedicated Intents Activity Bar view grouped by workspace folder, with title/ID search, declared-status filtering, priority/path tooltips, ticket opening, and automatic refresh. Browse current workspace files without an Atomic installation or repository; include hidden/Git-ignored vault entries, keep malformed metadata visible, and isolate nested folders, dependencies, VCS internals, and external symlinks.
 - Share intent YAML metadata parsing between the ticket editor and workspace browser, preserving the existing source-editing and validation boundaries.

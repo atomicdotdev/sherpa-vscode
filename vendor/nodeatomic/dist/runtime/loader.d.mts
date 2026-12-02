@@ -33,3 +33,9 @@ export class AtomicRuntimeError extends Error {
 }
 export function resolveRuntime(options?: RuntimeOptions): { path: string; manifest?: RuntimeManifest };
 export function loadAddon(options?: RuntimeOptions): NativeAddon;
+export interface LoadedRuntime {
+  addon: NativeAddon;
+  descriptor: Buffer;
+  manifest?: RuntimeManifest;
+}
+export function loadRuntime(options?: RuntimeOptions): LoadedRuntime;

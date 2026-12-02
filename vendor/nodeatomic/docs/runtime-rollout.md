@@ -3,17 +3,20 @@
 The universal Sherpa VSIX carries JavaScript and protobuf codecs, not Atomic's
 CLI or native library. Installing the VSIX does not update the host's Atomic
 installation. The current consumer extends `NODE::continuouslee::4`'s generation
-contract with `NODE::continuouslee::6`'s complete review surface; do not regenerate
-against an older installed runtime to hide a mismatch.
+contract with `NODE::continuouslee::6`'s complete review surface. Sherpa's local
+compatibility patch keeps ordinary SCM on the published 0.22.0 baseline while
+requiring the full native review capability only when reviews are requested.
 
 ## Complete-review binding update
 
 The consumer now generates the full ReviewService message/enum closure and
 exposes `generateReview`, `renderReview`, `prepareSourceReview`, `openReview`,
 `getReview`, `approveReview`, `inspectReviews` and `cancelReviewJob`. A
-generation-only runtime is no longer sufficient, even when it has the same
-v0.22.1 version label. The generator checks for all supported methods before
-writing generated output; runtime descriptor/integrity checks remain unchanged.
+generation-only runtime cannot perform this lifecycle, even with the same
+v0.22.1 version label. The upcoming public review minimum is **0.23.0**; it is not
+currently published. Compatible development builds can expose the capability
+below that version. Method compatibility is validated before native dispatch,
+and platform/manifest/binary/descriptor integrity checks remain mandatory.
 
 For a development check, supply a freshly built producer artifact explicitly:
 
@@ -30,11 +33,11 @@ wrappers. Current producer lifecycle-dispatch limitations can still fail the
 separate lifecycle integration tests; do not add a CLI fallback or downgrade the
 review contract to make them pass.
 
-Before a VSIX rollout, update the installed runtime and vendor this newly built
-consumer as a matching pair. The historical validation records below refer to
-their original, earlier artifacts; they do not attest the new descriptor or imply
-that a binding update has replaced a loaded editor runtime. See README's complete
-review workflow for opaque subjects, exact retries and explicit human approval.
+Before a VSIX rollout, verify both the supported ordinary-SCM baseline and the
+review-enabled producer. The historical validation records below refer to their
+original artifacts; they do not attest this compatibility patch or imply that
+updating bindings replaces a loaded editor runtime. See README's complete review
+workflow for opaque subjects, exact retries and explicit human approval.
 
 ## Distribution contract
 
@@ -45,9 +48,11 @@ Release a matching pair:
    `libatomic-runtime.json`. Build the CLI and library separately from the same
    pinned revision. The existing producer packaging tool calculates the library
    and full descriptor SHA-256 values; do not hand-edit those checksums.
-2. **Consumer/VSIX:** generate nodeatomic's codecs and descriptor fingerprint
-   together from that exact producer contract, vendor the built consumer into
-   Sherpa, and package the universal VSIX.
+2. **Consumer/VSIX:** generate nodeatomic's codecs and method-contract data from
+   pinned producer descriptors, retaining only explicitly validated baseline
+   alternatives. Vendor the consumer and regeneration tooling into Sherpa, then
+   package the universal VSIX. Do not accept arbitrary version labels or silently
+   drop unsupported request fields to make a runtime pass.
 
 Install the complete native archive outside the extension using Atomic's
 installer. Its `runtime_dir` registration lets an editor launched normally find
@@ -98,17 +103,19 @@ The published latest release observed during this rehearsal was v0.22.1 at
 `bf9893adb57dccbaa8f7e14277e02d060d74bf53`, while the local review-enabled
 producer checkout was `e55b6c0f0ff7e9eb2feb9911210a59e2c1452882`, also identifying
 as v0.22.1. **The same version label is not evidence of a matching contract.**
-Do not tell users to install an arbitrary v0.22.1 archive as a guaranteed fix;
-publish and verify the matching producer release before external VSIX rollout.
-Sherpa's installation guide must name that tested release too; its current
-v0.22.0 recommendation predates the consumer's review contract.
+Do not tell users to install an arbitrary v0.22.1 archive as a guaranteed review
+fix. Ordinary SCM supports the published 0.22.0 baseline; reviews require the
+compatible lifecycle planned for 0.23.0. Verify that complete producer release
+before recommending it as an available public review installation.
 
 ## Validation gates
 
 - Resolve and load the registered runtime with all three overrides removed.
-- Verify the installed manifest and loaded full descriptor against the consumer.
-- Run a real `generateReview` against a temporary recorded repository, not just
-  an import or unknown-method error smoke.
+- Verify the manifest, library checksum and loaded descriptor integrity, then
+  validate the invoked method's request/response closure against the consumer.
+- Run ordinary SCM and unsupported-review refusal on the published 0.22.0
+  baseline; confirm SCM is still usable afterward. Exercise a real review on the
+  review-enabled producer, not just an import or an unknown-method refusal.
 - Extract the exact VSIX and exercise its bundled consumer against the registered
   runtime, explicitly enabling native smoke even without an environment override.
   Also verify that the archive contains no native binaries or target metadata.

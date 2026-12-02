@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { call, proto } from './native.js';
+import { call, proto, requireReviewSupport as requireNativeReviewSupport } from './native.js';
 function requireId(id) {
     if (typeof id !== 'string' || id.trim().length === 0)
         throw new TypeError('a non-empty subject id is required');
@@ -84,6 +84,10 @@ export class AtomicRepository {
     constructor(reference, workspace) {
         this.reference = reference;
         this.workspace = workspace;
+    }
+    /** Validate the complete native review lifecycle without issuing any RPC. */
+    requireReviewSupport() {
+        requireNativeReviewSupport();
     }
     /** Track explicit working-copy paths; no implicit add-all or CLI fallback. */
     async add(paths, options = {}) {

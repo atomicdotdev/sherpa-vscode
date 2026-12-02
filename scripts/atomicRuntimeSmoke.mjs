@@ -70,9 +70,16 @@ export async function smokeRuntime(url, { native = hasRuntimeOverride(), env = p
   }
   if (native) {
     run(`${imports}
-      await assert.rejects(m.call('/atomic.Unknown/Unknown', new Uint8Array()),
-        e => !(e instanceof m.AtomicRuntimeError) && e.code === 'GenericFailure' &&
-          /local method is not supported: \\/atomic\\.Unknown\\/Unknown/.test(e.message));
+      const { mkdtempSync, rmSync } = await import('node:fs');
+      const { tmpdir } = await import('node:os');
+      const { join } = await import('node:path');
+      const scratch = mkdtempSync(join(tmpdir(), 'atomic-dispatch-smoke-'));
+      try {
+        await assert.rejects(m.openRepository(join(scratch, 'absent')),
+          e => !(e instanceof m.AtomicRuntimeError) && e.code === 'GenericFailure');
+        await assert.rejects(m.call('/atomic.Unknown/Unknown', new Uint8Array()),
+          e => e instanceof m.AtomicRuntimeError && e.code === 'ATOMIC_RUNTIME_CONTRACT');
+      } finally { rmSync(scratch, { recursive: true, force: true }); }
     `, env);
   }
   console.log(`nodeatomic smoke passed: lazy import/codecs, missing-runtime rejection${native ? ', installed native dispatch' : ' (native dispatch not requested)'}.`);

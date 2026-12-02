@@ -54,7 +54,17 @@ export function sourceReviewRecord({ pair = sourcePairFixture, id = 'TEST::autho
 }
 export function sourceClient(records = [], pair = { ...sourcePairFixture }) {
   const calls = [], response = record => ({ detail: envelope('atomic.review.detail.v1', record.detail), subjectRef: record.subjectRef, sourceHash: record.detail.source_hash });
+  const reviewSupport = { supported: true, installedVersion: '0.22.1' };
   const client = {
+    requireReviewSupport: () => {
+      calls.push(['support']);
+      if (reviewSupport.supported) return;
+      const installed = reviewSupport.installedVersion ? `installed runtime: ${reviewSupport.installedVersion}` : 'installed runtime version is unknown';
+      throw Object.assign(new Error(`Reviews require Atomic 0.23.0 or later (${installed}). Upgrade Atomic on the extension host and fully restart the editor.`), {
+        code: 'ATOMIC_FEATURE_UNSUPPORTED', feature: 'reviews', minimumVersion: '0.23.0',
+        ...(reviewSupport.installedVersion ? { installedVersion: reviewSupport.installedVersion } : {}),
+      });
+    },
     vault: {
       listIntents: async () => { calls.push(['list']); return { entries: records.map(r => ({ id: r.id, manifestKind: 'review', statusLabel: r.status })) }; },
       getIntent: async id => { calls.push(['source', id]); return { entry: { id }, entryBundle: envelope('atomic.vault.entry.bundle.v1', { entry: { frontmatter_json: JSON.stringify({
@@ -71,5 +81,5 @@ export function sourceClient(records = [], pair = { ...sourcePairFixture }) {
       document: { review: `urn:atomic:intent:${r.uid}`, subject: r.subjectRef, project: 'urn:atomic:project:TEST', outcome: 'approved' } }))) }; },
     generateReview: async () => { throw new Error('Must not generate a replacement report'); },
   };
-  return { client, calls, pair, records, response };
+  return { client, calls, pair, records, response, reviewSupport };
 }

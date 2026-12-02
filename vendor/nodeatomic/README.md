@@ -72,27 +72,36 @@ run on the first Atomic operation. Discovery failures are not cached.
 
 ### Validation and compatibility
 
-This consumer requires the **complete ReviewService** contract: generation,
-rendering, source preparation, pinned open/get, approval, inspection and legacy
-cleanup. It was regenerated and tested against the explicitly built Node-enabled
-local **Atomic v0.22.1** development artifact exposing that surface. Earlier
-generation-only v0.22.1 builds and the previously used published v0.22.0 runtime
-are not matching contracts. Supply a producer artifact or complete release with
-the exact generated descriptor; a version label alone or a CLI-only installation
-is not sufficient. Updating these bindings does not replace an installed runtime.
+Ordinary SCM uses the published **Atomic v0.22.0** baseline independently of
+reviews. Sherpa's vendored consumer validates each invoked method against its
+generated request/response contract rather than requiring equality of the entire
+producer descriptor. Unrelated/new services do not disable compatible methods;
+unknown or incompatible method contracts fail before native dispatch.
+
+Reviews require the **complete ReviewService** lifecycle: generation, rendering,
+source preparation, pinned open/get, approval, inspection and legacy cleanup.
+`AtomicRepository.requireReviewSupport()` checks that capability before host-side
+review reads. Native ReviewService calls enforce the same check. An unsupported
+runtime throws `ATOMIC_FEATURE_UNSUPPORTED` with `feature: 'reviews'`,
+`minimumVersion: '0.23.0'` and the installed version when known; ordinary compatible
+SCM remains usable. **0.23.0 is the upcoming public review release, not a published
+installation recommendation.** The tested review-enabled development build
+reports 0.22.1; native capabilities, not its version label, authorize review calls.
 
 Before loading a distributed runtime, nodeatomic checks its manifest schema,
 release identity fields, OS/CPU/target, Node-API requirement, library filename,
 binary SHA-256, and descriptor fingerprint. It loads the platform suffix directly
 with `process.dlopen` and verifies `call()` / `descriptor()` exports and the actual
-descriptor checksum. The full descriptor **must exactly match** the descriptor
-used to generate this nodeatomic build. Even an additive schema change currently
-requires regenerating/updating the consumer; OS/CPU matching alone is not enough.
-The JSON metadata and checksums are not signatures or independent signer trust.
+descriptor checksum against the manifest. Method compatibility additionally
+checks message closures, field and enum identities, oneofs, maps, and method
+options before dispatch. The loader's optional `expectedDescriptorSha256` still
+supports exact-descriptor checks for generation/build tools; normal dispatch
+uses method-scoped compatibility instead. The JSON metadata and checksums are
+not signatures or independent signer trust.
 
 Explicit development artifacts may lack a manifest, but still must load on this
-host, expose the Node API, and match the generated descriptor at runtime. If an
-adjacent manifest exists, the override cannot bypass its checks.
+host, expose the Node API, and satisfy method compatibility at runtime. If an
+adjacent manifest exists, the override cannot bypass its integrity checks.
 
 Importing nodeatomic or using its protobuf codecs does not load native code. The
 first Atomic operation loads and validates the library; successful loads are
@@ -100,6 +109,22 @@ cached for the process. Restart the extension host after an Atomic runtime updat
 Install new versions side by side; never overwrite a library that an editor may
 have mapped. A failed discovery attempt is not cached, so explicit configuration
 can be corrected before retrying.
+
+Sherpa retains its compatibility generator alongside the runtime. After updating
+the reviewed producer/codecs, regenerate using complete, explicitly selected
+producer and published-baseline installations:
+
+```sh
+node vendor/nodeatomic/dist/runtime/generate-contract.mjs \
+  /absolute/review-enabled-runtime /absolute/published-0.22.0-runtime
+```
+
+The only accepted alternate is the published 0.22.0 `InsertChanges` response,
+whose unchanged request and retained response fields are verified before allowing
+the absence of the two newer optional review-evidence outputs. Missing evidence
+is never approval. Other differences, including the unsupported
+`GetWorkflowSnapshot.reviewDocument` request field, remain incompatible. The
+generator refuses changes outside that explicit projection.
 
 The distributable npm package contains JavaScript/types/codecs, **not native
 binaries**. Atomic Sherpa vendors this consumer into its universal JavaScript-only
@@ -156,17 +181,17 @@ and be built with libatomic's `node` feature. On macOS it can be the unrenamed
 `liblibatomic.dylib`; on Linux `liblibatomic.so`; on Windows `libatomic.dll`.
 Changing its extension to `.node` doesn't change the binary's contents.
 
-`npm run build` uses the shared loader, generates protobuf codecs/types and a full
-descriptor fingerprint, then compiles TypeScript. The build-only helper can use
-`native/libatomic.node` if it was explicitly copied by `install:addon` and no
-runtime/CLI override is configured. Public runtime calls do not use this fallback.
-Set `ATOMIC_RUNTIME_DIR` or `LIBATOMIC_ADDON` during build to select a specific
-producer explicitly. The addon must include the basic
-mutation/query/view protobuf contract, the **complete ReviewService**, and corresponding LocalService dispatch;
-an older addon cannot serve these methods. A missing addon fails with installation
-instructions rather than attempting a source build. An incompatible addon fails
-while loading. `LIBATOMIC_ADDON` now selects an explicit artifact for runtime and
-code generation too; it does not implicitly install or rebuild anything.
+Upstream `npm run build` uses the shared loader, generates protobuf codecs/types
+and a full descriptor fingerprint, then compiles TypeScript. Refresh Sherpa's
+method-contract data from the same pinned producer when updating these codecs;
+ordinary Sherpa builds only bundle the already-vendored JavaScript. The build-only
+helper can use `native/libatomic.node` if explicitly copied by `install:addon` and
+no runtime/CLI override is configured. Public runtime calls do not use this fallback.
+Select a producer explicitly with `ATOMIC_RUNTIME_DIR` or `LIBATOMIC_ADDON`.
+Generating all current review bindings needs the complete ReviewService producer;
+using an existing consumer for ordinary SCM does not. Missing/integrity/platform
+failures reject loading; unsupported method contracts reject before that method's
+dispatch. No path implicitly installs or rebuilds a runtime.
 Restart processes using the addon before replacing it.
 
 ## Build the producer separately (local development only)

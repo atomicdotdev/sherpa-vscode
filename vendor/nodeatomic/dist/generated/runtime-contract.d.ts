@@ -1,1 +1,5 @@
-export declare const descriptorSha256 = "c9e38c199c8f7aa3bd2533346c3202498ecd2e407f024437940945afef704985";
+import type { ContractData } from '../runtime/contract.mjs';
+export declare const descriptorSha256: string;
+export declare const baselineDescriptorSha256: string;
+export declare const consumerContract: ContractData;
+export declare const alternateMethodContracts: Record<string, string[]>;

@@ -7,22 +7,24 @@ import { tmpdir } from 'node:os';
 import { mock } from 'bun:test';
 import { sourceClient, sourceReviewRecord, changeBytes } from './sourceReviewFixture.mjs';
 
-const commands = new Map(), panels = [], errors = [], output = [], writes = [], opened = [];
-let provider, target, duringSave, confirmation, reviewChoice;
+const commands = new Map(), panels = [], errors = [], notifications = [], progress = [], output = [], writes = [], opened = [];
+let provider, target, duringSave, confirmation, reviewChoice, errorChoice, diagnosticsShown = 0;
 const disposable = () => ({ dispose() {} });
 const workspace = { isTrusted: true, workspaceFolders: [], onDidChangeWorkspaceFolders: disposable, onDidGrantWorkspaceTrust: disposable,
   fs: { writeFile: async (uri, bytes) => writes.push({ uri, bytes }) } };
 mock.module('vscode', () => ({
   EventEmitter: class { event = () => disposable(); fire() {} dispose() {} }, ThemeIcon: class { constructor(id) { this.id = id; } },
   TreeItemCollapsibleState: { Expanded: 2, Collapsed: 1 }, ViewColumn: { Active: 1 }, ProgressLocation: { Notification: 15 }, workspace,
+  env: { remoteName: 'ssh-remote' },
   Uri: { file: fsPath => ({ scheme: 'file', fsPath }), joinPath: (root, ...parts) => ({ fsPath: join(root?.fsPath || '/extension', ...parts) }) },
   commands: { registerCommand: (id, handler) => { commands.set(id, handler); return disposable(); }, executeCommand: async (...args) => opened.push(args) },
   window: {
-    createOutputChannel: () => ({ appendLine: line => output.push(line), show() {}, dispose() {} }),
-    registerTreeDataProvider: (_id, value) => { provider = value; return disposable(); }, showErrorMessage: message => errors.push(message),
+    createOutputChannel: () => ({ appendLine: line => output.push(line), show() { diagnosticsShown++; }, dispose() {} }),
+    registerTreeDataProvider: (_id, value) => { provider = value; return disposable(); },
+    showErrorMessage: async (message, ...actions) => { errors.push(message); notifications.push({ message, actions }); return errorChoice; },
     showQuickPick: async items => items.find(item => item.record?.id === reviewChoice),
     showWarningMessage: async () => confirmation,
-    withProgress: async (_options, operation) => operation(), showSaveDialog: async () => { await duringSave?.(); return target; },
+    withProgress: async (options, operation) => { progress.push(options); return operation(); }, showSaveDialog: async () => { await duringSave?.(); return target; },
     createWebviewPanel: (type, title, _column, options) => {
       const panel = { type, title, options, renderCount: 0, reveals: 0,
         webview: { cspSource: 'local:', asWebviewUri: uri => ({ toString: () => `local:${uri.fsPath}` }),
@@ -40,11 +42,12 @@ const { RepositorySession } = await import('../src/atomic/model.ts');
 registerAtomicSourceControl({ subscriptions: [] });
 const done = sourceReviewRecord({ status: 'done' }), f = sourceClient([done]); f.pair.sourceStatus = 'done';
 const views = { views: [{ name: 'main', scope: 2, current: true }, { name: 'draft', scope: 1 }] };
-Object.assign(f.client, { views: { list: async () => views, switch: () => { throw new Error('Must not switch'); } },
-  status: async () => ({ view: 'main', files: [] }), log: async () => ({ entries: [{ hash: { value: changeBytes }, message: 'Recorded implementation' }] }),
-  record: async () => { throw new Error('Must not record'); }, add: async () => { throw new Error('Must not add'); } });
-const session = new RepositorySession('/repository', f.client); session.views = views; session.status = { view: 'main', files: [] };
-const owner = { session, scm: { inputBox: {}, dispose() {} }, tracked: {}, untracked: {}, watcher: disposable() };
+const normalCalls = [], status = { view: 'main', files: [] }, history = { entries: [{ hash: { value: changeBytes }, message: 'Recorded implementation' }] };
+Object.assign(f.client, { views: { list: async () => { normalCalls.push(['views']); return views; }, switch: () => { throw new Error('Must not switch'); } },
+  status: async () => { normalCalls.push(['status']); return status; }, log: async () => { normalCalls.push(['log']); return history; },
+  record: async () => { throw new Error('Must not record'); }, add: async paths => { normalCalls.push(['add', paths]); } });
+const session = new RepositorySession('/repository', f.client); await session.refresh();
+const owner = { session, scm: { inputBox: { enabled: true }, count: 0, dispose() {} }, tracked: { resourceStates: [] }, untracked: { resourceStates: [] }, watcher: disposable() };
 provider.repositories.set(session.root, owner);
 provider.loadConsumer = async () => { throw new Error('Must not discover a CLI/publisher'); };
 const review = commands.get('sherpaAtomic.reviewChange'), viewNodes = provider.getChildren()[0].children[0].children;
@@ -53,7 +56,43 @@ const rows = await provider.getChildren(viewNodes[0]), row = rows[0];
 assert.equal(row.contextValue, 'atomicChange'); assert.deepEqual(row.changeHash, changeBytes); assert.equal(row.owner, owner);
 assert.deepEqual(await provider.getChildren(row), [], 'A change row is not expanded as another view');
 await review(viewNodes[0]); assert.match(errors.pop(), /Select a recorded change/);
-await review(row); assert.deepEqual(errors, []); assert.equal(panels.length, 1);
+assert.equal(f.calls.length, 0, 'Invalid selection is rejected before probing review support');
+
+// Older baseline SCM stays available; unsupported Review Change stops before
+// progress, governance reads, review reads, panels or mutations.
+const cachedHistory = owner.viewHistory, tracked = owner.tracked.resourceStates, untracked = owner.untracked.resourceStates;
+f.reviewSupport.supported = false;
+for (const installedVersion of ['0.22.0', undefined]) {
+  f.reviewSupport.installedVersion = installedVersion;
+  const beforeCalls = f.calls.length, beforeNormal = normalCalls.length, beforeProgress = progress.length;
+  await review(row);
+  const message = errors.pop(); assert.match(message, /0\.23\.0/); assert.match(message, /extension host/i); assert.match(message, /restart/i);
+  if (installedVersion) assert.ok(message.includes(installedVersion));
+  else { assert.match(message, /version.*unknown/i); assert.doesNotMatch(message, /0\.22\./); }
+  assert.deepEqual(notifications.at(-1).actions, ['Installation Guide', 'View Diagnostics']);
+  assert.deepEqual(f.calls.slice(beforeCalls), [['support']]); assert.equal(normalCalls.length, beforeNormal);
+  assert.equal(progress.length, beforeProgress); assert.equal(panels.length, 0); assert.equal(opened.length, 0); assert.equal(writes.length, 0);
+  assert.equal(session.status, status); assert.equal(session.history, history); assert.equal(session.views, views); assert.equal(owner.viewHistory, cachedHistory);
+  assert.equal(owner.issue, undefined); assert.equal(owner.scm.inputBox.enabled, true); assert.equal(owner.scm.count, 0);
+  assert.equal(owner.tracked.resourceStates, tracked); assert.equal(owner.untracked.resourceStates, untracked);
+  assert.equal(provider.getChildren()[0].description, 'main');
+}
+const beforeOrdinary = normalCalls.length, beforeReview = f.calls.length;
+await commands.get('sherpaAtomic.add')({ owner, atomicPath: 'new.ts' });
+assert.deepEqual(normalCalls.slice(beforeOrdinary), [['add', ['new.ts']], ['status'], ['log'], ['views']]);
+await provider.refresh(owner); assert.equal(owner.issue, undefined); assert.equal(owner.scm.inputBox.enabled, true);
+assert.equal(session.history, history); assert.equal(f.calls.length, beforeReview, 'SCM refresh/add does not require review support');
+
+const requireSupport = f.client.requireReviewSupport;
+f.client.requireReviewSupport = () => { throw Object.assign(new Error('Native runtime load failed'), { code: 'ATOMIC_RUNTIME_LOAD' }); };
+await review(row); assert.match(errors.pop(), /Native runtime load failed/); assert.deepEqual(notifications.at(-1).actions, []);
+assert.equal(panels.length, 0); assert.equal(progress.length, 0); f.client.requireReviewSupport = requireSupport;
+
+// Native capabilities, not a semver cutoff in the host, authorize this dev build.
+f.reviewSupport.supported = true; f.reviewSupport.installedVersion = '0.22.1';
+const supportedCalls = f.calls.length;
+await review(row); assert.deepEqual(errors, []); assert.equal(panels.length, 1); assert.equal(progress.length, 1);
+assert.equal(f.calls[supportedCalls][0], 'support'); assert.equal(f.calls[supportedCalls + 1][0], 'change');
 const panel = panels[0];
 const action = async (p, name) => { await p.message({ type: 'review/ready' }); await p.message({ type: 'review/action', action: name, revision: p.data.revision }); };
 await panel.message({ type: 'review/ready' });
@@ -112,6 +151,22 @@ try {
   provider.repositories.delete(root);
 } finally { await rm(root, { recursive: true, force: true }); }
 
+// Recovery actions are explicit: only choosing the guide creates its script-free
+// panel; choosing diagnostics does not trigger discovery, RPCs or another review.
+f.reviewSupport.supported = false; f.reviewSupport.installedVersion = '0.22.0';
+const recoveryPanels = panels.length, recoveryCalls = f.calls.length, recoveryProgress = progress.length;
+errorChoice = 'Installation Guide'; await review(row); errors.pop();
+assert.equal(panels.length, recoveryPanels + 1); const guide = panels.at(-1);
+assert.equal(guide.type, 'sherpaAtomic.installGuide'); assert.equal(guide.options.enableScripts, false);
+assert.deepEqual(guide.options.enableCommandUris, ['sherpaAtomic.refresh', 'sherpaAtomic.showOutput']);
+assert.match(guide.webview.html, /0\.22\.0/); assert.match(guide.webview.html, /0\.23\.0/); assert.match(guide.webview.html, /not currently published/);
+assert.match(guide.webview.html, /remote: ssh-remote/); assert.match(guide.webview.html, /fully quit/i);
+const beforeDiagnostics = diagnosticsShown; errorChoice = 'View Diagnostics'; await review(row); errors.pop();
+assert.equal(diagnosticsShown, beforeDiagnostics + 1); assert.equal(panels.length, recoveryPanels + 1);
+assert.equal(progress.length, recoveryProgress); assert.deepEqual(f.calls.slice(recoveryCalls), [['support'], ['support']]);
+assert.equal(owner.issue, undefined); assert.equal(session.status, status); assert.equal(session.history, history);
+errorChoice = undefined; f.reviewSupport.supported = true;
+
 workspace.isTrusted = false; const before = f.calls.length; await review(row); assert.match(errors.pop(), /Trust this workspace/); assert.equal(f.calls.length, before); workspace.isTrusted = true;
 const get = f.client.getReview; f.client.getReview = async () => { throw new Error('lookup failed'); };
 await review(row); assert.match(errors.pop(), /lookup failed/); assert.equal(f.calls.filter(c => c[0] === 'prepare').length, 1); f.client.getReview = get;
@@ -125,4 +180,4 @@ const menu = manifest.contributes.menus['view/item/context'].find(item => item.c
 assert.match(menu.when, /viewItem == atomicChange$/); assert.ok(!manifest.contributes.commands.some(c => c.command === 'sherpaAtomic.reviewView'));
 assert.ok(output.some(line => line.includes('completed source review')));
 provider.dispose(); assert.ok(panels.every(p => p.disposed));
-console.log('Change/source review host passed: completed-first exact-pair reuse, retained judgments, no view menu/generation, explicit pinned opening, fixed UID/export, lookup/cancel/trust/owner/revision/disposal guards.');
+console.log('Change/source review host passed: feature-scoped runtime gate/recovery, intact baseline SCM, capable development runtime, completed-first exact-pair reuse, retained judgments, explicit pinned opening, fixed UID/export, lookup/cancel/trust/owner/revision/disposal guards.');

@@ -959,7 +959,7 @@
   "scripts": {
     "install:all": "npm ci",
     "test": "bun test scripts/",
-    "test:atomic": "bun test scripts/atomicIntent.test.mjs scripts/atomicIntentView.test.mjs scripts/intentMetadata.test.mjs scripts/workspaceIntents.test.mjs scripts/atomicCriterionNavigation.test.mjs scripts/atomicSourceControl.test.mjs scripts/atomicDiscovery.test.mjs scripts/atomicErrors.test.mjs scripts/atomicRuntimeCompatibility.test.mjs scripts/atomicEvidence.test.mjs scripts/atomicDraftView.test.mjs scripts/atomicChangeMetadata.test.mjs scripts/atomicBlastRadius.test.mjs scripts/atomicFileDiff.test.mjs scripts/atomicPlanContext.test.mjs scripts/atomicReviewDashboard.test.mjs scripts/atomicReviewReuse.test.mjs scripts/atomicSourceReview.test.mjs scripts/atomicReviewAnalysis.test.mjs",
+    "test:atomic": "bun test scripts/atomicIntent.test.mjs scripts/atomicIntentView.test.mjs scripts/intentMetadata.test.mjs scripts/workspaceIntents.test.mjs scripts/atomicCriterionNavigation.test.mjs scripts/atomicSourceControl.test.mjs scripts/atomicDiscovery.test.mjs scripts/atomicErrors.test.mjs scripts/atomicEvidence.test.mjs scripts/atomicDraftView.test.mjs scripts/atomicChangeMetadata.test.mjs scripts/atomicBlastRadius.test.mjs scripts/atomicFileDiff.test.mjs scripts/atomicPlanContext.test.mjs scripts/atomicReviewDashboard.test.mjs scripts/atomicReviewReuse.test.mjs scripts/atomicSourceReview.test.mjs scripts/atomicReviewAnalysis.test.mjs",
     "test:atomic:review:browser": "bun scripts/atomicReviewBrowserSmoke.mjs",
     "test:atomic:review:native": "bun scripts/atomicReviewNativeSmoke.mjs",
     "test:atomic:review:source:native": "bun scripts/atomicSourceReviewNativeSmoke.mjs",

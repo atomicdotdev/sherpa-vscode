@@ -1,58 +1,180 @@
-# Review-enabled VSIX runtime rollout
+# Feature-scoped runtime compatibility and rollout
 
 The universal Sherpa VSIX carries JavaScript and protobuf codecs, not Atomic's
-CLI or native library. Installing the VSIX does not update the host's Atomic
-installation. The current consumer extends `NODE::continuouslee::4`'s generation
-contract with `NODE::continuouslee::6`'s complete review surface. Sherpa's local
-compatibility patch keeps ordinary SCM on the published 0.22.0 baseline while
-requiring the full native review capability only when reviews are requested.
+CLI or native library. A build, package, vendor refresh or VSIX installation does
+not install or activate a host runtime. This source change does not register an
+installation, publish a release or change a loaded editor process.
 
-## Complete-review binding update
+## Canonical compatibility policy
 
-The consumer now generates the full ReviewService message/enum closure and
-exposes `generateReview`, `renderReview`, `prepareSourceReview`, `openReview`,
-`getReview`, `approveReview`, `inspectReviews` and `cancelReviewJob`. A
-generation-only runtime cannot perform this lifecycle, even with the same
-v0.22.1 version label. The upcoming public review minimum is **0.23.0**; it is not
-currently published. Compatible development builds can expose the capability
-below that version. Method compatibility is validated before native dispatch,
-and platform/manifest/binary/descriptor integrity checks remain mandatory.
+The independent SCM baseline is published **Atomic 0.22.0**. The upcoming public
+review minimum is **0.23.0**. Reviews require all eight compatible unary native
+methods: `GenerateReview`, `RenderReview`, `PrepareSourceReview`, `GetReview`,
+`InspectReviews`, `OpenReview`, `ApproveReview`, and `CancelReviewJob`. A compatible
+development **0.22.1** producer can satisfy that capability. Neither a higher
+version label nor a generation-only review descriptor is sufficient.
 
-For a development check, supply a freshly built producer artifact explicitly:
+Runtime manifest, OS/CPU/Node-API, library integrity, native exports and loaded
+descriptor-versus-manifest checks remain enforced. Consumer compatibility uses
+canonical per-method request/response dependency fingerprints, including custom
+option bytes and their extension/enum semantics. Unrelated additions or changes
+do not invalidate unchanged SCM methods. Unknown, streaming or incompatible calls
+are rejected before dispatch; missing/partial/incompatible reviews report
+`ATOMIC_FEATURE_UNSUPPORTED` with the public minimum and installed version when
+known. Failed review checks do not invalidate successful loader/method caches.
+The low-level loader's exact full-descriptor check remains an explicit opt-in.
+There is no CLI fallback, semver-only gate, automatic install or automatic retry.
+
+## Source build and pinned baseline
+
+`ts/runtime` is the canonical matcher/loader source. `npm run test:unit` exercises
+runtime, build-boundary, review-codegen and compatibility tests directly before
+generated artifacts or native codegen exist. Normal generation/build selects
+**one current producer** with the full review contract; it never needs a second
+baseline native installation. For example, with `LIBATOMIC_ADDON` unset:
 
 ```sh
-LIBATOMIC_ADDON=/absolute/path/to/new/libatomic.dylib npm run build
-LIBATOMIC_ADDON=/absolute/path/to/new/libatomic.dylib \
-  ATOMIC_BIN=/absolute/path/to/matching/atomic npm test
+npm ci
+npm run test:unit
+ATOMIC_RUNTIME_DIR=/absolute/path/to/current-runtime npm run build
+ATOMIC_RUNTIME_DIR=/absolute/path/to/current-runtime \
+  ATOMIC_BIN=/absolute/path/to/current-runtime/atomic npm test
+npm pack --dry-run
 ```
 
-Do not set `ATOMIC_RUNTIME_DIR` together with `LIBATOMIC_ADDON`. These commands
-regenerate/build the consumer, not the producer, and do not install a runtime.
-`ATOMIC_BIN` is used by tests to provision disposable fixtures, not by review
-wrappers. Current producer lifecycle-dispatch limitations can still fail the
-separate lifecycle integration tests; do not add a CLI fallback or downgrade the
-review contract to make them pass.
+Codecs/types, current full descriptor provenance and canonical method contracts
+are regenerated together from the selected library's embedded descriptor. No
+handwritten production schema or native binary belongs in the consumer package.
+Vendor the built package from committed nodeatomic source without downstream
+runtime patches. Do not change only a compatibility hash to force acceptance.
 
-Before a VSIX rollout, verify both the supported ordinary-SCM baseline and the
-review-enabled producer. The historical validation records below refer to their
-original artifacts; they do not attest this compatibility patch or imply that
-updating bindings replaces a loaded editor runtime. See README's complete review
-workflow for opaque subjects, exact retries and explicit human approval.
+The audited published baseline reference is committed independently of the
+current producer:
+
+- Baseline: **0.22.0**.
+- Full descriptor SHA-256:
+  `7f20692aca8ff40b81361a190672cbd4aa0d1388420c0b5e9f6fc86b8018e8dd`.
+- `InsertChanges` method fingerprint:
+  `2abf7f8d99ae524cdda46766d68ac5bc6574daaa940b98492098e693c185e588`.
+- Current complete-review descriptor SHA-256:
+  `c9e38c199c8f7aa3bd2533346c3202498ecd2e407f024437940945afef704985`.
+  This identifies the supplied development contract, not a published release or
+  an assertion that an editor has loaded it. The historical producer record below
+  preserves the earlier provenance associated with this descriptor.
+
+The sole insertion alternate projects away only optional response fields **13
+`review_decision`** and **14 `review_approval`**, then requires the resulting method
+fingerprint to equal the committed baseline pin. Requests, fences, all retained
+fields and options must be identical. No arbitrary optional omission is allowed.
+Both the projection guard and reference comparison must pass before emission.
+
+Native descriptors prove a schema, not implementation coverage. Earlier local
+artifacts omitted lifecycle dispatch despite advertising it. Keep real native
+lifecycle, review approval/replay/lease and repository tests enabled; do not
+suppress native failures or substitute mock echoes. Current validation results
+must be recorded separately after the actual selected artifact has been tested.
+
+## Current local source-cutover validation
+
+On macOS ARM64 with Node v24.14.1, the canonical source cutover passed:
+
+- `npm run test:unit`: **100 passed**, without native code generation.
+- Code generation and TypeScript build using one manifest-bearing producer.
+- Full native suite: **144 passed, 0 failed, 0 skipped**, including lifecycle
+  provenance, exact review preparation/open/get, fixture approval, replay/leases,
+  actual installed-library discovery, and read-only database checks.
+- `npm audit --omit=dev --audit-level=low`: **0 vulnerabilities**.
+- `npm pack --dry-run`: **21 files**, including matcher/loader modules and
+  declarations; no native library, runtime manifest, vault or database.
+
+The selected unmodified Atomic producer is
+`95a6fb1a001da8fb8fb46cc0ead87830c357db69` (development **0.22.1**), with the
+complete-review descriptor above and library SHA-256
+`34165ac2096760979d37d0a8937001fc5e4d92e80afb7c5ddb8b6feb1a186390`.
+Fixtures use isolated repositories and signing identities, not production approval.
+The CI matrix checks source-level contracts on Node 18/22 across macOS, Linux and
+Windows; it is not a cross-platform native/Electron lifecycle claim. This work
+does not activate a runtime, merge a PR or publish a release.
+
+## Historical evidence (not current validation)
+
+The following records describe earlier workstations, artifacts and approved
+actions. They do not attest this compatibility cutover, the current package/VSIX,
+or current runtime activation. Historical release observations are not current
+installation recommendations.
+
+### Historical local pre-push validation — 2026-12-02 UTC
+
+`NODE::continuouslee::7` validates a fresh **local candidate**, not an activated
+installation or published release. On macOS ARM64, Node v26.7.0/npm 11.19.0:
+
+- Clean `npm ci`, descriptor/code generation and strict TypeScript build passed.
+- Full `npm test`: **73 passed, 0 failed, 0 skipped**, including actual lifecycle
+  recording/provenance, review approval/replay and both manifest-bearing runtime
+  discovery checks that were previously skipped with a raw addon override.
+- The only dependency lock change updates transitive dev dependency `markdown-it`
+  from 14.3.2 to compatible 14.3.3; `npm audit --audit-level=high` reports **0
+  vulnerabilities**. Existing upstream `inflight`/`glob` deprecation notices
+  remain warnings, not suppressed tests or audit findings.
+- `npm pack --dry-run` contains 17 files, including built JS/types/codecs/runtime
+  loader and docs, and no native binaries, runtime manifest, vault or database.
+
+The matching producer was built separately with locked CLI and Node-feature
+commands, then staged with the official packaging tool. Producer validation
+passed 21 lifecycle/routing/health/embedded-service cases, 5 session-ID cases,
+11 packaging cases, targeted strict Clippy and formatting checks. The session-ID
+repair also prevents a UTF-8 boundary panic while reporting oversized IDs.
+Producer Rust was 1.99.1; the full producer workspace, minimum-toolchain matrix,
+other real host platforms and Catalyst/Electron UI were not run in this check.
+The CLI linker emitted a non-fatal large-unwind-table warning.
+
+Retained candidate directory for this run:
+`/private/var/folders/hl/fwbg_jc93tvgz43rj7t25x240000gn/T/opencode/nodeatomic-local-ci-WA923Z/runtime`.
+It contains the separately built `atomic`, `libatomic.dylib` and generated
+`libatomic-runtime.json`. Manifest inputs:
+
+- Version label: `0.22.1`; target: `aarch64-apple-darwin`; Node-API: 8.
+- Producer base Git revision: `c2e046d398b4ad15cf9d94fea59918d94712111a`.
+- Library SHA-256: `dd0c1497fb1df6e4948d561f57b997c86dcd2a4e2e6df097deedaa4dbd4f76c6`.
+- Descriptor SHA-256: `c9e38c199c8f7aa3bd2533346c3202498ecd2e407f024437940945afef704985`.
+
+The producer repair was a local Atomic working-copy change during compilation;
+the base Git revision and version label do **not** identify a published artifact
+containing that repair. Preserve the binary/descriptor evidence and include the
+producer change when preparing the matching release or CI input.
+
+To repeat against an explicitly supplied complete candidate, with
+`LIBATOMIC_ADDON` unset:
+
+```sh
+npm ci
+npm audit --audit-level=high
+ATOMIC_RUNTIME_DIR=/absolute/path/to/candidate \
+  ATOMIC_BIN=/absolute/path/to/candidate/atomic npm test
+npm pack --dry-run --json
+```
+
+Integration tests should run without the outer coding session's
+`ATOMIC_SESSION_ID`/`OPENCODE_SESSION_ID`/`ATOMIC_AGENT_IDENTITY`, and with a
+disposable `ATOMIC_CONFIG_DIR`, so fixture operations cannot capture a real
+session or use user credentials. At the time of this historical run there was no
+checked-in hosted CI workflow; these results describe its local gates, not the
+current CI definition. No push, installation registration, shell configuration,
+release publication or VSIX activation was performed in that run.
 
 ## Distribution contract
 
-Release a matching pair:
+Distribute a tested producer and compatible consumer:
 
 1. **Atomic producer:** a complete platform archive containing `atomic`
    (`atomic.exe` on Windows), the Node-enabled platform library, and
    `libatomic-runtime.json`. Build the CLI and library separately from the same
    pinned revision. The existing producer packaging tool calculates the library
    and full descriptor SHA-256 values; do not hand-edit those checksums.
-2. **Consumer/VSIX:** generate nodeatomic's codecs and method-contract data from
-   pinned producer descriptors, retaining only explicitly validated baseline
-   alternatives. Vendor the consumer and regeneration tooling into Sherpa, then
-   package the universal VSIX. Do not accept arbitrary version labels or silently
-   drop unsupported request fields to make a runtime pass.
+2. **Consumer/VSIX:** generate nodeatomic's codecs, descriptor provenance and
+   method contracts together from the selected current producer, vendor that
+   committed-source build into Sherpa, and package the universal VSIX. Compatibility
+   with baseline SCM remains independent of the optional review capability.
 
 Install the complete native archive outside the extension using Atomic's
 installer. Its `runtime_dir` registration lets an editor launched normally find
@@ -79,7 +201,7 @@ stale environment variable. Inspect the **extension host's** environment, not
 only a build terminal. Remote extension hosts need their own installed runtime.
 The registration is discovery metadata, not a signature or authenticity proof.
 
-Before this rehearsal, `/Users/leefaus/.zprofile` exported a development
+In the historical rehearsal, `/Users/leefaus/.zprofile` exported a development
 `ATOMIC_RUNTIME_DIR` ending in `local-0.20.0-20261025`. The existing install record
 was CLI-only and had no `runtime_dir`. Clearing the override alone fell through
 to a development CLI on PATH without adjacent runtime metadata. Neither path
@@ -103,19 +225,18 @@ The published latest release observed during this rehearsal was v0.22.1 at
 `bf9893adb57dccbaa8f7e14277e02d060d74bf53`, while the local review-enabled
 producer checkout was `e55b6c0f0ff7e9eb2feb9911210a59e2c1452882`, also identifying
 as v0.22.1. **The same version label is not evidence of a matching contract.**
-Do not tell users to install an arbitrary v0.22.1 archive as a guaranteed review
-fix. Ordinary SCM supports the published 0.22.0 baseline; reviews require the
-compatible lifecycle planned for 0.23.0. Verify that complete producer release
-before recommending it as an available public review installation.
+Do not tell users to install an arbitrary v0.22.1 archive as a guaranteed fix;
+publish and verify the matching producer release before external VSIX rollout.
+The historical Sherpa installation guide recommended v0.22.0; it remains the SCM
+baseline, not a promise that its runtime exposes the optional review capability.
 
 ## Validation gates
 
 - Resolve and load the registered runtime with all three overrides removed.
-- Verify the manifest, library checksum and loaded descriptor integrity, then
-  validate the invoked method's request/response closure against the consumer.
-- Run ordinary SCM and unsupported-review refusal on the published 0.22.0
-  baseline; confirm SCM is still usable afterward. Exercise a real review on the
-  review-enabled producer, not just an import or an unknown-method refusal.
+- Verify the selected manifest, library and loaded descriptor integrity, then
+  verify per-method consumer compatibility (not whole-consumer hash equality).
+- Run a real `generateReview` against a temporary recorded repository, not just
+  an import or unknown-method error smoke.
 - Extract the exact VSIX and exercise its bundled consumer against the registered
   runtime, explicitly enabling native smoke even without an environment override.
   Also verify that the archive contains no native binaries or target metadata.
@@ -127,20 +248,23 @@ before recommending it as an available public review installation.
   before claiming distributed support. No cross-platform claim follows from this
   local macOS rehearsal.
 
-The selected producer currently rejects the existing local
-`/atomic.ProvenanceService/DispatchTurnEvent` method. Review-generation tests pass,
-but the two lifecycle integration tests fail. Track that producer limitation;
-do not silently skip those tests or claim the whole native API is release-ready.
+In the earlier recorded rehearsal, the selected producer rejected the existing
+local `/atomic.ProvenanceService/DispatchTurnEvent` method: review-generation
+tests passed but two lifecycle tests failed. The historical local CI candidate
+included the producer repair and passed those cases; a different installed
+artifact does not acquire that fix merely because this source was updated. Never
+suppress those tests or infer cross-platform/extension-host release readiness
+from a local consumer pass alone.
 
 ## Rollback
 
 Restore the preserved previous install record and shell profile, then fully
-restart Catalyst. That restores the prior runtime selection; it does **not** make
-the new VSIX compatible with the old descriptor. To restore a working old pairing,
-also reinstall the previously compatible VSIX/consumer. Keep both native
-installations available until the new host checks have passed.
+restart Catalyst. This restores prior runtime selection, not arbitrary method
+compatibility. Baseline SCM and review support must be assessed separately; for
+an older consumer pairing, also restore the tested VSIX. Keep versioned native
+installations until the relevant host checks have passed.
 
-## November 30 local activation evidence
+### Historical November 30 local activation evidence
 
 Follow-up intent: `NODE::continuouslee::5` (intent 4 remains unchanged).
 

@@ -17,9 +17,14 @@ export interface ContractData {
     references: string[];
   }>;
 }
+export interface MethodContract {
+  fingerprint: string;
+  unary: boolean;
+}
 export function readContract(bytes: Uint8Array): ContractData;
 export class ContractIndex {
   constructor(data: ContractData);
   typeClosure(name: string): [string, string][];
-  method(name: string): { fingerprint: string; unary: boolean } | undefined;
+  method(name: string): MethodContract | undefined;
 }
+export function methodContracts(data: ContractData): Record<string, MethodContract>;

@@ -34,7 +34,7 @@ function fileContext(file) {
   };
 }
 
-/** Produce the shared, auditable representation emitted by generate-contract.mjs. */
+/** Produce the shared representation used by runtime matching and codegen. */
 export function readContract(bytes) {
   let set;
   try {
@@ -174,4 +174,10 @@ export class ContractIndex {
     this.#methods.set(name, value);
     return value;
   }
+}
+
+/** Compile expected method closures once at build time, not on client startup. */
+export function methodContracts(data) {
+  const index = new ContractIndex(data);
+  return Object.fromEntries(Object.keys(data.methods).sort().map((name) => [name, index.method(name)]));
 }

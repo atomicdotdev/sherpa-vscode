@@ -1,4 +1,3 @@
-import { consumerContract, alternateMethodContracts } from '../generated/runtime-contract.js';
 import { ContractIndex, readContract } from './contract.mjs';
 import { AtomicRuntimeError, loadRuntime } from './loader.mjs';
 
@@ -10,13 +9,13 @@ const reviewMethods = [
 
 class MethodContractMismatch extends AtomicRuntimeError {
   constructor(method) {
-    super('ATOMIC_RUNTIME_CONTRACT', `The installed Atomic runtime does not implement a compatible protobuf contract for ${method}. Update Atomic on the extension host and fully restart VS Code.`);
+    super('ATOMIC_RUNTIME_CONTRACT', `The installed Atomic runtime does not implement a compatible protobuf contract for ${method}. Update Atomic and fully restart the consuming process.`);
   }
 }
 
 function reviewUnsupported(version, cause) {
   const installed = version ? `Atomic ${version}` : 'unknown';
-  const error = new Error(`Reviews require Atomic 0.23.0 or later. Installed runtime: ${installed}. Upgrade Atomic on the extension host and fully restart VS Code.`, { cause });
+  const error = new Error(`Reviews require Atomic 0.23.0 or later. Installed runtime: ${installed}. Upgrade Atomic and fully restart the consuming process.`, { cause });
   error.code = 'ATOMIC_FEATURE_UNSUPPORTED';
   error.feature = 'reviews';
   error.minimumVersion = '0.23.0';
@@ -24,13 +23,11 @@ function reviewUnsupported(version, cause) {
   return error;
 }
 
-/** One lazy consumer instance. Dependency injection is confined to this internal
- * module so behavioral tests exercise the same loader/cache/gates as native.js.
+/** One lazy consumer instance, using method contracts compiled at build time.
  * Successfully loaded libraries survive an unsupported optional feature.
+ * No generated imports: the matcher can also be exercised without codegen.
  */
-export function createRuntimeClient({ load = loadRuntime, contract = consumerContract,
-  alternatives = alternateMethodContracts } = {}) {
-  const expected = new ContractIndex(contract);
+export function createRuntimeClient({ methods, alternatives = {}, load = loadRuntime }) {
   let loaded;
   let reviewFailure;
   let reviewsSupported = false;
@@ -47,7 +44,7 @@ export function createRuntimeClient({ load = loadRuntime, contract = consumerCon
 
   function requireMethod(current, method) {
     if (supportedMethods.has(method)) return;
-    const wanted = expected.method(method);
+    const wanted = methods[method];
     const actual = wanted ? current.index.method(method) : undefined;
     if (!wanted?.unary || !actual?.unary || (wanted.fingerprint !== actual.fingerprint &&
       !alternatives[method]?.includes(actual.fingerprint))) {

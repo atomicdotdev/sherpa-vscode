@@ -72,36 +72,41 @@ run on the first Atomic operation. Discovery failures are not cached.
 
 ### Validation and compatibility
 
-Ordinary SCM uses the published **Atomic v0.22.0** baseline independently of
-reviews. Sherpa's vendored consumer validates each invoked method against its
-generated request/response contract rather than requiring equality of the entire
-producer descriptor. Unrelated/new services do not disable compatible methods;
-unknown or incompatible method contracts fail before native dispatch.
-
-Reviews require the **complete ReviewService** lifecycle: generation, rendering,
-source preparation, pinned open/get, approval, inspection and legacy cleanup.
-`AtomicRepository.requireReviewSupport()` checks that capability before host-side
-review reads. Native ReviewService calls enforce the same check. An unsupported
-runtime throws `ATOMIC_FEATURE_UNSUPPORTED` with `feature: 'reviews'`,
-`minimumVersion: '0.23.0'` and the installed version when known; ordinary compatible
-SCM remains usable. **0.23.0 is the upcoming public review release, not a published
-installation recommendation.** The tested review-enabled development build
-reports 0.22.1; native capabilities, not its version label, authorize review calls.
+The SCM baseline is **Atomic 0.22.0**. Reviews have an upcoming public minimum
+of **Atomic 0.23.0**, and require the complete compatible eight-method native
+ReviewService: generation, rendering, source preparation, pinned open/get,
+approval, inspection and legacy cleanup. A development **0.22.1** artifact can
+provide that capability, but a version label alone never authorizes a method.
+Missing, partial, streaming or incompatible review contracts fail locally with
+`ATOMIC_FEATURE_UNSUPPORTED` (`feature: 'reviews'`, `minimumVersion: '0.23.0'`,
+and `installedVersion` when known), without disabling compatible SCM operations.
+`AtomicRepository.requireReviewSupport()` checks this capability without dispatch.
 
 Before loading a distributed runtime, nodeatomic checks its manifest schema,
-release identity fields, OS/CPU/target, Node-API requirement, library filename,
-binary SHA-256, and descriptor fingerprint. It loads the platform suffix directly
-with `process.dlopen` and verifies `call()` / `descriptor()` exports and the actual
-descriptor checksum against the manifest. Method compatibility additionally
-checks message closures, field and enum identities, oneofs, maps, and method
-options before dispatch. The loader's optional `expectedDescriptorSha256` still
-supports exact-descriptor checks for generation/build tools; normal dispatch
-uses method-scoped compatibility instead. The JSON metadata and checksums are
-not signatures or independent signer trust.
+release identity fields, OS/CPU/target, Node-API requirement, library filename and
+binary SHA-256. It loads the platform suffix directly with `process.dlopen`,
+checks `call()` / `descriptor()` exports and verifies the actual full descriptor
+checksum against the **selected runtime's manifest**. These integrity checks
+remain mandatory; checksums are not signatures or independent signer trust.
+
+Consumer compatibility is checked per unary method against generated canonical
+fingerprints of its request/response dependency closure, including oneofs, maps,
+enums, defaults and raw custom options plus their declaration contracts. Unrelated
+RPC additions or changes do not invalidate unchanged SCM calls. Unknown,
+streaming and incompatible methods are rejected before native dispatch. The
+low-level loader still offers `expectedDescriptorSha256` for explicit exact-
+descriptor opt-in; normal calls do not require whole-consumer fingerprint equality.
+
+One audited alternate supports published 0.22.0 `InsertChanges`: only missing
+optional response fields 13 (`review_decision`) and 14 (`review_approval`) are
+allowed. Requests, fences, retained fields and options must remain identical.
+Code generation projects the current method and compares it to the committed
+baseline fingerprint; this is not a general allowance for optional omissions.
 
 Explicit development artifacts may lack a manifest, but still must load on this
-host, expose the Node API, and satisfy method compatibility at runtime. If an
-adjacent manifest exists, the override cannot bypass its integrity checks.
+host, expose the Node API and satisfy the method compatibility checks. An adjacent
+manifest cannot be bypassed by an override. No CLI fallback, automatic install,
+automatic retry or semver-only compatibility decision is used.
 
 Importing nodeatomic or using its protobuf codecs does not load native code. The
 first Atomic operation loads and validates the library; successful loads are
@@ -109,22 +114,6 @@ cached for the process. Restart the extension host after an Atomic runtime updat
 Install new versions side by side; never overwrite a library that an editor may
 have mapped. A failed discovery attempt is not cached, so explicit configuration
 can be corrected before retrying.
-
-Sherpa retains its compatibility generator alongside the runtime. After updating
-the reviewed producer/codecs, regenerate using complete, explicitly selected
-producer and published-baseline installations:
-
-```sh
-node vendor/nodeatomic/dist/runtime/generate-contract.mjs \
-  /absolute/review-enabled-runtime /absolute/published-0.22.0-runtime
-```
-
-The only accepted alternate is the published 0.22.0 `InsertChanges` response,
-whose unchanged request and retained response fields are verified before allowing
-the absence of the two newer optional review-evidence outputs. Missing evidence
-is never approval. Other differences, including the unsupported
-`GetWorkflowSnapshot.reviewDocument` request field, remain incompatible. The
-generator refuses changes outside that explicit projection.
 
 The distributable npm package contains JavaScript/types/codecs, **not native
 binaries**. Atomic Sherpa vendors this consumer into its universal JavaScript-only
@@ -138,21 +127,22 @@ installations are not sufficient.
 checkout, or builds native code.** Its inputs are a compiled addon and its own
 JavaScript dependencies. The projects need not be siblings.
 
-To regenerate against a matching released contract, extract its complete archive
-for the build host, verify its published checksum, then run (the release must
-include the complete ReviewService):
+To regenerate, supply one current producer artifact exposing the complete
+ReviewService. Extract its complete archive for the build host and verify its
+published checksum, or supply an explicitly built development artifact:
 
 ```sh
 npm ci
-ATOMIC_RUNTIME_DIR=/absolute/path/to/matching-atomic-release npm run build
-ATOMIC_RUNTIME_DIR=/absolute/path/to/matching-atomic-release \
-  ATOMIC_BIN=/absolute/path/to/matching-atomic-release/atomic npm test
+ATOMIC_RUNTIME_DIR=/absolute/path/to/current-atomic-runtime npm run build
+ATOMIC_RUNTIME_DIR=/absolute/path/to/current-atomic-runtime \
+  ATOMIC_BIN=/absolute/path/to/current-atomic-runtime/atomic npm test
 ```
 
-For the current local development contract, use the separate producer build
-below. The generator reads the supplied library's embedded descriptor and regenerates
-both codecs/types and the compatibility fingerprint. Never update the fingerprint
-alone to bypass a contract mismatch.
+Every normal build needs only that selected current producer, not a second
+baseline native installation. The independently audited 0.22.0 reference is
+committed as hashes. The generator reads the selected library's embedded
+descriptor and regenerates codecs/types, per-method contracts and the guarded
+insertion alternate together. Never change a hash alone to bypass a mismatch.
 
 Review message generation validates all eight supported ReviewService methods,
 then imports their complete message/enum dependency closure from that descriptor.
@@ -181,17 +171,19 @@ and be built with libatomic's `node` feature. On macOS it can be the unrenamed
 `liblibatomic.dylib`; on Linux `liblibatomic.so`; on Windows `libatomic.dll`.
 Changing its extension to `.node` doesn't change the binary's contents.
 
-Upstream `npm run build` uses the shared loader, generates protobuf codecs/types
-and a full descriptor fingerprint, then compiles TypeScript. Refresh Sherpa's
-method-contract data from the same pinned producer when updating these codecs;
-ordinary Sherpa builds only bundle the already-vendored JavaScript. The build-only
-helper can use `native/libatomic.node` if explicitly copied by `install:addon` and
-no runtime/CLI override is configured. Public runtime calls do not use this fallback.
-Select a producer explicitly with `ATOMIC_RUNTIME_DIR` or `LIBATOMIC_ADDON`.
-Generating all current review bindings needs the complete ReviewService producer;
-using an existing consumer for ordinary SCM does not. Missing/integrity/platform
-failures reject loading; unsupported method contracts reject before that method's
-dispatch. No path implicitly installs or rebuilds a runtime.
+`npm run build` uses the shared loader, generates protobuf codecs/types, full
+descriptor provenance and per-method compatibility contracts, then compiles
+TypeScript. Source matcher tests import `ts/runtime/*.mjs` directly and require
+neither generated artifacts nor native code generation. The build-only helper can use
+`native/libatomic.node` if it was explicitly copied by `install:addon` and no
+runtime/CLI override is configured. Public runtime calls do not use this fallback.
+Set `ATOMIC_RUNTIME_DIR` or `LIBATOMIC_ADDON` during build to select a specific
+producer explicitly. The addon must include the basic
+mutation/query/view protobuf contract, the **complete ReviewService**, and corresponding LocalService dispatch;
+an older addon cannot serve these methods. A missing addon fails with installation
+instructions rather than attempting a source build. An incompatible addon fails
+while loading. `LIBATOMIC_ADDON` now selects an explicit artifact for runtime and
+code generation too; it does not implicitly install or rebuild anything.
 Restart processes using the addon before replacing it.
 
 ## Build the producer separately (local development only)
@@ -232,7 +224,7 @@ producer. Runtime manifest/hash checks validate that supplied installation, not
 the authenticity of a download. For tests:
 
 ```sh
-npm run test:runtime # resolver/build-tool unit tests; no native library required
+npm run test:unit # source runtime/build/review-contract/compatibility tests; no native codegen
 ATOMIC_RUNTIME_DIR=/absolute/path/to/atomic-install npm test
 ```
 
@@ -542,12 +534,14 @@ consent. The editor host must authorize its commands. Producer review mutations
 require private in-process context and reject bare network/sandbox calls; codec
 generation alone grants no remote signing authority.
 
-**Remaining producer limitation:** the local v0.22.1 artifact used for review
-validation supports the complete ReviewService but rejects the existing
-`/atomic.ProvenanceService/DispatchTurnEvent` local method as unsupported. The two
-native lifecycle tests therefore fail against this artifact; the review unit,
-type and native integration tests pass. Restoring producer lifecycle dispatch is
-separate work, not a client fallback or a reason to bypass descriptor checks.
+**Producer requirement:** the runtime must also implement the existing
+`/atomic.ProvenanceService/DispatchTurnEvent` embedded route. An earlier local
+v0.22.1 build advertised that method in its descriptor but did not dispatch it.
+The producer repair under `ATOM::continuouslee::185` restores the canonical
+handler and validation; the historical validation record in the rollout document
+reports its native lifecycle results. A matching descriptor proves schema compatibility, not implementation
+coverage. Keep the full native tests enabled—never add a CLI fallback, downgrade
+the review contract or accept those lifecycle failures as a passing gate.
 
 ### Turn lifecycle and provenance
 

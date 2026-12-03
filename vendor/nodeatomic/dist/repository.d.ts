@@ -89,9 +89,7 @@ export declare class AtomicRepository {
     readonly reference: Contract.RepositoryRef;
     readonly workspace: Contract.WorkspaceInfo | undefined;
     constructor(reference: Contract.RepositoryRef, workspace: Contract.WorkspaceInfo | undefined);
-    /** Validate the complete native review lifecycle without issuing any RPC.
-     * Unsupported runtimes throw ATOMIC_FEATURE_UNSUPPORTED with upgrade details.
-     */
+    /** Validate the complete native review lifecycle without issuing any RPC. */
     requireReviewSupport(): void;
     /** Track explicit working-copy paths; no implicit add-all or CLI fallback. */
     add(paths: string[], options?: AddOptions): Promise<Contract.AddFilesResponse>;

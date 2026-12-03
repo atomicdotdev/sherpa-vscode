@@ -238,18 +238,21 @@ The minimum editor, VS Code 1.101.0, bundles Electron 35.5.1 and Node 22.15.1. P
 
 The vendored generated codecs include the complete-review local Atomic v0.22.1
 contract (descriptor `c9e38c199c8f7aa3bd2533346c3202498ecd2e407f024437940945afef704985`).
-This repository supplies feature-scoped runtime compatibility checks alongside
-those codecs; see `vendor/nodeatomic/NOTICE` for exact artifact and producer
-provenance. Published v0.22.0 is the independent baseline for ordinary SCM, not a
+nodeatomic supplies the feature-scoped runtime compatibility checks alongside
+those codecs, built from the committed upstream source without downstream patches;
+see `vendor/nodeatomic/NOTICE` for exact package and producer provenance.
+Published v0.22.0 is the independent baseline for ordinary SCM, not a
 requirement to implement reviews. The complete native ReviewService contract is
 checked separately before any review dispatch. The tested development runtime
 can provide that contract while reporting v0.22.1; arbitrary v0.22.1 archives,
 including the earlier generation-only runtime, do not thereby gain review
 support. The public review minimum v0.23.0 is upcoming and not currently published.
-To adopt different native methods, regenerate upstream codecs and descriptor
-metadata together, refresh the built vendored package, and update this repo's
-compatibility checks. Never edit only a fingerprint, authorize support from a
-version label, or weaken integrity/platform/manifest or method-contract checks.
+To adopt different native methods, regenerate upstream codecs and method-contract
+metadata together, run nodeatomic's compatibility/native suites, then refresh its
+unmodified packed package here. Sherpa keeps host upgrade-guidance coverage and
+native compatibility smokes; matcher/codegen tests live upstream. Never edit only
+a fingerprint, authorize support from a version label, or weaken integrity,
+platform, manifest or method-contract checks.
 The VSIX does not install or activate a native runtime. Fully restart Catalyst
 after explicitly installing/activating a compatible complete runtime on the
 extension host.

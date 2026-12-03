@@ -51,16 +51,14 @@ THIS SOFTWARE.
 
 ## nodeatomic
 
-The bundled `dist/nodeatomic/index.mjs` consumer is generated from
-[`atomicdotdev/nodeatomic`](https://github.com/atomicdotdev/nodeatomic), with local
-complete-review work recorded as `NODE::continuouslee::6` on checkout
-`30c3bda6685465d9f1dbab8cc6ad675ed243fedb`, and generated codecs from the matching
-libatomic descriptor. The vendored build under
-`vendor/nodeatomic` is used only at build time and is excluded from the VSIX.
-Its NOTICE records the exact packed artifact checksum and producer descriptor.
-Sherpa additionally maintains a local method-compatibility and review-capability
-patch, including generated compatibility data and regeneration tooling; that
-patch is not claimed to be part of the upstream checkout or original npm pack.
+The bundled `dist/nodeatomic/index.mjs` consumer is built from committed
+[`atomicdotdev/nodeatomic`](https://github.com/atomicdotdev/nodeatomic) source,
+including its complete review bindings and feature-scoped compatibility checks.
+Generated codecs and method contracts come from the same verified libatomic
+descriptor. The unmodified packed build under `vendor/nodeatomic` is used only at
+build time and is excluded from the VSIX. Its NOTICE records the source commit,
+exact packed artifact checksum and producer provenance. Sherpa does not maintain
+a separate runtime compatibility patch.
 
 nodeatomic is licensed under MIT OR Apache-2.0. The repository MIT license is in
 `LICENSE`; the Apache-2.0 text is in `THIRD_PARTY_APACHE_LICENSE.txt`.

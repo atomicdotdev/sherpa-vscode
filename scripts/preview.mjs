@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { defaultThemeSettings } from '../src/shared/themeDefaults.ts';
+import { parseAtomicIntent } from '../webview/src/helpers/atomicIntentDocument.ts';
 
 // Local browser smoke-test host for the real built webview. No file writes,
 // CLI calls, or signature/validation simulation; editor changes stay in memory.
@@ -14,21 +15,24 @@ const init = {
   contentMaxWidthEnabled: true, vimMode: false, vimKeybindings: [], vimLeader: '\\',
   keymap: [], findOptions: { wholeWord: false, caseSensitive: false }
 };
-const payload = JSON.stringify(init).replaceAll('<', '\\u003c');
-const html = `<!doctype html>
+const intent = parseAtomicIntent(text), criterion = intent.directives.find(d => d.name === 'acceptance-criterion').attributes.id;
+const review = `---\nentry_type: intent\nuid: 01M8S35CKZ3NC20XEBSR72VMGT\nid: TEST::review::1\ntitle: Criterion navigation review\nstatus: done\n---\n:::task{#review-task status=done criteria=urn:atomic:ac:${criterion}}\nInspect the original acceptance criterion.\n::review-card{intent=urn:atomic:intent:${intent.metadata.uid} criterion=urn:atomic:ac:${criterion} card=pinned result=pinned outcome=met}\n:::\n`;
+const html = (isReview = false, revealOnReady = false) => `<!doctype html>
 <html><head><meta charset="utf-8"><title>Atomic Sherpa Intent Editor — browser preview</title>
 <link rel="stylesheet" href="/webview/index.css">
 <style>:root{--vscode-editor-background:#1e1e1e;--vscode-editor-foreground:#ddd;--vscode-sideBar-background:#252526;--vscode-panel-border:#444;--vscode-font-family:system-ui;--vscode-editor-font-family:monospace;--vscode-editor-font-size:14px;--vscode-editor-selectionBackground:#264f78;--vscode-focusBorder:#007fd4;--vscode-descriptionForeground:#aaa;--vscode-textLink-foreground:#75beff}body{overflow:hidden}</style>
 </head><body class="vscode-dark"><div id="app"></div>
 <script>
-const init=${payload};
+const init=${JSON.stringify(init).replaceAll('<', '\\u003c')};
+init.text=${JSON.stringify(isReview ? review : text).replaceAll('<', '\\u003c')};
+const initialCriterion=${JSON.stringify(revealOnReady ? `urn:atomic:ac:${criterion}` : null)};
 let state;
 let hostText=init.text;
 window.__atomicPreviewSource=init.text;
 window.__atomicPreviewMessages=[];
 window.acquireVsCodeApi=()=>({getState:()=>state,setState:value=>state=value,postMessage:message=>{
   window.__atomicPreviewMessages.push(message);
-  if(message.type==='ready') setTimeout(()=>window.postMessage(init,'*'),0);
+   if(message.type==='ready') setTimeout(()=>{if(initialCriterion) window.postMessage({type:'revealCriterion',criterion:initialCriterion},'*');window.postMessage(init,'*');},0);
   if(message.type==='draftChanged') window.__atomicPreviewSource=typeof message.text==='string'?message.text:hostText;
   if(message.type==='applyChanges'){
     if(typeof message.content==='string') hostText=message.content;
@@ -46,7 +50,8 @@ const server = Bun.serve({
   async fetch(request) {
     const pathname = new URL(request.url).pathname;
     if (pathname === '/') {
-      return new Response(html, { headers: { 'Content-Type': 'text/html' } });
+      const options = new URL(request.url).searchParams;
+      return new Response(html(options.get('fixture') === 'criterion-review', options.get('revealCriterion') === '1'), { headers: { 'Content-Type': 'text/html' } });
     }
     if (!pathname.startsWith('/webview/')) {
       return new Response('Not found', { status: 404 });

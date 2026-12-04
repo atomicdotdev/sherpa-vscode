@@ -10,6 +10,7 @@ import {
   type AtomicDirective, type AtomicIntentDocument, type AtomicSourceEdit
 } from './atomicIntentDocument';
 import { formatAbsoluteTime, formatRelativeTime, priorityTone, shortTicketId, statusTone } from './ticketPresentation';
+import { criterionAnchor, criterionFromFragment, criterionHref, criterionId, criterionSourceUid, taskCriteria } from '../../../src/shared/criterionReference';
 
 type IconNode = Parameters<typeof createElement>[0];
 
@@ -100,16 +101,21 @@ export function createAtomicTicketPanel(
     highlightedCard = null;
   }
 
-  function navigateToCard(id: string): void {
-    const target = [...dom.querySelectorAll<HTMLElement>('.atomic-ticket-card[data-ticket-id]')]
-      .find((node) => node.dataset.ticketId === id);
-    if (!target) return;
+  function navigateToCard(reference: string): boolean {
+    const id = criterionId(reference);
+    const current = getIntent().directives.filter(item => item.name === 'acceptance-criterion' && criterionId(item.attributes.id) === id);
+    if (!id || current.length !== 1 || activeEdit && view.state.doc.toString() !== activeEdit.snapshot) { clearHighlight(); return false; }
+    const targets = [...dom.querySelectorAll<HTMLElement>('.atomic-ticket-acceptance-criterion[data-ticket-id]')]
+      .filter(node => criterionId(node.dataset.ticketId) === id);
+    if (!id || targets.length !== 1) { clearHighlight(); return false; }
+    const target = targets[0];
     clearHighlight();
     highlightedCard = target;
     target.classList.add('atomic-ticket-card-highlighted');
     target.focus({ preventScroll: true });
     target.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     highlightTimer = setTimeout(clearHighlight, 3000);
+    return true;
   }
 
   function endEdit(): void {
@@ -209,7 +215,7 @@ export function createAtomicTicketPanel(
         event.preventDefault();
         const href = link.getAttribute('href');
         if (href?.startsWith('#')) {
-          navigateToCard(href.slice(1));
+          const id = criterionFromFragment(href.slice(1)); if (id) navigateToCard(id);
         } else if (href) onOpenLink(href);
       }
     });
@@ -266,16 +272,28 @@ export function createAtomicTicketPanel(
   }
 
   function criterionLink(directive: AtomicDirective, intent: AtomicIntentDocument): HTMLElement {
-    const target = intent.directives.find((item) => item.name === 'acceptance-criterion' && item.attributes.id === directive.attributes.criteria);
-    const link = element('button', 'atomic-ticket-link');
-    link.type = 'button';
-    link.append(icon(ArrowUpRight, 13), document.createTextNode(`Criterion ${shortTicketId(directive.attributes.criteria, intent.metadata.uid)}`));
-    if (target?.attributes.status) link.append(pill(humanize(target.attributes.status), statusTone(target.attributes.status), 'atomic-ticket-pill atomic-ticket-pill-small'));
-    link.title = target ? `Go to acceptance criterion ${directive.attributes.criteria}` : `Acceptance criterion ${directive.attributes.criteria} was not found in this intent`;
-    link.disabled = !target;
-    link.addEventListener('click', () => { if (target) navigateToCard(target.attributes.id); });
     const row = element('div', 'atomic-ticket-card-links');
-    row.append(link);
+    for (const reference of taskCriteria(directive.attributes)) {
+      const id = criterionId(reference), targets = intent.directives.filter(item => item.name === 'acceptance-criterion' && criterionId(item.attributes.id) === id);
+      const target = id && targets.length === 1 ? targets[0] : undefined;
+      const explicit = intent.directives.some(item => item.name === 'review-card' && item.parentFrom === directive.from && criterionId(item.attributes.criterion) === id && /^urn:atomic:intent:[0-9A-HJKMNP-TV-Z]{26}$/.test(item.attributes.intent || ''));
+      const cross = id && !targets.length && (explicit || criterionSourceUid(id));
+      const link = element('a', 'atomic-ticket-link');
+      link.append(icon(ArrowUpRight, 13), document.createTextNode(target ? `Criterion ${shortTicketId(id, intent.metadata.uid)}` : cross ? 'Open original criterion' : `Criterion ${reference}`));
+      if (target?.attributes.status) link.append(pill(humanize(target.attributes.status), statusTone(target.attributes.status), 'atomic-ticket-pill atomic-ticket-pill-small'));
+      link.title = target || cross ? `Go to the original acceptance criterion: ${reference}` : `Acceptance criterion ${reference} is missing, ambiguous or not resolvable`;
+      if (target || cross) link.setAttribute('href', target ? `#${criterionAnchor(id)}` : criterionHref(id)!);
+      else { link.setAttribute('aria-disabled', 'true'); link.tabIndex = -1; }
+      link.addEventListener('click', event => {
+        event.preventDefault(); event.stopPropagation();
+        if (target && !navigateToCard(id!)) {
+          let notice = row.querySelector<HTMLElement>('.atomic-ticket-link-notice');
+          if (!notice) { notice = element('span', 'atomic-ticket-link-notice atomic-ticket-muted'); notice.setAttribute('role', 'status'); row.append(notice); }
+          notice.textContent = 'The criterion is missing, ambiguous or hidden by an unsaved edit. Check Source mode or finish the local edit, then try again.';
+        } else if (cross) onOpenLink(criterionHref(id)!);
+      });
+      row.append(link);
+    }
     return row;
   }
 
@@ -308,6 +326,9 @@ export function createAtomicTicketPanel(
     const section = element('article', `atomic-ticket-card atomic-ticket-${directive.name}`);
     section.dataset.directive = directive.name;
     section.dataset.ticketId = directive.attributes.id ?? `${directive.name}-${number}`;
+    if (directive.name === 'acceptance-criterion' && criterionId(directive.attributes.id) && intent.directives.filter(d => d.name === 'acceptance-criterion' && criterionId(d.attributes.id) === criterionId(directive.attributes.id)).length === 1) {
+      section.id = criterionAnchor(directive.attributes.id)!;
+    }
     section.tabIndex = -1;
     const head = element('div', 'atomic-ticket-card-head');
     const title = element('div', 'atomic-ticket-card-title');
@@ -325,7 +346,7 @@ export function createAtomicTicketPanel(
     edit.disabled = view.state.readOnly;
     head.append(edit);
     section.append(head, body);
-    if (directive.name === 'task' && directive.attributes.criteria) section.append(criterionLink(directive, intent));
+    if (directive.name === 'task' && taskCriteria(directive.attributes).length) section.append(criterionLink(directive, intent));
     const references = intent.directives.filter((item) => item.name === 'file-ref' && item.parentFrom === directive.from);
     if (references.length) {
       const files = element('div', 'atomic-ticket-files');
@@ -488,11 +509,16 @@ export function createAtomicTicketPanel(
     const detail = (event as CustomEvent<{ accepted: boolean }>).detail;
     if (activeEdit && !activeEdit.save()) detail.accepted = false;
   };
+  const revealCriterion = (event: Event) => {
+    const detail = (event as CustomEvent<{ criterion: string; found: boolean }>).detail;
+    if (detail) detail.found = navigateToCard(detail.criterion);
+  };
   render();
   return {
     dom, top: true,
     mount() {
       view.dom.addEventListener('atomic-commit-ticket-edit', commitDraft);
+      view.dom.addEventListener('atomic-reveal-criterion', revealCriterion);
     },
     update() {
       if (activeEdit) {
@@ -507,6 +533,7 @@ export function createAtomicTicketPanel(
       clearHighlight();
       endEdit();
       view.dom.removeEventListener('atomic-commit-ticket-edit', commitDraft);
+      view.dom.removeEventListener('atomic-reveal-criterion', revealCriterion);
     }
   };
 }

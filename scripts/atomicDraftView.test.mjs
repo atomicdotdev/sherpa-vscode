@@ -135,7 +135,7 @@ describe('Authoritative view classification and draft routing', () => {
 });
 
 describe('Draft observability data and central presentation', () => {
-  test('native report preserves recorded dates, ledger order, commands and untrusted text', () => {
+  test('change dashboard preserves recorded dates, raw ledger order, commands and untrusted text', () => {
     const input = detail(1);
     input.change.recordedAt = { seconds: '1791987195', nanos: 0 };
     const change = changeEvidence(input, hex(1));
@@ -148,7 +148,8 @@ describe('Draft observability data and central presentation', () => {
     const ui = mountAtomicGraph(root, () => {});
     ui.receive({ type: 'state', state: { view: 'hello-world', workingCopyView: 'main' } });
     ui.receive({ type: 'selection', selection: change });
-    expect(root.querySelector('header').textContent).toContain('hello-world  atomic change');
+    expect(root.querySelector('header .view-name').textContent).toBe('hello-world');
+    expect(root.querySelector('header .hash-short')).not.toBeNull();
     expect(root.textContent).toContain('2026-10-14 14:13:15 UTC');
     expect([...root.querySelectorAll('.activity-row')].map((row) => row.dataset.nodeId)).toEqual(nodes.map((node) => node.id));
     expect(root.querySelector('.activity-detail').textContent).toBe('$ printf Alice | npx tsx src/index.ts');
@@ -212,7 +213,7 @@ describe('Draft observability data and central presentation', () => {
     a.provenance = [untimed];
     expect(projectDraft({ changes: [a], intents: [], warnings: [] }).timed).toBe(false);
   });
-  test('the full bounded ledger is visible in native order and stale controls cannot resurrect a change', async () => {
+  test('the full bounded ledger remains available in native order and stale controls cannot resurrect a change', async () => {
     const { explorer, client, events } = fixture();
     client.change = async (ref) => detail(ref.hash[0], 60);
     await explorer.inspectView('feature');
@@ -227,8 +228,10 @@ describe('Draft observability data and central presentation', () => {
     expect(root.querySelector('.activity-detail').textContent).toBe('read-only/context.ts');
     expect(root.querySelector('.activity-row > summary')).toBeNull();
     expect(root.querySelector('.overview-card, .overview-fact')).toBeNull();
-    expect([...root.querySelectorAll('.native-section > h2')].slice(0, 2).map((item) => item.textContent))
-      .toEqual(['=== Attestation ===', '=== Change Ledger ===']);
+    expect(root.querySelector('.raw-ledger').open).toBe(false);
+    expect(root.querySelector('.provenance-log > h2').textContent).toBe('Change Ledger');
+    expect(root.querySelectorAll('.dashboard-card')).toHaveLength(5);
+    expect(root.querySelector('.journey-card h2').textContent).toBe('How the agent got there');
     expect(root.querySelector('aside, canvas, [aria-label="Evidence inspector"]')).toBeNull();
     expect(root.querySelector('.linked-intent h3').textContent).toBe('Improve session handling');
     expect(root.querySelector('.intent-why').textContent).toContain('Users need predictable sessions.');

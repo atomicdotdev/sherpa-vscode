@@ -9,6 +9,8 @@ import { findSyncChange } from './helpers/textChange';
 import { shikiCodeHighlight } from './helpers/shikiDecorations';
 import { liveModeExtensions } from './liveMode';
 import { atomicIntentExtensions } from './helpers/atomicIntent';
+import { parseAtomicIntent } from './helpers/atomicIntentDocument';
+import { criterionId } from '../../src/shared/criterionReference';
 import { readOnlyExtensions, activeLineHighlightExtensions, externalSyncAnnotation, copyReadOnlySelection } from './helpers/readOnly';
 import { headingCollapseSharedExtensions, headingCollapseSourceSpacerExtensions } from './helpers/headingCollapse';
 import { buildUserKeymapBindings, type KeymapCommandHandlers } from './helpers/userKeymap';
@@ -2292,6 +2294,22 @@ export function createEditor({
     },
     revealSelection(anchor, head, options) {
       applyRevealSelection(anchor, head, options);
+    },
+    revealCriterion(reference: string): boolean {
+      const id = criterionId(reference);
+      if (!id) return false;
+      const targets = parseAtomicIntent(view.state.doc.toString()).directives.filter(d => d.name === 'acceptance-criterion' && criterionId(d.attributes.id) === id);
+      if (targets.length !== 1) {
+        if (currentMode === 'live') view.dom.dispatchEvent(new CustomEvent('atomic-reveal-criterion', { detail: { criterion: '', found: false } }));
+        return false;
+      }
+      if (currentMode === 'live') {
+        const detail = { criterion: id, found: false };
+        view.dom.dispatchEvent(new CustomEvent('atomic-reveal-criterion', { detail }));
+        return detail.found;
+      }
+      applyRevealSelection(targets[0].from, targets[0].headerTo, { focusEditor: true, align: 'center' });
+      return true;
     },
     refreshSelectionOverlay() {
       emitSelectionChange();

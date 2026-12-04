@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { call, proto } from './native.js';
+import { call, proto, requireReviewSupport as requireNativeReviewSupport } from './native.js';
 function requireId(id) {
     if (typeof id !== 'string' || id.trim().length === 0)
         throw new TypeError('a non-empty subject id is required');
@@ -7,6 +7,72 @@ function requireId(id) {
 function requireName(name) {
     if (typeof name !== 'string' || !name.trim())
         throw new TypeError('a non-empty view name is required');
+}
+function reviewOptions(value, method) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+        throw new TypeError(`${method} requires an options object`);
+    }
+}
+function reviewBytes(value, field) {
+    if (value != null && !(value instanceof Uint8Array)) {
+        throw new TypeError(`${field} must be bytes (Uint8Array), not a path or parsed JSON`);
+    }
+}
+function reviewMeta(meta) {
+    reviewOptions(meta, 'review mutation metadata');
+    if (typeof meta?.requestId !== 'string' ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(meta.requestId)) {
+        throw new TypeError('review mutations require a caller-owned canonical UUID v4 requestId; reuse it with the same request when retrying');
+    }
+    if (meta.observedAt != null && (typeof meta.observedAt !== 'object' ||
+        Array.isArray(meta.observedAt) || meta.observedAt instanceof Date)) {
+        throw new TypeError('observedAt must be a protobuf Timestamp, not a Date or inferred clock');
+    }
+}
+function reviewText(value, field) {
+    if (typeof value !== 'string' || !value.trim())
+        throw new TypeError(`${field} must be a non-empty string`);
+}
+function requireSessionId(id) {
+    if (typeof id !== 'string' || !id.trim() || id.includes('..') || /[/\\\0]/.test(id) ||
+        Buffer.byteLength(id, 'utf8') > 255) {
+        throw new TypeError('a non-empty session id without path traversal (at most 255 UTF-8 bytes) is required');
+    }
+}
+const turnEventTypes = new Set(['session_start', 'session_end', 'turn_start', 'turn_end', 'pre_tool_use', 'post_tool_use']);
+/** Pure, synchronous event-body preflight; throws TypeError without mutating
+ * the event or loading native code. Not authorization or a reservation.
+ */
+export function validateTurnEvent(event) {
+    if (!event || typeof event !== 'object' || Array.isArray(event))
+        throw new TypeError('a typed turn event is required');
+    requireSessionId(event.sessionId);
+    if (event.parentSessionId != null)
+        requireSessionId(event.parentSessionId);
+    if (typeof event.eventType !== 'string' || !turnEventTypes.has(event.eventType)) {
+        throw new TypeError('eventType must be session_start, session_end, turn_start, turn_end, pre_tool_use, or post_tool_use');
+    }
+    const error = proto.TurnEventBody.verify(event);
+    if (error)
+        throw new TypeError(`invalid turn event: ${error}`);
+    const timestamp = event.timestamp;
+    const seconds = Number(timestamp?.seconds ?? 0);
+    const nanos = timestamp?.nanos ?? 0;
+    if (!timestamp || typeof timestamp !== 'object' || Array.isArray(timestamp) || timestamp instanceof Date ||
+        !Number.isSafeInteger(seconds) || seconds < -62135596800 || seconds > 253402300799 ||
+        !Number.isInteger(nanos) || nanos < 0 || nanos >= 1_000_000_000) {
+        throw new TypeError('timestamp must be a protobuf Timestamp with valid seconds and nanos');
+    }
+    if (event.rawJson != null) {
+        if (!(event.rawJson instanceof Uint8Array))
+            throw new TypeError('rawJson must be UTF-8 JSON bytes (Uint8Array)');
+        try {
+            JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(event.rawJson));
+        }
+        catch {
+            throw new TypeError('rawJson must contain valid UTF-8 JSON');
+        }
+    }
 }
 /** A routing reference, not an open database. No close() is required.
  * Vault reads are currently repository-wide; explicit view selection fails
@@ -18,6 +84,10 @@ export class AtomicRepository {
     constructor(reference, workspace) {
         this.reference = reference;
         this.workspace = workspace;
+    }
+    /** Validate the complete native review lifecycle without issuing any RPC. */
+    requireReviewSupport() {
+        requireNativeReviewSupport();
     }
     /** Track explicit working-copy paths; no implicit add-all or CLI fallback. */
     async add(paths, options = {}) {
@@ -32,9 +102,124 @@ export class AtomicRepository {
             throw new TypeError('record requires a non-empty message');
         return proto.RecordResponse.decode(await call('/atomic.RepositoryMutationService/Record', proto.RecordRequest.encode({ ...options, message, repository: this.reference }).finish()));
     }
+    /** Dispatch a typed lifecycle event through Atomic's in-process orchestrator.
+     * Identity selection belongs to the caller; native warnings/errors are preserved.
+     */
+    async dispatchTurnEvent(event, options) {
+        if (!options || typeof options !== 'object' || Array.isArray(options) ||
+            typeof options.agentId !== 'string' || !options.agentId.trim()) {
+            throw new TypeError('dispatchTurnEvent requires a non-empty agentId');
+        }
+        validateTurnEvent(event);
+        const request = { ...options, event, repository: this.reference };
+        const error = proto.DispatchTurnEventRequest.verify(request);
+        if (error)
+            throw new TypeError(`invalid turn dispatch request: ${error}`);
+        return proto.DispatchTurnEventResponse.decode(await call('/atomic.ProvenanceService/DispatchTurnEvent', proto.DispatchTurnEventRequest.encode(request).finish()));
+    }
     /** Working-copy status through the in-process query handler. */
     async status(options = {}) {
         return proto.StatusResponse.decode(await call('/atomic.RepositoryQueryService/Status', proto.StatusRequest.encode({ repository: this.reference, options }).finish()));
+    }
+    /** Generate a recorded-source review without signing, publishing or mutating.
+     * Session context is explicit; JSON documents and the versioned report stay bytes.
+     * Native code owns selector semantics, JSON validation and source verification.
+     */
+    async generateReview(options = {}) {
+        if (!options || typeof options !== 'object' || Array.isArray(options)) {
+            throw new TypeError('generateReview requires an options object');
+        }
+        for (const field of ['findings', 'riskProfile']) {
+            if (options[field] != null && !(options[field] instanceof Uint8Array)) {
+                throw new TypeError(`${field} must be UTF-8 JSON bytes (Uint8Array)`);
+            }
+        }
+        const request = { ...options, repository: this.reference };
+        const error = proto.GenerateReviewRequest.verify(request);
+        if (error)
+            throw new TypeError(`invalid review request: ${error}`);
+        return proto.GenerateReviewResponse.decode(await call('/atomic.ReviewService/GenerateReview', proto.GenerateReviewRequest.encode(request).finish()));
+    }
+    /** Native text/HTML rendering; file saving, browser opening and webview policy
+     * belong to the caller. The client owns both outer and nested routing. */
+    async renderReview(options) {
+        reviewOptions(options, 'renderReview');
+        if (options.format == null)
+            throw new TypeError('renderReview requires an explicit output format');
+        if (options.selection != null) {
+            reviewOptions(options.selection, 'renderReview selection');
+            reviewBytes(options.selection.findings, 'findings');
+            reviewBytes(options.selection.riskProfile, 'riskProfile');
+        }
+        const request = { ...options, repository: this.reference,
+            selection: options.selection == null ? options.selection : { ...options.selection, repository: this.reference } };
+        const error = proto.RenderReviewRequest.verify(request);
+        if (error)
+            throw new TypeError(`invalid review rendering request: ${error}`);
+        return proto.RenderReviewResponse.decode(await call('/atomic.ReviewService/RenderReview', proto.RenderReviewRequest.encode(request).finish()));
+    }
+    /** Read-only single-source preview. Machine evidence is not approval. */
+    async prepareSourceReview(sourceIntent, options = {}) {
+        requireId(sourceIntent);
+        reviewOptions(options, 'prepareSourceReview');
+        reviewBytes(options.findings, 'findings');
+        const request = { ...options, sourceIntent, repository: this.reference };
+        const error = proto.PrepareSourceReviewRequest.verify(request);
+        if (error)
+            throw new TypeError(`invalid source review request: ${error}`);
+        return proto.PrepareSourceReviewResponse.decode(await call('/atomic.ReviewService/PrepareSourceReview', proto.PrepareSourceReviewRequest.encode(request).finish()));
+    }
+    /** Store the exact prepared subject, forwarding its original opaque bytes.
+     * Never regenerates a preview, signs, records, inserts or pushes. */
+    async openReview(subject, options) {
+        reviewOptions(options, 'openReview');
+        reviewMeta(options.meta);
+        reviewOptions(subject, 'openReview subject');
+        reviewText(subject.schema, 'subject schema');
+        if (!(subject.payload instanceof Uint8Array))
+            throw new TypeError('subject payload must be the original Uint8Array bytes');
+        const request = { ...options, subject, repository: this.reference };
+        const error = proto.OpenReviewRequest.verify(request);
+        if (error)
+            throw new TypeError(`invalid pinned review request: ${error}`);
+        return proto.OpenReviewResponse.decode(await call('/atomic.ReviewService/OpenReview', proto.OpenReviewRequest.encode(request).finish()));
+    }
+    /** Stored review detail and exact revision/subject pins for later approval. */
+    async getReview(reviewIntent) {
+        requireId(reviewIntent);
+        return proto.GetReviewResponse.decode(await call('/atomic.ReviewService/GetReview', proto.GetReviewRequest.encode({ reviewIntent, repository: this.reference }).finish()));
+    }
+    /** Explicit human action only. Native code owns signing, finding acceptance,
+     * freshness and leases. No identity, request ID or consent is inferred here. */
+    async approveReview(reviewIntent, options) {
+        requireId(reviewIntent);
+        reviewOptions(options, 'approveReview');
+        reviewMeta(options.meta);
+        if (options.confirm !== true)
+            throw new TypeError('approveReview requires explicit human confirmation (confirm: true)');
+        reviewText(options.identity, 'identity');
+        reviewText(options.expectedSubject, 'expectedSubject');
+        reviewText(options.expectedReviewSourceHash, 'expectedReviewSourceHash');
+        const request = { ...options, reviewIntent, repository: this.reference };
+        const error = proto.ApproveReviewRequest.verify(request);
+        if (error)
+            throw new TypeError(`invalid review approval request: ${error}`);
+        return proto.ApproveReviewResponse.decode(await call('/atomic.ReviewService/ApproveReview', proto.ApproveReviewRequest.encode(request).finish()));
+    }
+    /** Retained current/historical evidence; authentication is not independence. */
+    async inspectReviews() {
+        return proto.InspectReviewsResponse.decode(await call('/atomic.ReviewService/InspectReviews', proto.InspectReviewsRequest.encode({ repository: this.reference }).finish()));
+    }
+    /** Cleanup of an existing signed-owned legacy job, never an agent resume. */
+    async cancelReviewJob(jobId, options) {
+        requireId(jobId);
+        reviewOptions(options, 'cancelReviewJob');
+        reviewMeta(options.meta);
+        const request = { ...options, jobId, repository: this.reference };
+        const error = proto.CancelReviewJobRequest.verify(request);
+        if (error)
+            throw new TypeError(`invalid legacy review cleanup request: ${error}`);
+        return proto.CancelReviewJobResponse.decode(await call('/atomic.ReviewService/CancelReviewJob', proto.CancelReviewJobRequest.encode(request).finish()));
     }
     /** Paged change history; use the returned nextCursor for subsequent pages. */
     async log(options = {}) {

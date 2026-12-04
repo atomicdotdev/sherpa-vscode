@@ -5,6 +5,44 @@ export type VaultContextOptions = Omit<Contract.GetVaultContextRequest.$Properti
 export type VerificationOptions = Pick<Contract.VerifyAttestationRequest.$Properties, 'identityName' | 'publicKey' | 'view'>;
 export type AddOptions = Omit<Contract.AddFilesRequest.$Properties, 'repository' | 'paths'>;
 export type RecordOptions = Omit<Contract.RecordRequest.$Properties, 'repository' | 'message'>;
+export type DispatchTurnEventOptions = Omit<Contract.DispatchTurnEventRequest.$Properties, 'repository' | 'event' | 'agentId'> & {
+    agentId: string;
+};
+export type TurnEventBody = Contract.TurnEventBody.$Properties;
+export type DispatchTurnEventResponse = Contract.DispatchTurnEventResponse;
+export type GenerateReviewOptions = Omit<Contract.GenerateReviewRequest.$Properties, 'repository'>;
+export type GenerateReviewResponse = Contract.GenerateReviewResponse;
+export type RenderReviewOptions = Omit<Contract.RenderReviewRequest.$Properties, 'repository' | 'selection' | 'format'> & {
+    selection?: GenerateReviewOptions | null;
+    format: Contract.ReviewOutputFormat;
+};
+export type RenderReviewResponse = Contract.RenderReviewResponse;
+export type PrepareSourceReviewOptions = Omit<Contract.PrepareSourceReviewRequest.$Properties, 'repository' | 'sourceIntent'>;
+export type PrepareSourceReviewResponse = Contract.PrepareSourceReviewResponse;
+/** Preserve these schema-tagged bytes unchanged; never round-trip the payload
+ * through JSON.parse/stringify when forwarding an authority-bearing subject. */
+export type ReviewSubjectBytes = Contract.VersionedBytes.$Properties;
+export type ReviewRequestMeta = Omit<Contract.RequestMeta.$Properties, 'requestId'> & {
+    requestId: string;
+};
+export type OpenReviewOptions = Omit<Contract.OpenReviewRequest.$Properties, 'repository' | 'subject' | 'meta'> & {
+    meta: ReviewRequestMeta;
+};
+export type OpenReviewResponse = Contract.OpenReviewResponse;
+export type GetReviewResponse = Contract.GetReviewResponse;
+export type ApproveReviewOptions = Omit<Contract.ApproveReviewRequest.$Properties, 'repository' | 'reviewIntent' | 'meta' | 'confirm' | 'identity' | 'expectedSubject' | 'expectedReviewSourceHash'> & {
+    meta: ReviewRequestMeta;
+    confirm: true;
+    identity: string;
+    expectedSubject: string;
+    expectedReviewSourceHash: string;
+};
+export type ApproveReviewResponse = Contract.ApproveReviewResponse;
+export type InspectReviewsResponse = Contract.InspectReviewsResponse;
+export type CancelReviewJobOptions = Omit<Contract.CancelReviewJobRequest.$Properties, 'repository' | 'jobId' | 'meta'> & {
+    meta: ReviewRequestMeta;
+};
+export type CancelReviewJobResponse = Contract.CancelReviewJobResponse;
 export type LogOptions = Omit<Contract.LogRequest.$Properties, 'repository'>;
 export type ChangeOptions = Omit<Contract.GetChangeRequest.$Properties, 'repository' | 'ref'>;
 export type ChangeMetadata = Contract.ChangeMetadata;
@@ -39,6 +77,10 @@ export type ChangeReference = {
 } | {
     sequence: NonNullable<Contract.ChangeRef.$Properties['sequence']>;
 };
+/** Pure, synchronous event-body preflight; throws TypeError without mutating
+ * the event or loading native code. Not authorization or a reservation.
+ */
+export declare function validateTurnEvent(event: Contract.TurnEventBody.$Properties): void;
 /** A routing reference, not an open database. No close() is required.
  * Vault reads are currently repository-wide; explicit view selection fails
  * closed until the backend implements view-scoped vault revisions.
@@ -47,12 +89,40 @@ export declare class AtomicRepository {
     readonly reference: Contract.RepositoryRef;
     readonly workspace: Contract.WorkspaceInfo | undefined;
     constructor(reference: Contract.RepositoryRef, workspace: Contract.WorkspaceInfo | undefined);
+    /** Validate the complete native review lifecycle without issuing any RPC. */
+    requireReviewSupport(): void;
     /** Track explicit working-copy paths; no implicit add-all or CLI fallback. */
     add(paths: string[], options?: AddOptions): Promise<Contract.AddFilesResponse>;
     /** Publish a change. Pass expected for optimistic concurrency when available. */
     record(message: string, options?: RecordOptions): Promise<Contract.RecordResponse>;
+    /** Dispatch a typed lifecycle event through Atomic's in-process orchestrator.
+     * Identity selection belongs to the caller; native warnings/errors are preserved.
+     */
+    dispatchTurnEvent(event: Contract.TurnEventBody.$Properties, options: DispatchTurnEventOptions): Promise<Contract.DispatchTurnEventResponse>;
     /** Working-copy status through the in-process query handler. */
     status(options?: StatusOptions): Promise<Contract.StatusResponse>;
+    /** Generate a recorded-source review without signing, publishing or mutating.
+     * Session context is explicit; JSON documents and the versioned report stay bytes.
+     * Native code owns selector semantics, JSON validation and source verification.
+     */
+    generateReview(options?: GenerateReviewOptions): Promise<GenerateReviewResponse>;
+    /** Native text/HTML rendering; file saving, browser opening and webview policy
+     * belong to the caller. The client owns both outer and nested routing. */
+    renderReview(options: RenderReviewOptions): Promise<RenderReviewResponse>;
+    /** Read-only single-source preview. Machine evidence is not approval. */
+    prepareSourceReview(sourceIntent: string, options?: PrepareSourceReviewOptions): Promise<PrepareSourceReviewResponse>;
+    /** Store the exact prepared subject, forwarding its original opaque bytes.
+     * Never regenerates a preview, signs, records, inserts or pushes. */
+    openReview(subject: ReviewSubjectBytes, options: OpenReviewOptions): Promise<OpenReviewResponse>;
+    /** Stored review detail and exact revision/subject pins for later approval. */
+    getReview(reviewIntent: string): Promise<GetReviewResponse>;
+    /** Explicit human action only. Native code owns signing, finding acceptance,
+     * freshness and leases. No identity, request ID or consent is inferred here. */
+    approveReview(reviewIntent: string, options: ApproveReviewOptions): Promise<ApproveReviewResponse>;
+    /** Retained current/historical evidence; authentication is not independence. */
+    inspectReviews(): Promise<InspectReviewsResponse>;
+    /** Cleanup of an existing signed-owned legacy job, never an agent resume. */
+    cancelReviewJob(jobId: string, options: CancelReviewJobOptions): Promise<CancelReviewJobResponse>;
     /** Paged change history; use the returned nextCursor for subsequent pages. */
     log(options?: LogOptions): Promise<Contract.LogResponse>;
     /** Get one change. includes.metadata returns a decoded, privacy-limited

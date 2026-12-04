@@ -1,9 +1,25 @@
 Vendored nodeatomic JavaScript consumer and generated protobuf codecs.
 
 Source: https://github.com/atomicdotdev/nodeatomic
-Source revision: ec31722a1237f42147f4eba3b172e4455b19271f
-Generated codecs/fingerprint use the published Atomic v0.22.0 descriptor.
-Native producer revision: 61d8040ed25508ca00b778ae01d7c32499f1cab3
+Source commit: 55f826066ca8c1b74e670f84d682462d26be5353
+Source branch: fix/update-review-endpoint
+Package: nodeatomic@0.1.0; refreshed using npm run build and npm pack.
+Package SHA-256: 9690fc6074e00fd51e607f7a0708969a24f42d1e5ee4444cfdf3e2fc8a547ebb
+All packed files are unmodified. Feature-scoped compatibility, the independently
+pinned published-0.22.0 insertion alternate, and complete-review capability gating
+are canonical upstream source; there is no downstream runtime patch.
+
+Build input: complete manifest-bearing macOS ARM64 development runtime.
+Native producer commit: 95a6fb1a001da8fb8fb46cc0ead87830c357db69 (unmodified source).
+Producer version: 0.22.1 development, not a published matching review release.
+Library SHA-256: 34165ac2096760979d37d0a8937001fc5e4d92e80afb7c5ddb8b6feb1a186390
+Descriptor SHA-256: c9e38c199c8f7aa3bd2533346c3202498ecd2e407f024437940945afef704985
+Codecs and compatibility metadata are generated together from the same verified
+embedded descriptor. Normal regeneration requires only the current producer;
+the audited 0.22.0 baseline method pin is committed upstream.
+No native library is vendored, compiled, installed, registered or activated by
+refreshing or packaging this consumer. Public review minimum: upcoming 0.23.0.
+
 License: MIT OR Apache-2.0
 
 The vendored files are distributed under the MIT license in the repository

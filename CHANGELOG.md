@@ -1,5 +1,54 @@
 # Atomic Sherpa
 
+## Unreleased
+- Refresh nodeatomic from committed upstream source, including complete review bindings and feature-scoped compatibility. Remove Sherpa's downstream runtime patch, regeneration scaffolding and migrated matcher tests; retain host upgrade-guidance tests and native baseline/review smokes. Record exact package and producer provenance.
+- Keep ordinary Atomic SCM/history compatible with the published 0.22.0 baseline through per-method contract checks, preserving integrity/platform validation. Gate reviews separately on the complete native ReviewService lifecycle; unsupported Review Change actions report installed/minimum versions and offer Installation Guide and View Diagnostics without issuing review requests or disabling SCM. Document the upcoming 0.23.0 public review minimum and capability-bearing development builds.
+- Resolve committed merge-conflict markers in the extension manifest, review command registration, and documentation, preserving both workspace Intents and change/source review features. Repair the focused Atomic test command to reference existing suites so CI can install and verify the combined branch.
+- Add a dedicated Intents Activity Bar view grouped by workspace folder, with title/ID search, declared-status filtering, priority/path tooltips, ticket opening, and automatic refresh. Browse current workspace files without an Atomic installation or repository; include hidden/Git-ignored vault entries, keep malformed metadata visible, and isolate nested folders, dependencies, VCS internals, and external symlinks.
+- Share intent YAML metadata parsing between the ticket editor and workspace browser, preserving the existing source-editing and validation boundaries.
+- Add workspace-persisted intent sorting by title, ID, declared status, priority, created date, and updated date in both directions. Preserve project grouping and active filters; use natural text ordering, declared timestamps, stable ties, and missing values last without rereading or modifying files.
+- Select intent icons by canonical `kind` rather than status, with distinct feature, bug, chore, remediation, and review icons. Recognize Atomic's default feature kind when omitted; retain generic icons for unknown kinds and warning icons for unreadable metadata. Preserve status text/filtering/sorting and expose type in tooltips/accessibility without implying review approval or adding review-graph actions.
+
+## 0.0.8 - 2026-12-01
+- Turn review-task criterion chips into real links to the exact original source-intent criterion. Normalize canonical AC URNs/local IDs and render stable unique anchors from existing directive IDs without rewriting Markdown or invalidating signatures.
+- Resolve cross-intent links only from declared task/card references and the same safe canonical vault. Missing/duplicate/malformed/fenced/foreign-path/symlink targets are refused rather than guessed or opened externally; multiple criteria remain individually navigable.
+- Reuse already-open source editors, preserve dirty drafts and undo/redo, and queue exact-ID reveal through ready/init races. Ticket mode scrolls/focuses/highlights the original criterion; Source mode selects its current source header without changing mode or document text.
+- Cover source/review immutability, aliases, keyboard links, repeated clicks, failed delivery/retry and early queued browser reveals. Runtime/native contracts and the broader Intent React migration remain unchanged.
+
+## 0.0.7 - 2026-12-01
+- Restore audit checks/findings, before/after metric calculations and blast-radius/risk facts that the change/source-review presentation had discarded. Read the exact retained native subject; never regenerate completed review evidence or substitute current-view relationships.
+- Lead with an actionable inspection brief and native risk drivers instead of workflow counters and raw evidence. Add Overview, Audits, Metrics, Blast radius and Criteria sections; move hashes, native JSON and long provenance/coverage notes behind targeted disclosures.
+- Show measured baselines/deltas, new-file measurements, changed functions, module boundaries, bound callers and unresolved/search gaps in plain language. Missing calculations are unavailable, not zero; skipped checks are not clean audits; no observed callers with incomplete coverage is not proof of isolation.
+- Add a fixed, revision-guarded host action to open the selected recorded change. Preserve exact exports, review IDs/judgments, completed-first reuse, scoped frontend state and the existing native/runtime contract.
+- Exercise realistic available/error/gap/unsafe/foreign-source cases plus the user's demo change read-only and real browser screenshots. No native rebuild/update or automatic extension install is required.
+
+## 0.0.6 - 2026-12-01
+- Move Review from view rows to recorded-change rows in Atomic History & Views. Resolve the source intent from native recorded governance, not filenames or view membership.
+- Look up exact change/source-intent review work before preparing anything. Prefer completed reviews, resume existing judgments, and require a choice among duplicate records. Source `done` alone never implies pair approval or triggers replacement work.
+- Present original acceptance criteria, pinned evidence cards, stored judgments, signature-inspection facts and exact change/source/review revision pins in React. Retain exact native JSON exports and scoped UI state.
+- Integrate nodeatomic's complete ReviewService contract. Absent work opens as a read-only preview; a fixed host action plus explicit confirmation forwards the original opaque subject to native opening. Uncertain outcomes retain the exact request UUID/bytes for explicit retry; no automatic approval/signing or CLI fallback.
+- Require the matching full-review runtime descriptor documented in the vendored notice. The earlier generation-only v0.22.1 installation is incompatible; the universal VSIX does not replace it automatically.
+
+## 0.0.5 - 2026-12-01
+- Migrate only Review to React/TypeScript components, VSCode Elements controls, Codicons and compiled Tailwind/token styles through the existing Bun pipeline. Intent and Change remain unchanged pending human review.
+- Restore tabs, filters/search, disclosures, scope visibility and document/list scroll through bounded, versioned VS Code webview state scoped to the repository/project/draft/review/evidence revision.
+- Replace host-rendered evidence HTML with a static local-asset shell and typed, validated display messages. Exact native/stored JSON remains host-side; fixed-record actions require the current host revision and existing trust/owner/disposal guards.
+- Preserve the responsive audit/metric/path hierarchy, retained review UID/report, stale flags and exact exports. Exercise the production bundle through real document destruction/remount in Chromium. No automatic publication, evidence refresh or approval.
+
+## 0.0.4 - 2026-12-01
+- Reconnect Review Draft View to existing open review work through its explicit retained project/view subject, rather than treating each newly generated report as new work.
+- Reuse the selected review ID, retained evidence and editor panel. If duplicates already exist, require an explicit choice and remember it per repository/project/draft in editor-local state; never delete or merge existing checklists.
+- Flag changed state, membership, conformance and analysis pins as stale without silently refreshing evidence or resetting human work. Open the existing checklist through a fixed-UID, guarded host action.
+- Export exact stored workflow evidence for a reused review, clearly distinguished from native JSON for a fresh inspection. Preserve native authority, restrictive CSP and trust/owner/disposal/export guards.
+- Validate the reported demo repository read-only: repeated reopening preserves database bytes, all intent IDs and on-disk intent documents. Legacy direct CLI publication deduplication remains a separate producer issue; the extension does not invoke it for Review.
+
+## 0.0.3 - 2026-12-01
+- Rework draft-view review into an adaptive, full-width reviewer workspace with semantic status colors and compact audit cards instead of a linear report dump.
+- Show measured metric summaries first; group unavailable observations by reason behind disclosures, without inventing thresholds or treating skipped checks as passed.
+- Add searchable All / Code & other / Vault recorded-path lists with filename/folder rows, plus searchable and status-filtered conformance evidence. Keep linked intent context secondary to the draft review.
+- Preserve read-only native generation, exact snapshot JSON/pins, workspace-trust and owner guards, and separate approval/publication. The bundled consumer requires the matching review-enabled Atomic runtime documented in its provenance notice.
+- Exercise realistic 27-path, 90-metric, 187-criterion density with wide/normal/narrow layouts, keyboard controls, light/dark themes and strict CSP. This is a local VSIX build, not a claim of a published matching producer release.
+
 ## 0.0.2 - 2026-11-16
 - Detect missing Atomic installations in trusted local workspaces before repository initialization, including Git-only projects, and link the warning to the installation guide. Reuse nodeatomic's metadata-only discovery without native loading or CLI execution; retain trust gating and full validation for existing Atomic repositories.
 

@@ -111,10 +111,22 @@ try {
    await page.click('.blast-footer > button');
    assert.equal(await page.$$eval('.blast-graph canvas', (nodes) => nodes.length), 1);
    assert.match(await page.$eval('.blast-graph', (node) => node.textContent), /Direct edits and callers\/importers/);
-   await page.click('.blast-footer > button');
-   assert.equal(await page.$eval('.blast-graph', (node) => node.hidden), true);
+    await page.click('.blast-footer > button');
+    assert.equal(await page.$eval('.blast-graph', (node) => node.hidden), true);
+    await page.click('.primary-action');
+    assert.equal(await page.$eval('.blast-graph', (node) => node.hidden), false);
+    await page.click('.blast-footer > button');
 
-    phase = 'continuous native ledger';
+    phase = 'dashboard hierarchy and raw ledger';
+    assert.equal(await page.$$eval('.dashboard-card', (nodes) => nodes.length), 5);
+    assert.equal(await page.$eval('.request-title', (node) => node.textContent), 'Start work on src/greeting.ts');
+    assert.match(await page.$eval('.trust-state', (node) => node.textContent), /verification incomplete/);
+    assert.equal(await page.$eval('.raw-ledger', (node) => node.open), false);
+    if (process.env.ATOMIC_DRAFT_SCREENSHOT) {
+      await page.evaluate(() => window.scrollTo(0, 0)); await page.screenshot({ path: process.env.ATOMIC_DRAFT_SCREENSHOT });
+    }
+    await page.click('.change-header-actions > button:first-child');
+    assert.equal(await page.$eval('.raw-ledger', (node) => node.open), true);
    assert.equal(await page.$$eval('.activity-row', (nodes) => nodes.length), 72);
    assert.equal(await page.$eval('.activity-kind', (node) => node.textContent), 'goal');
    assert.match(await page.$eval('.activity-summary', (node) => node.textContent), /goal » Start work/);
@@ -123,15 +135,44 @@ try {
    await page.click('.ledger-metadata > summary');
    assert.equal(await page.$eval('.ledger-metadata', (node) => node.open), true);
    assert.match(await page.$eval('.ledger-metadata', (node) => node.textContent), /Recorded relationships/);
-  if (process.env.ATOMIC_DRAFT_SCREENSHOT) {
-     await page.evaluate(() => window.scrollTo(0, 0)); await page.screenshot({ path: process.env.ATOMIC_DRAFT_SCREENSHOT });
-  }
-  phase = 'narrow layout and keyboard';
+   phase = 'narrow layout and keyboard';
   await page.setViewport({ width: 600, height: 900 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
    await page.focus('.ledger-metadata > summary'); await page.keyboard.press('Enter');
-    assert.equal(await page.$eval('.ledger-metadata', (node) => node.open), false);
-  await page.setViewport({ width: 1450, height: 1100 });
+     assert.equal(await page.$eval('.ledger-metadata', (node) => node.open), false);
+   await page.setViewport({ width: 360, height: 800 });
+   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+   await page.evaluate(() => { document.querySelector('.raw-ledger').open = false; });
+   await page.focus('.journey-group > summary'); await page.keyboard.press('Enter');
+   assert.equal(await page.$eval('.journey-group', (node) => node.open), true);
+   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+   await page.click('[data-filter="vault"]');
+   assert.match(await page.$eval('.changed-file-list', (node) => node.textContent), /No returned paths/);
+   await page.click('[data-filter="all"]');
+   if (process.env.ATOMIC_DRAFT_SCREENSHOT) {
+     await page.evaluate(() => window.scrollTo(0, 0));
+     await page.screenshot({ path: process.env.ATOMIC_DRAFT_SCREENSHOT.replace(/\.png$/, '-narrow.png'), fullPage: true });
+   }
+   phase = 'reference width, light theme and reduced motion';
+   await page.setViewport({ width: 1065, height: 850 });
+   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+   await page.evaluate(() => {
+     const values = { '--vscode-editor-background': '#ffffff', '--vscode-editor-foreground': '#232735',
+       '--vscode-descriptionForeground': '#586174', '--vscode-sideBar-background': '#f3f4f7',
+       '--vscode-panel-border': '#c8cdd8', '--vscode-textCodeBlock-background': '#e6e9ef',
+       '--vscode-textLink-foreground': '#1261aa', '--vscode-editorWarning-foreground': '#805300' };
+     for (const [key, value] of Object.entries(values)) document.documentElement.style.setProperty(key, value);
+   });
+   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+   assert.equal(await page.$eval('.dashboard-card', (node) => getComputedStyle(node).backgroundColor), 'rgb(243, 244, 247)');
+   assert.equal(await page.$eval('.blast-cell', (node) => getComputedStyle(node).transitionDuration), '0s');
+   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+   if (process.env.ATOMIC_DRAFT_SCREENSHOT) {
+     await page.evaluate(() => window.scrollTo(0, 0));
+     await page.screenshot({ path: process.env.ATOMIC_DRAFT_SCREENSHOT.replace(/\.png$/, '-light.png'), fullPage: true });
+   }
+   await page.evaluate(() => { document.documentElement.removeAttribute('style'); });
+   await page.setViewport({ width: 1450, height: 1100 });
   assert.equal(await page.$$eval('img', (nodes) => nodes.length), 0);
 
    phase = 'inline attestation and invalidation';
@@ -162,6 +203,6 @@ try {
   assert.equal(await page.$$eval('script', (nodes) => nodes.length), 1);
   assert.deepEqual(errors, []);
   explorer.dispose();
-    console.log('Change detail browser checks passed: lazy selection, native text report, continuous ledger, linked intent/why, recorded usage/files, signed snapshots, stale actions, narrow layout and strict CSP.');
+     console.log('Change dashboard browser checks passed: lazy selection, request/usage/journey/files/trust hierarchy, raw chronological ledger, linked intent/why, native graph and diff actions, signed snapshots, stale actions, narrow layout and strict CSP.');
 } catch (error) { throw new Error(`Browser smoke failed during ${phase}: ${error.message}`, { cause: error }); }
 finally { await browser.close(); }

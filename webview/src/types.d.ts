@@ -18,6 +18,7 @@ type WebviewMessage =
   | { type: 'setFindOptions'; findOptions: { wholeWord: boolean; caseSensitive: boolean } }
   | { type: 'viewPositionChanged'; topLine: number; topLineOffset?: number }
   | { type: 'openLink'; href: string }
+  | { type: 'criterionNavigationResult'; criterion: string; found: boolean }
   | { type: 'resolveImageSrc'; requestId: string; url: string }
   | { type: 'resolveWikiLinks'; requestId: string; targets: string[] }
   | { type: 'resolveLocalLinks'; requestId: string; targets: string[] }
@@ -43,6 +44,7 @@ type ExtensionMessage =
   | { type: 'appliedFailed'; text?: string; version?: number }
   | { type: 'focusEditor' }
   | { type: 'revealSelection'; anchor: number; head: number; focus?: boolean }
+  | { type: 'revealCriterion'; criterion: string }
   | { type: 'diagnosticsChanged'; diagnostics: EditorDiagnostic[] }
   | { type: 'themeChanged'; theme: ThemeSettings }
   | { type: 'outlinePositionChanged'; position: 'left' | 'right' }
@@ -115,4 +117,3 @@ interface HeadingInfo {
   lineTo: number;
   id: string;
 }
-

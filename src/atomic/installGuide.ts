@@ -55,7 +55,9 @@ export class AtomicInstallGuide implements vscode.Disposable {
 <p>Use the instructions for your platform. Installation happens outside Sherpa, under your control.</p>
 <p class="actions"><a class="button" href="https://docs.atomic.dev/getting-started/installation">Open official installation guide</a></p>
 <p class="note">Opens docs.atomic.dev in your browser.</p>
-<p>This Sherpa build targets the complete <a href="https://github.com/atomicdotdev/atomic/releases/tag/v0.22.0">Atomic v0.22.0 release</a>. Keep its CLI, platform library, and <code>libatomic-runtime.json</code> together. A CLI-only installation or a different native contract is not compatible.</p>
+<p>Ordinary Atomic version control has an independent baseline: the published <a href="https://github.com/atomicdotdev/atomic/releases/tag/v0.22.0">Atomic 0.22.0 release</a>. Keep the matching CLI, platform library, and <code>libatomic-runtime.json</code> together. Sherpa validates installation integrity, platform support, and native method contracts; a CLI-only installation or version label alone is not sufficient.</p>
+<p><strong>Review Change requires additional native capabilities.</strong> The minimum public version is <strong>Atomic 0.23.0</strong>, which is <strong>upcoming and not currently published</strong>. A verified development runtime can support reviews even with an older version label when it implements the complete compatible <code>ReviewService</code> contract. Ordinary SCM/history remains available on a compatible baseline runtime without reviews.</p>
+<p class="note">If reviews are unsupported, the notification reports the installed runtime version when known (otherwise it says the version is unknown), offers this guide and diagnostics, and makes no review requests. A matching version number alone never authorizes an incompatible native contract.</p>
 </section>
 <section aria-labelledby="extension-host">
 <h2 id="extension-host">2. Install where this extension runs</h2>

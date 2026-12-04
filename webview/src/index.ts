@@ -10,6 +10,7 @@ import { createApplyWatchdog } from './helpers/applyWatchdog';
 import { acceptHostDocumentVersion, isHostDocumentVersion } from './helpers/hostMessage';
 import { isPrimaryModifier, isShortcutKey, normalizeEol, handleEditorShortcut, type ShortcutHandlerContext } from './helpers/shortcuts';
 import { collectUserKeymapKeys } from './helpers/userKeymap';
+import { criterionId } from '../../src/shared/criterionReference';
 import { keyEventToNormalizedKey, type NormalizedKeymapBinding } from '../../src/shared/keymapConfig';
 import { createFindPanel, createFindPanelController, type FindPanelController } from './helpers/findPanel';
 import { createSelectionMenu, createSelectionMenuController, type SelectionMenuController } from './helpers/selectionMenu';
@@ -584,6 +585,7 @@ let pendingDiagnostics: any[] = [];
 let diagnosticSuggestionRequestCounter = 0;
 const pendingDiagnosticSuggestionRequests = new Map<string, { from: number; to: number }>();
 let pendingRevealSelection: { anchor: number; head: number; focus?: boolean } | null = null;
+let pendingRevealCriterion: string | null = null;
 let pendingRestoreTopLine: number | null = null;
 let pendingRestoreTopLineOffset = 0;
 let pendingViewPositionTimer: number | null = null;
@@ -970,6 +972,17 @@ const applyRevealSelectionFromHost = (revealMessage: any) => {
   scheduleViewPositionCapture();
 };
 
+const applyRevealCriterionFromHost = (message: { criterion?: unknown }) => {
+  const id = criterionId(message.criterion);
+  if (!id) return;
+  pendingRestoreTopLine = null; pendingRestoreTopLineOffset = 0; pendingRevealSelection = null;
+  if (!editor) { pendingRevealCriterion = id; return; }
+  const found = editor.revealCriterion(id);
+  pendingRevealCriterion = null; pendingEditorFocus = false;
+  vscode.postMessage({ type: 'criterionNavigationResult', criterion: id, found });
+  scheduleViewPositionCapture();
+};
+
 const focusEditorFromHost = () => {
   if (isReadOnly()) {
     pendingEditorFocus = false;
@@ -1350,8 +1363,8 @@ const mountInitialEditor = async () => {
   try {
     const createEditor = await loadCreateEditorFactory();
     const initialText = pendingInitialText;
-    const initialTopLine = pendingRevealSelection === null ? pendingRestoreTopLine : null;
-    const initialTopLineOffset = pendingRevealSelection === null ? pendingRestoreTopLineOffset : 0;
+    const initialTopLine = pendingRevealSelection === null && pendingRevealCriterion === null ? pendingRestoreTopLine : null;
+    const initialTopLineOffset = pendingRevealSelection === null && pendingRevealCriterion === null ? pendingRestoreTopLineOffset : 0;
     if (editor || initialText === null) {
       return;
     }
@@ -1393,6 +1406,7 @@ const mountInitialEditor = async () => {
     if (pendingRevealSelection) {
       applyRevealSelectionFromHost(pendingRevealSelection);
     }
+    if (pendingRevealCriterion) applyRevealCriterionFromHost({ criterion: pendingRevealCriterion });
     if (pendingEditorFocus) {
       focusEditorFromHost();
     }
@@ -1613,6 +1627,10 @@ window.addEventListener('message', (event) => {
 
   if (message.type === 'revealSelection') {
     applyRevealSelectionFromHost(message);
+    return;
+  }
+  if (message.type === 'revealCriterion') {
+    applyRevealCriterionFromHost(message);
     return;
   }
 

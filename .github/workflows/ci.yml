@@ -7,18 +7,30 @@ on:
       - main
       - release
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: Exact source commit to verify and package
+        required: true
+        type: string
+      prerelease:
+        description: Package for the Open VSX pre-release channel
+        default: false
+        type: boolean
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ inputs.ref || github.ref }}
   cancel-in-progress: true
 
 jobs:
   verify:
     name: verify (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    env:
+      VSIX_PRE_RELEASE: ${{ inputs.prerelease || false }}
     strategy:
       fail-fast: false
       matrix:
@@ -26,6 +38,9 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@v4

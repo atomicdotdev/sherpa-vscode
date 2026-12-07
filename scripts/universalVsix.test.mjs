@@ -97,7 +97,7 @@ test('VSCE ignore rules exclude stale native artifacts without deleting the work
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 
-test.each(['0.1.1', '0.1.0'])('verifies the real standalone consumer and refuses stale SDK provenance (%s)', async (sdkVersion) => {
+test.each([['0.1.1', false], ['0.1.1', true], ['0.1.0', false]])('verifies standalone SDK provenance (%s) and the release channel (prerelease %s)', async (sdkVersion, preRelease) => {
   const root = await mkdtemp(join(tmpdir(), 'sherpa-vsix-test-'));
   try {
     const zip = new ZipFile(), path = join(root, 'test.vsix');
@@ -105,7 +105,7 @@ test.each(['0.1.1', '0.1.0'])('verifies the real standalone consumer and refuses
       const stream = zip.outputStream.pipe(createWriteStream(path));
       stream.on('close', resolve); stream.on('error', reject); zip.outputStream.on('error', reject);
     });
-    zip.addBuffer(Buffer.from(`<PackageManifest><Metadata><Identity Id="${pkg.name}" Publisher="${pkg.publisher}" Version="${pkg.version}"/></Metadata></PackageManifest>`), 'extension.vsixmanifest');
+    zip.addBuffer(Buffer.from(`<PackageManifest><Metadata><Identity Id="${pkg.name}" Publisher="${pkg.publisher}" Version="${pkg.version}"/><Properties><Property Id="Microsoft.VisualStudio.Code.PreRelease" Value="${preRelease}"/></Properties></Metadata></PackageManifest>`), 'extension.vsixmanifest');
     zip.addBuffer(Buffer.from(JSON.stringify(pkg)), 'extension/package.json');
     zip.addBuffer(Buffer.from('extension entry'), 'extension/dist/extension.js');
     zip.addBuffer(Buffer.from('icon fixture'), 'extension/backpack.png');
@@ -121,7 +121,8 @@ test.each(['0.1.1', '0.1.0'])('verifies the real standalone consumer and refuses
       await expect(verifyUniversalVsix(path, { expectedPackage: pkg, native: false })).rejects.toThrow('SDK version');
       return;
     }
-    const result = await verifyUniversalVsix(path, { expectedPackage: pkg, native: false });
+    await expect(verifyUniversalVsix(path, { expectedPackage: pkg, native: false, preRelease: !preRelease })).rejects.toThrow();
+    const result = await verifyUniversalVsix(path, { expectedPackage: pkg, native: false, preRelease });
     expect(result.package.name).toBe(pkg.name);
     expect(result.paths).toContain('extension/dist/nodeatomic/index.mjs');
   } finally { await rm(root, { recursive: true, force: true }); }

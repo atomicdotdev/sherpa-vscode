@@ -1048,6 +1048,7 @@
     "@types/sanitize-html": "^2.16.0",
     "@vscode/vsce": "^4.1.0",
     "happy-dom": "^21.0.4",
+    "ovsx": "1.4.0",
     "tailwindcss": "4.3.5",
     "typescript": "^5.9.3"
   },

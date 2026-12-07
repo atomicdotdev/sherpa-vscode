@@ -1,0 +1,98 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag on release (for example 0.1.1 or v0.1.1)
+        required: true
+        type: string
+      prerelease:
+        description: Publish to the Open VSX pre-release channel
+        default: false
+        type: boolean
+      publish:
+        description: Publish after verification (disable for a validation-only run)
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Validate release identity
+    if: >-
+      github.repository == 'atomicdotdev/sherpa-vscode' &&
+      (github.event_name == 'release' || github.ref == 'refs/heads/release' || inputs.publish == false)
+    runs-on: ubuntu-latest
+    outputs:
+      revision: ${{ steps.plan.outputs.revision }}
+      version: ${{ steps.plan.outputs.version }}
+      vsix: ${{ steps.plan.outputs.vsix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Resolve and validate version tag
+        id: plan
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: node scripts/release-plan.mjs
+
+  verify:
+    name: Verify release
+    needs: plan
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ needs.plan.outputs.revision }}
+      prerelease: ${{ github.event_name == 'release' && github.event.release.prerelease || inputs.prerelease || false }}
+
+  publish:
+    name: Publish to Open VSX
+    needs: [plan, verify]
+    if: github.event_name == 'release' || inputs.publish
+    runs-on: ubuntu-latest
+    environment: open-vsx
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: open-vsx-${{ needs.plan.outputs.version }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.revision }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked verification and publishing tools
+        run: npm ci --ignore-scripts
+      - name: Download verified VSIX
+        uses: actions/download-artifact@v4
+        with:
+          name: atomic-sherpa-vsix
+          path: releases
+      - name: Verify downloaded VSIX
+        env:
+          VSIX: ${{ needs.plan.outputs.vsix }}
+          VSIX_PRE_RELEASE: ${{ github.event_name == 'release' && github.event.release.prerelease || inputs.prerelease || false }}
+        run: node scripts/verify-universal-vsix.mjs "$VSIX"
+      - name: Publish the verified archive using OIDC
+        env:
+          VSIX: ${{ needs.plan.outputs.vsix }}
+        shell: bash
+        run: npx --no-install ovsx publish "$VSIX" --trusted-publishing --registryUrl https://open-vsx.org

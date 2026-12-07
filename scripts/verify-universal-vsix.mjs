@@ -60,13 +60,18 @@ export function validateUniversalContents(paths, identity, pkg, expectedPackage 
   }
 }
 
-export async function verifyUniversalVsix(path, { expectedPackage, native } = {}) {
+export async function verifyUniversalVsix(path, { expectedPackage, native, preRelease } = {}) {
   const { paths, contents } = await readArchive(path);
   const pkg = JSON.parse(contents.get('extension/package.json')?.toString() ?? 'null');
   assert.ok(pkg, 'Missing packaged package.json');
   const manifest = await parseStringPromise(contents.get('extension.vsixmanifest')?.toString() ?? '');
   const identity = manifest.PackageManifest?.Metadata?.[0]?.Identity?.[0]?.$;
   validateUniversalContents(paths, identity, pkg, expectedPackage);
+  if (preRelease !== undefined) {
+    const properties = manifest.PackageManifest?.Metadata?.[0]?.Properties?.[0]?.Property ?? [];
+    const packagedPreRelease = properties.some(({ $: property }) => property.Id === 'Microsoft.VisualStudio.Code.PreRelease' && property.Value === 'true');
+    assert.equal(packagedPreRelease, preRelease, 'VSIX pre-release channel does not match the release');
+  }
   const provenance = JSON.parse(contents.get('extension/dist/nodeatomic/release-provenance.json'));
   assert.equal(provenance.sdk.name, '@atomicdotdev/nodeatomic', 'Packaged SDK name does not match the published dependency');
   assert.equal(provenance.sdk.version, pkg.dependencies?.['@atomicdotdev/nodeatomic'], 'Packaged SDK version does not match the pinned dependency');
@@ -92,5 +97,5 @@ export async function verifyUniversalVsix(path, { expectedPackage, native } = {}
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
   const path = process.argv[2] ?? `releases/${pkg.name}-${pkg.version}.vsix`;
-  await verifyUniversalVsix(path, { expectedPackage: pkg });
+  await verifyUniversalVsix(path, { expectedPackage: pkg, preRelease: process.env.VSIX_PRE_RELEASE === 'true' });
 }

@@ -317,6 +317,7 @@ function finalizeRelease() {
   console.log("Next steps:");
   console.log("  git push origin release");
   console.log(`  git push origin ${pkg.version}`);
+  console.log(`  gh release create ${pkg.version} --verify-tag --title "Atomic Sherpa v${pkg.version}" --generate-notes`);
 }
 
 function main() {

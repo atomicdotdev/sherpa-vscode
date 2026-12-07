@@ -2,7 +2,7 @@
   "name": "atomic-sherpa",
   "displayName": "Atomic Sherpa",
   "description": "Connect intent to source code with Atomic: edit intent tickets, manage Draft and Shared views, inspect change history, and explore code blast radius.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "atomicdotdev",
   "license": "MIT",
   "icon": "backpack.png",
@@ -1048,6 +1048,7 @@
     "@types/sanitize-html": "^2.16.0",
     "@vscode/vsce": "^4.1.0",
     "happy-dom": "^21.0.4",
+    "ovsx": "1.4.0",
     "tailwindcss": "4.3.5",
     "typescript": "^5.9.3"
   },

@@ -1,5 +1,8 @@
 # Atomic Sherpa
 
+## 0.1.1 - 2026-12-07
+- Publish verified universal VSIX artifacts to Open VSX automatically when a GitHub release is published or the Release workflow is manually dispatched. Reuse all three platform CI gates, pin the selected release tag and manifest/lockfile identity, preserve stable/pre-release channels, and authenticate through GitHub OIDC without a stored publishing token. Document one-time trusted-publisher setup and print the GitHub release command during release finalization.
+
 ## 0.1.0 - 2026-12-07
 - Replace the vendored SDK with the exact published `@atomicdotdev/nodeatomic@0.1.1` dependency and registry lockfile integrity. Migrate source and native-smoke imports to public package exports, remove vendored files, and retain upstream SDK/runtime provenance in the universal VSIX. Reject packaged SDK provenance that does not match the pinned dependency. Update Apache-2.0 attribution and installation guidance for the published Atomic 0.23.0 review runtime; native installation remains separate.
 - Update Mermaid's transitive DOMPurify dependency from 3.4.17 to 3.5.1 within its existing supported range, resolving the production audit's high-severity sanitizer advisories. Build the standalone browser Mermaid runtime from installed dependencies instead of copying its upstream prebundle, which embeds an older sanitizer.

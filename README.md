@@ -327,7 +327,28 @@ npm run release:prep -- patch
 npm run release:finalize
 ```
 
-Preparation synchronizes the manifest version and both lockfile version fields, then inserts release notes before the existing changelog sections. Finalization accepts either `## 1.2.3` or `## 1.2.3 - YYYY-MM-DD`, checks that all version fields match, and commits only those three release files before creating a local annotated tag. Unrelated working-tree changes are rejected. The helper prints the commands to push the `release` branch and tag; it does not push, package, or publish anything.
+Preparation synchronizes the manifest version and both lockfile version fields, then inserts release notes before the existing changelog sections. Finalization accepts either `## 1.2.3` or `## 1.2.3 - YYYY-MM-DD`, checks that all version fields match, and commits only those three release files before creating a local annotated tag. Unrelated working-tree changes are rejected. The helper prints the commands to push the `release` branch and tag and publish the GitHub release; it does not execute those commands, package, or publish anything itself.
+
+### Publish to Open VSX
+
+The **Release** workflow (`.github/workflows/release.yml`) publishes `atomicdotdev.atomic-sherpa` to [Open VSX](https://open-vsx.org/extension/atomicdotdev/atomic-sherpa) when a GitHub release is published. It can also be started from **Actions → Release → Run workflow**, using the `release` branch and an existing version tag. Normal branch pushes, pull requests, and draft releases never publish. Pushing a tag alone does not publish; publish its GitHub release or run the workflow manually.
+
+One-time setup:
+
+1. The workflow uses the repository's [`open-vsx` GitHub environment](https://github.com/atomicdotdev/sherpa-vscode/settings/environments), which [GitHub creates on first use](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments#creating-an-environment) if absent. A repository admin can pre-create or configure it. Leave required reviewers unset for fully automatic publishing; adding reviewers makes publication wait for their approval. If you restrict deployment refs, allow the `release` branch for manual runs and version tags for GitHub release events.
+2. As an `atomicdotdev` namespace owner, register a [trusted publisher in Open VSX](https://open-vsx.org/user-settings/trusted-publishers) for `atomic-sherpa`: GitHub owner **`atomicdotdev`**, repository **`sherpa-vscode`**, workflow **`release.yml`**, environment **`open-vsx`**. The environment name must match exactly.
+
+The workflow uses GitHub OIDC and the locked `ovsx` CLI; no `OVSX_PAT` repository secret is needed. Only the publishing job receives `id-token: write`. See the [Open VSX trusted-publishing documentation](https://github.com/eclipse-openvsx/openvsx/tree/master/cli#trusted-publishing).
+
+For each new version, prepare and push the release commit and tag, then publish its GitHub release, for example:
+
+```sh
+gh release create 0.1.1 --verify-tag --title "Atomic Sherpa v0.1.1" --generate-notes
+```
+
+Tags may be `0.1.1` or `v0.1.1`, must match `package.json` and both root lockfile versions, and must point to a commit already on `release`. The workflow pins that commit, runs the existing typecheck, tests, build, archive verification, and production audit on Linux, macOS, and Windows, then downloads and rechecks the Linux-built universal VSIX before uploading that exact file. It never rebuilds the archive in the publishing job or increments versions automatically.
+
+Manual runs publish by default; clear **publish** for validation only. GitHub pre-releases and the manual **prerelease** option mark the VSIX as pre-release during packaging, before verification and upload. Local packaging and verification use `VSIX_PRE_RELEASE=true` for that channel. Already published versions cannot be overwritten: `0.1.0` is already published, so the next release must use a new version. This workflow does not publish to the Microsoft Marketplace or release the separate Atomic runtime/SDK.
 
 
 ## Preservation and safety

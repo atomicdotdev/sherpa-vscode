@@ -19,7 +19,7 @@ try {
     import { createHash } from 'node:crypto';
     import { readFile, readdir, realpath, writeFile } from 'node:fs/promises';
     import { join, relative, resolve, isAbsolute } from 'node:path';
-    import { openRepository } from ${JSON.stringify(new URL('../vendor/nodeatomic/dist/index.js', import.meta.url).href)};
+    import { openRepository } from ${JSON.stringify(import.meta.resolve('@atomicdotdev/nodeatomic'))};
     import { SourceReviewOpening, sourcePair, reviewSources, findSourceReviews } from ${JSON.stringify(pathToFileURL(join(scratch, 'sourceReview.mjs')).href)};
     import { reviewDisplay } from ${JSON.stringify(pathToFileURL(join(scratch, 'reviewDisplay.mjs')).href)};
     import { displayChangeHash } from ${JSON.stringify(pathToFileURL(join(scratch, 'atomicHash.mjs')).href)};

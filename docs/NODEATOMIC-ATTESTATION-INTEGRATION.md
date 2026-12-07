@@ -212,7 +212,7 @@ read-only GetVaultEntry, ListVaultEntries, GetVaultContext and VerifyAttestation
 through local dispatch. Atomic Sherpa can consume:
 
 ```ts
-import { openRepository } from 'nodeatomic';
+import { openRepository } from '@atomicdotdev/nodeatomic';
 const repo = await openRepository(repositoryPath);
 const intents = await repo.vault.listIntents();
 const source = await repo.vault.getIntent(intentId);

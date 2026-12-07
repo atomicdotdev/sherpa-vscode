@@ -1,4 +1,4 @@
-import type { PushResponse, PullResponse, InsertViewResponse } from 'nodeatomic' with { 'resolution-mode': 'import' };
+import type { PushResponse, PullResponse, InsertViewResponse } from '@atomicdotdev/nodeatomic' with { 'resolution-mode': 'import' };
 
 export type OperationResult = { lines: string[]; error?: string };
 

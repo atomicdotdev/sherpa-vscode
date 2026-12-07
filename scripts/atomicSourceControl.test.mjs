@@ -142,7 +142,7 @@ describe('Atomic version control model', () => {
 
   test('status labels match generated consumer enum values', async () => {
     // Read generated JS codecs without importing the native addon in the unit suite.
-    const { atomic } = await import('../node_modules/nodeatomic/dist/generated/proto.cjs');
+    const { proto: atomic } = await import('@atomicdotdev/nodeatomic');
     expect(statusLabels[atomic.FileStatus.FILE_STATUS_MODIFIED]).toBe('Modified');
     expect(statusLabels[atomic.FileStatus.FILE_STATUS_UNTRACKED]).toBe('Untracked');
     expect(statusLabels[atomic.FileStatus.FILE_STATUS_CONFLICTED]).toBe('Conflicted');

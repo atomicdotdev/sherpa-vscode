@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import { realpath } from 'node:fs/promises';
-import type { AtomicRepository } from 'nodeatomic' with { 'resolution-mode': 'import' };
+import type { AtomicRepository } from '@atomicdotdev/nodeatomic' with { 'resolution-mode': 'import' };
 import type { ViewSummary } from '../shared/atomicEvidence';
 
 export type RepositoryClient = Pick<AtomicRepository, 'status' | 'add' | 'record' | 'log' | 'change' | 'views' | 'vault' | 'recordedFile' | 'push' | 'pull' | 'remotes' | 'requireReviewSupport' | 'generateReview' | 'prepareSourceReview' | 'openReview' | 'getReview' | 'inspectReviews'>;

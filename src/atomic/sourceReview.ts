@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import type { AtomicRepository, ReviewSubjectBytes } from 'nodeatomic' with { 'resolution-mode': 'import' };
+import type { AtomicRepository, ReviewSubjectBytes } from '@atomicdotdev/nodeatomic' with { 'resolution-mode': 'import' };
 import type { DraftReviewSnapshot } from './reviewSnapshot';
 import type { SourceReviewDisplay } from '../shared/review';
 import { readChangeIntentContext } from './changeIntentContext';

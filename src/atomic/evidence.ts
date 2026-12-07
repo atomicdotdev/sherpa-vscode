@@ -1,4 +1,4 @@
-import type { AtomicRepository } from 'nodeatomic' with { 'resolution-mode': 'import' };
+import type { AtomicRepository } from '@atomicdotdev/nodeatomic' with { 'resolution-mode': 'import' };
 import type { ChangeEvidence, EvidenceEdge, EvidenceNode, IntentEvidence, ProvenanceEvidence, SignedSnapshot } from '../shared/atomicEvidence';
 import type { History } from './model';
 import { readChangeMetadata } from './changeMetadata';

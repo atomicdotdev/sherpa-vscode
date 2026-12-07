@@ -14,7 +14,7 @@ Local packages are written to `releases/`. Use the version confirmed by the buil
 
 **Atomic prerequisite:** Ordinary Atomic version control has an independent baseline: the published **Atomic v0.22.0** runtime. Follow [Atomic’s official installation instructions](https://docs.atomic.dev/getting-started/installation) for your platform and install the complete [v0.22.0 release](https://github.com/atomicdotdev/atomic/releases/tag/v0.22.0) or a runtime with compatible native contracts on the **extension host**, including its CLI, platform library, and `libatomic-runtime.json`. The official installer registers the installation for discovery; manual archives can use PATH or an absolute `ATOMIC_RUNTIME_DIR`. CLI-only installations, integrity failures, unsupported platforms, and incompatible method contracts are rejected. For Remote SSH/WSL/containers, install Atomic remotely. Fully restart the editor after installation or updates. Sherpa does not bundle, download, install, update, or repair Atomic. Intent/Markdown editing does not require Atomic.
 
-**Reviews have a separate requirement:** The minimum public version for **Review Change** is **Atomic 0.23.0**, which is **upcoming and not currently published**. Native capabilities—not semver alone—authorize reviews: a verified development build may support them even with an older version label, but a version label never overrides incompatible contracts. On a compatible baseline runtime without reviews, ordinary SCM/history remains available. Review Change reports the installed version when known (or honestly says it is unknown), offers **Installation Guide** and **View Diagnostics**, and issues no review or governance reads, mutations, or automatic retries.
+**Reviews have a separate requirement:** The minimum public version for **Review Change** is the published [**Atomic 0.23.0 release**](https://github.com/atomicdotdev/atomic/releases/tag/v0.23.0). Native capabilities—not semver alone—authorize reviews: a verified development build may support them even with an older version label, but a version label never overrides incompatible contracts. On a compatible baseline runtime without reviews, ordinary SCM/history remains available. Review Change reports the installed version when known (or honestly says it is unknown), offers **Installation Guide** and **View Diagnostics**, and issues no review or governance reads, mutations, or automatic retries.
 
 **Setup help:** Run **Atomic: Installation Guide**, use the book button in **Atomic History & Views**, or click a missing/incompatible Atomic warning. The read-only guide identifies the extension host, links to the official instructions, and offers **Refresh Atomic** and **View diagnostics**. It does not run an installer or terminal commands. Repository-upgrade and other backend errors still open diagnostics rather than installation guidance.
 
@@ -128,7 +128,7 @@ Before showing progress, reading governance/review data, or opening a panel,
 Sherpa checks the successfully loaded runtime for the complete compatible native
 ReviewService lifecycle. Unsupported reviews receive feature-specific upgrade
 guidance, not a repository-schema repair or a global “Atomic unavailable” state.
-The public minimum is **0.23.0 (upcoming, not currently published)**; an actual
+The public minimum is the published **Atomic 0.23.0** release; an actual
 capability-bearing development build can work below that version. Install or
 activate a compatible complete runtime on the extension host and fully restart
 the editor before trying again. Missing/broken runtimes retain their distinct
@@ -232,27 +232,31 @@ addition, not the broader Intent frontend migration.
 
 ## Develop and package
 
-Build requirements: Node.js 22+/npm (for VSCE 4), Bun, and a VS Code-compatible editor. The universal nodeatomic JavaScript consumer and its generated codecs are vendored at `vendor/nodeatomic`; its NOTICE records the source revision. A clean checkout builds without a sibling repository. Refresh that directory from the nodeatomic producer when its descriptor, API, or runtime loader changes. Its compiled codecs/fingerprint are bundled, so the resulting VSIX does not need the vendor directory. Atomic Sherpa never builds Rust or searches for Atomic producer sources. Building/packaging does not require a native library unless an explicit runtime override requests the native smoke.
+Build requirements: Node.js 22+/npm (for VSCE 4), Bun, and a VS Code-compatible editor. `npm ci` installs the exact published `@atomicdotdev/nodeatomic@0.1.1` package and its prebuilt JavaScript/codecs using the committed lockfile integrity. A clean checkout builds without a vendor directory or sibling repository. Atomic Sherpa never builds Rust, regenerates SDK codecs, or searches for Atomic producer sources. Building/packaging does not require a native library unless an explicit runtime override requests the native smoke.
+
+The standalone Mermaid browser runtime is also bundled from installed dependencies,
+so lockfile sanitizer security updates reach the VSIX instead of leaving an older
+DOMPurify copy embedded in an upstream prebuilt script.
 
 The minimum editor, VS Code 1.101.0, bundles Electron 35.5.1 and Node 22.15.1. Puppeteer 25 requires Node 22.12+; VS Code 1.100.x still uses Node 20 and is not supported. Keep Puppeteer's separate ESM export bundle. Packaged HTML/PDF export commands were verified in the actual VS Code 1.101.0 extension host on macOS ARM64 with Chrome, including Mermaid, inline/block math, highlighting, and embedded local images. Windows/Linux minimum-version extension-host validation remains required.
 
-The vendored generated codecs include the complete-review local Atomic v0.22.1
-contract (descriptor `c9e38c199c8f7aa3bd2533346c3202498ecd2e407f024437940945afef704985`).
-nodeatomic supplies the feature-scoped runtime compatibility checks alongside
-those codecs, built from the committed upstream source without downstream patches;
-see `vendor/nodeatomic/NOTICE` for exact package and producer provenance.
-Published v0.22.0 is the independent baseline for ordinary SCM, not a
-requirement to implement reviews. The complete native ReviewService contract is
-checked separately before any review dispatch. The tested development runtime
-can provide that contract while reporting v0.22.1; arbitrary v0.22.1 archives,
-including the earlier generation-only runtime, do not thereby gain review
-support. The public review minimum v0.23.0 is upcoming and not currently published.
-To adopt different native methods, regenerate upstream codecs and method-contract
-metadata together, run nodeatomic's compatibility/native suites, then refresh its
-unmodified packed package here. Sherpa keeps host upgrade-guidance coverage and
-native compatibility smokes; matcher/codegen tests live upstream. Never edit only
-a fingerprint, authorize support from a version label, or weaken integrity,
-platform, manifest or method-contract checks.
+The published SDK's generated codecs and method contracts come from the verified
+Atomic v0.23.0 producer (descriptor
+`411197638394595f6bb02f2309c55162e73fa165b33202ecb6acdd464d494a69`).
+The build bundles the installed package's public entry point and copies its
+`dist/release-provenance.json` into `dist/nodeatomic/release-provenance.json`.
+That file retains the upstream SDK revision and exact native build-input pins;
+the VSIX verifier requires its SDK version to match the pinned dependency.
+Sherpa maintains no downstream SDK or runtime compatibility patch.
+
+Published v0.22.0 remains the independent baseline for ordinary SCM. The complete
+native ReviewService contract is checked separately before any review dispatch;
+the published v0.23.0 runtime provides that capability. A version label alone
+never authorizes incompatible methods.
+To adopt different native methods, publish a new upstream SDK, update Sherpa's
+exact dependency and lockfile, then run the host/native and packaged-VSIX checks.
+Matcher/codegen tests live upstream. Never edit only a fingerprint or weaken
+integrity, platform, manifest or method-contract checks.
 The VSIX does not install or activate a native runtime. Fully restart Catalyst
 after explicitly installing/activating a compatible complete runtime on the
 extension host.

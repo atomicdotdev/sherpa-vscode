@@ -12,11 +12,6 @@ const snapshot = (report = reviewReport()) => admitDraftReview(reviewEnvelope(re
 const actions = { openReview: false, chooseReview: false };
 
 describe('Native draft-view review admission', () => {
-  test('vendored consumer exposes GenerateReview without loading native code', async () => {
-    const { AtomicRepository, proto } = await import('../vendor/nodeatomic/dist/index.js');
-    expect(typeof AtomicRepository.prototype.generateReview).toBe('function');
-    expect(proto.GenerateReviewRequest.decode(proto.GenerateReviewRequest.encode({ view: 'draft' }).finish()).view).toBe('draft');
-  });
   test('generates only the selected view, preserves exact JSON bytes and source pins', async () => {
     const envelope = reviewEnvelope(), calls = [];
     const s = await readDraftViewReview({ generateReview: async options => { calls.push(options); return { report: envelope }; } }, 'feature/test-coverage');

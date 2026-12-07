@@ -20,7 +20,7 @@ try {
     import { createHash } from 'node:crypto';
     import { readFile, readdir, lstat, realpath } from 'node:fs/promises';
     import { join, relative, isAbsolute } from 'node:path';
-    import { openRepository } from ${JSON.stringify(new URL('../vendor/nodeatomic/dist/index.js', import.meta.url).href)};
+    import { openRepository } from ${JSON.stringify(import.meta.resolve('@atomicdotdev/nodeatomic'))};
     import { readDraftViewReview } from ${JSON.stringify(pathToFileURL(join(scratch, 'reviewSnapshot.mjs')).href)};
     import { findDraftReviews, reopenDraftReview } from ${JSON.stringify(pathToFileURL(join(scratch, 'reviewReuse.mjs')).href)};
     const root = await realpath(${JSON.stringify(values.repository)}), view = ${JSON.stringify(values.view)}, id = ${JSON.stringify(values.review)};

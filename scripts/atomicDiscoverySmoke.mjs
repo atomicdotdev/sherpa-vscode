@@ -34,7 +34,7 @@ try {
     LOCALAPPDATA: root, XDG_STATE_HOME: root });
   await mkdir(join(workspacePath, '.git'), { recursive: true });
   await mkdir(join(extensionPath, 'dist', 'nodeatomic'), { recursive: true });
-  const consumer = new URL('../vendor/nodeatomic/dist/index.js', import.meta.url).href;
+  const consumer = import.meta.resolve('@atomicdotdev/nodeatomic');
   await writeFile(join(extensionPath, 'dist', 'nodeatomic', 'index.mjs'), `export * from ${JSON.stringify(consumer)};\n`);
   const { registerAtomicSourceControl } = await import('../src/atomic/sourceControl.ts');
   registerAtomicSourceControl({ subscriptions: [], extensionPath });

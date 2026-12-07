@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 const scratch = await mkdtemp(join(tmpdir(), 'atomic-source-review-'));
-const consumer = process.argv.includes('--packaged') ? new URL('../dist/nodeatomic/index.mjs', import.meta.url) : new URL('../vendor/nodeatomic/dist/index.js', import.meta.url);
+const consumer = process.argv.includes('--packaged') ? new URL('../dist/nodeatomic/index.mjs', import.meta.url) : new URL(import.meta.resolve('@atomicdotdev/nodeatomic'));
 try {
   const built = await Bun.build({ entrypoints: ['src/atomic/sourceReview.ts', 'src/shared/atomicHash.ts'], target: 'node', format: 'esm', outdir: scratch, naming: '[name].mjs' });
   assert.ok(built.success, built.logs.join('\n'));

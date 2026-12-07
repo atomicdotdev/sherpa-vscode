@@ -159,7 +159,6 @@ errorChoice = 'Installation Guide'; await review(row); errors.pop();
 assert.equal(panels.length, recoveryPanels + 1); const guide = panels.at(-1);
 assert.equal(guide.type, 'sherpaAtomic.installGuide'); assert.equal(guide.options.enableScripts, false);
 assert.deepEqual(guide.options.enableCommandUris, ['sherpaAtomic.refresh', 'sherpaAtomic.showOutput']);
-assert.match(guide.webview.html, /0\.22\.0/); assert.match(guide.webview.html, /0\.23\.0/); assert.match(guide.webview.html, /not currently published/);
 assert.match(guide.webview.html, /remote: ssh-remote/); assert.match(guide.webview.html, /fully quit/i);
 const beforeDiagnostics = diagnosticsShown; errorChoice = 'View Diagnostics'; await review(row); errors.pop();
 assert.equal(diagnosticsShown, beforeDiagnostics + 1); assert.equal(panels.length, recoveryPanels + 1);

@@ -5,13 +5,14 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createWriteStream } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { validateUniversalContents, verifyUniversalVsix } from './verify-universal-vsix.mjs';
 
 const tooling = createRequire(import.meta.resolve('@vscode/vsce'));
 const { ZipFile } = tooling('yazl');
-const pkg = { name: 'atomic-sherpa', displayName: 'Atomic Sherpa', publisher: 'atomicdotdev', version: '0.2.12', icon: 'backpack.png' };
+const pkg = { name: 'atomic-sherpa', displayName: 'Atomic Sherpa', publisher: 'atomicdotdev', version: '0.2.12', icon: 'backpack.png', dependencies: { '@atomicdotdev/nodeatomic': '0.1.1' } };
 const identity = { Id: pkg.name, Publisher: pkg.publisher, Version: pkg.version };
-const files = () => new Set(['extension/package.json', 'extension/dist/extension.js', 'extension/dist/nodeatomic/index.mjs', 'extension/backpack.png']);
+const files = () => new Set(['extension/package.json', 'extension/dist/extension.js', 'extension/dist/nodeatomic/index.mjs', 'extension/dist/nodeatomic/release-provenance.json', 'extension/backpack.png']);
 
 test('source manifest and lockfile use Atomic Sherpa branding and a packaged PNG icon', async () => {
   const manifest = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
@@ -23,8 +24,8 @@ test('source manifest and lockfile use Atomic Sherpa branding and a packaged PNG
   expect(lock.packages[''].name).toBe(manifest.name);
   const icon = await readFile(new URL(`../${manifest.icon}`, import.meta.url));
   expect(icon.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
-  const { listFiles } = tooling('@vscode/vsce');
-  expect(await listFiles({ packagedDependencies: [] })).toContain(manifest.icon);
+  const { listFiles, PackageManager } = tooling('@vscode/vsce');
+  expect(await listFiles({ packageManager: PackageManager.None })).toContain(manifest.icon);
   expect(manifest.contributes.customEditors[0].viewType).toBe('sherpaIntent.editor');
   expect(manifest.contributes.configuration.properties['sherpaIntent.useAsDefault']).toBeDefined();
 });
@@ -67,8 +68,10 @@ test('rejects platform targets, private data, mismatched versions and missing as
     expect(() => validateUniversalContents(paths, identity, pkg)).toThrow('must not ship');
   }
   expect(() => validateUniversalContents(files(), identity, { ...pkg, version: '0.0.0' }, pkg)).toThrow('version');
-  const paths = files(); paths.delete('extension/dist/nodeatomic/index.mjs');
-  expect(() => validateUniversalContents(paths, identity, pkg)).toThrow('missing');
+  for (const asset of ['index.mjs', 'release-provenance.json']) {
+    const paths = files(); paths.delete(`extension/dist/nodeatomic/${asset}`);
+    expect(() => validateUniversalContents(paths, identity, pkg)).toThrow('missing');
+  }
 });
 
 test('VSCE ignore rules exclude stale native artifacts without deleting the working files', async () => {
@@ -84,8 +87,8 @@ test('VSCE ignore rules exclude stale native artifacts without deleting the work
     // Run VSCE from the fixture directory in its own Node process: VSCE's
     // glob/relative-path handling depends on the actual process cwd too.
     const source = `
-      const { listFiles } = require(${JSON.stringify(tooling.resolve('@vscode/vsce'))});
-      listFiles({ packagedDependencies: [] }).then(files => console.log(JSON.stringify(files)));
+      const { listFiles, PackageManager } = require(${JSON.stringify(tooling.resolve('@vscode/vsce'))});
+      listFiles({ packageManager: PackageManager.None }).then(files => console.log(JSON.stringify(files)));
     `;
     const packaged = JSON.parse(execFileSync('node', ['-e', source], { cwd: root, encoding: 'utf8' }));
     expect(packaged).toContain('dist/nodeatomic/index.mjs');
@@ -94,7 +97,7 @@ test('VSCE ignore rules exclude stale native artifacts without deleting the work
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 
-test('verifies an archive and smoke-tests its extracted standalone JS consumer', async () => {
+test.each(['0.1.1', '0.1.0'])('verifies the real standalone consumer and refuses stale SDK provenance (%s)', async (sdkVersion) => {
   const root = await mkdtemp(join(tmpdir(), 'sherpa-vsix-test-'));
   try {
     const zip = new ZipFile(), path = join(root, 'test.vsix');
@@ -106,14 +109,18 @@ test('verifies an archive and smoke-tests its extracted standalone JS consumer',
     zip.addBuffer(Buffer.from(JSON.stringify(pkg)), 'extension/package.json');
     zip.addBuffer(Buffer.from('extension entry'), 'extension/dist/extension.js');
     zip.addBuffer(Buffer.from('icon fixture'), 'extension/backpack.png');
-    zip.addBuffer(Buffer.from(`
-      // Fixture for archive mechanics: ATOMIC_RUNTIME_DIR ATOMIC_RUNTIME_CONTRACT dlopen
-      export class AtomicRuntimeError extends Error { constructor() { super('Missing runtime'); this.code = 'ATOMIC_RUNTIME_NOT_FOUND'; } }
-      export async function openRepository() {}
-      export async function call() { throw new AtomicRuntimeError(); }
-      export const proto = { StatusRequest: { encode: () => ({ finish: () => new Uint8Array() }) } };
-    `), 'extension/dist/nodeatomic/index.mjs');
+    const entry = import.meta.resolve('@atomicdotdev/nodeatomic');
+    const bundle = await Bun.build({ entrypoints: [fileURLToPath(entry)], target: 'node', format: 'esm' });
+    expect(bundle.success).toBe(true);
+    zip.addBuffer(Buffer.from(await bundle.outputs[0].arrayBuffer()), 'extension/dist/nodeatomic/index.mjs');
+    const provenance = JSON.parse(await readFile(new URL('./release-provenance.json', entry), 'utf8'));
+    provenance.sdk.version = sdkVersion;
+    zip.addBuffer(Buffer.from(JSON.stringify(provenance)), 'extension/dist/nodeatomic/release-provenance.json');
     zip.end(); await complete;
+    if (sdkVersion !== pkg.dependencies['@atomicdotdev/nodeatomic']) {
+      await expect(verifyUniversalVsix(path, { expectedPackage: pkg, native: false })).rejects.toThrow('SDK version');
+      return;
+    }
     const result = await verifyUniversalVsix(path, { expectedPackage: pkg, native: false });
     expect(result.package.name).toBe(pkg.name);
     expect(result.paths).toContain('extension/dist/nodeatomic/index.mjs');

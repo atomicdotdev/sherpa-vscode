@@ -16,7 +16,7 @@ test('missing-runtime smoke ignores the installed Atomic registration record', a
   }));
 
   try {
-    await smokeRuntime(pathToFileURL(fileURLToPath(import.meta.resolve('nodeatomic'))), {
+    await smokeRuntime(pathToFileURL(fileURLToPath(import.meta.resolve('@atomicdotdev/nodeatomic'))), {
       native: false,
       env: { ...process.env, HOME: state, XDG_STATE_HOME: state }
     });

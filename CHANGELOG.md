@@ -1,6 +1,6 @@
 # Atomic Sherpa
 
-## Unreleased
+## 0.1.0 - 2026-12-07
 - Replace the vendored SDK with the exact published `@atomicdotdev/nodeatomic@0.1.1` dependency and registry lockfile integrity. Migrate source and native-smoke imports to public package exports, remove vendored files, and retain upstream SDK/runtime provenance in the universal VSIX. Reject packaged SDK provenance that does not match the pinned dependency. Update Apache-2.0 attribution and installation guidance for the published Atomic 0.23.0 review runtime; native installation remains separate.
 - Update Mermaid's transitive DOMPurify dependency from 3.4.17 to 3.5.1 within its existing supported range, resolving the production audit's high-severity sanitizer advisories. Build the standalone browser Mermaid runtime from installed dependencies instead of copying its upstream prebundle, which embeds an older sanitizer.
 - Refresh nodeatomic from committed upstream source, including complete review bindings and feature-scoped compatibility. Remove Sherpa's downstream runtime patch, regeneration scaffolding and migrated matcher tests; retain host upgrade-guidance tests and native baseline/review smokes. Record exact package and producer provenance.

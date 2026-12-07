@@ -8,7 +8,9 @@ This is an **extension**, not a Markdown Preview plugin. It edits existing inten
 
 ## Install in your existing editor
 
-Download the VSIX and its `SHA256SUMS` file from [GitHub Releases](https://github.com/atomicdotdev/sherpa-vscode/releases).
+Download the universal `.vsix` from [Atomic Sherpa on the Open VSX Marketplace](https://open-vsx.org/extension/atomicdotdev/atomic-sherpa). Editors configured to use Open VSX can also install `atomicdotdev.atomic-sherpa` directly from their Extensions view. Microsoft VS Code uses a different marketplace by default; download the VSIX from Open VSX and follow the installation steps below.
+
+[GitHub Releases](https://github.com/atomicdotdev/sherpa-vscode/releases) also provide the same verified, versioned VSIX under **Assets** as an alternative download source. Choose the `.vsix`, not GitHub's source-code ZIP or tarball.
 
 Local packages are written to `releases/`. Use the version confirmed by the build and verification output; a source version bump alone does not update the installed extension.
 
@@ -347,6 +349,8 @@ gh release create 0.1.1 --verify-tag --title "Atomic Sherpa v0.1.1" --generate-n
 ```
 
 Tags may be `0.1.1` or `v0.1.1`, must match `package.json` and both root lockfile versions, and must point to a commit already on `release`. The workflow pins that commit, runs the existing typecheck, tests, build, archive verification, and production audit on Linux, macOS, and Windows, then downloads and rechecks the Linux-built universal VSIX before uploading that exact file. It never rebuilds the archive in the publishing job or increments versions automatically.
+
+For published GitHub releases, a separate job attaches the same verified VSIX to that release's **Assets**. Only this asset-upload job receives `contents: write`; it does not check out or execute project code, rebuild the archive, or receive an OIDC token. The Open VSX publishing job retains read-only repository access. Existing release assets are not overwritten automatically. Manual tag-only Open VSX runs do not create or modify a GitHub release; publish a GitHub release to produce its downloadable release asset.
 
 Manual runs publish by default; clear **publish** for validation only. GitHub pre-releases and the manual **prerelease** option mark the VSIX as pre-release during packaging, before verification and upload. Local packaging and verification use `VSIX_PRE_RELEASE=true` for that channel. Already published versions cannot be overwritten: `0.1.0` is already published, so the next release must use a new version. This workflow does not publish to the Microsoft Marketplace or release the separate Atomic runtime/SDK.
 

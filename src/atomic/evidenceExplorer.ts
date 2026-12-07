@@ -1,4 +1,4 @@
-import type { AtomicRepository } from 'nodeatomic' with { 'resolution-mode': 'import' };
+import type { AtomicRepository } from '@atomicdotdev/nodeatomic' with { 'resolution-mode': 'import' };
 import type { ChangeEvidence, DraftIntent, ExplorerEvent, ExplorerState, SignedSnapshot } from '../shared/atomicEvidence';
 import { resolveRepositoryPath, summarizeView, type History } from './model';
 import { changeEvidence, hashHex, intentEvidence } from './evidence';

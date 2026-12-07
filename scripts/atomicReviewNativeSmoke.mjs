@@ -9,7 +9,7 @@ import { pathToFileURL } from 'node:url';
 
 const scratch = await mkdtemp(join(tmpdir(), 'sherpa-native-review-'));
 const consumer = process.argv.includes('--packaged') ? new URL('../dist/nodeatomic/index.mjs', import.meta.url)
-  : new URL('../vendor/nodeatomic/dist/index.js', import.meta.url);
+  : new URL(import.meta.resolve('@atomicdotdev/nodeatomic'));
 try {
   const build = await Bun.build({ entrypoints: ['src/atomic/reviewSnapshot.ts'], target: 'node', format: 'esm',
     outdir: scratch, naming: 'snapshot.mjs' });

@@ -14,6 +14,14 @@ const result = await Bun.build({
 if (!result.success) throw new AggregateError(result.logs, 'webview build failed');
 
 await copyFile('webview/src/styles.css', 'webview/dist/index.css');
-await copyFile('node_modules/mermaid/dist/mermaid.min.js', 'webview/dist/mermaid.min.js');
+const mermaid = await Bun.build({
+  entrypoints: ['webview/src/mermaidRuntime.ts'],
+  outdir: 'webview/dist',
+  naming: 'mermaid.min.js',
+  target: 'browser',
+  format: 'iife',
+  minify: true
+});
+if (!mermaid.success) throw new AggregateError(mermaid.logs, 'Mermaid runtime build failed');
 await copyFile('node_modules/katex/dist/katex.min.css', 'webview/dist/katex/katex.min.css');
 await cp('node_modules/katex/dist/fonts', 'webview/dist/katex/fonts', { recursive: true });

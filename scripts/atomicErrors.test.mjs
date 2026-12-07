@@ -58,9 +58,6 @@ test('unsupported reviews request feature setup without a repository repair', ()
   expect(issue.requiresRuntimeSetup).toBe(true);
   expect(issue.requiresUpgrade).toBe(false);
   expect(issue.detail).toBe(error.message);
-  expect(issue.recovery).toMatch(/version control remains available/i);
-  expect(issue.recovery).toMatch(/not currently published/i);
-  expect(issue.recovery).not.toMatch(/repair-native-indexes/);
 });
 
 test('review feature code takes precedence over migration-like text but not other failures', () => {

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
-import type { AtomicRepository } from 'nodeatomic' with { 'resolution-mode': 'import' };
+import type { AtomicRepository } from '@atomicdotdev/nodeatomic' with { 'resolution-mode': 'import' };
 import { admitDraftReview, type DraftReviewSnapshot } from './reviewSnapshot';
 
 type ReviewClient = Pick<AtomicRepository, 'vault'>;

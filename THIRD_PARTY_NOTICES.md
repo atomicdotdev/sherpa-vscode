@@ -49,16 +49,51 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 
 
-## nodeatomic
+## @atomicdotdev/nodeatomic
 
-The bundled `dist/nodeatomic/index.mjs` consumer is built from committed
-[`atomicdotdev/nodeatomic`](https://github.com/atomicdotdev/nodeatomic) source,
-including its complete review bindings and feature-scoped compatibility checks.
-Generated codecs and method contracts come from the same verified libatomic
-descriptor. The unmodified packed build under `vendor/nodeatomic` is used only at
-build time and is excluded from the VSIX. Its NOTICE records the source commit,
-exact packed artifact checksum and producer provenance. Sherpa does not maintain
-a separate runtime compatibility patch.
+The bundled `dist/nodeatomic/index.mjs` consumer is built from the published
+[`@atomicdotdev/nodeatomic@0.1.1`](https://www.npmjs.com/package/@atomicdotdev/nodeatomic/v/0.1.1)
+package from [Atomic Software, Co.](https://github.com/atomicdotdev/nodeatomic).
+Copyright 2025-2026 Atomic Software, Co.
 
-nodeatomic is licensed under MIT OR Apache-2.0. The repository MIT license is in
-`LICENSE`; the Apache-2.0 text is in `THIRD_PARTY_APACHE_LICENSE.txt`.
+The exact registry tarball integrity is pinned in `package-lock.json`. Upstream
+SDK revision and verified native producer provenance ship in
+`dist/nodeatomic/release-provenance.json`. Generated codecs and method contracts
+come from the same verified libatomic descriptor; Sherpa maintains no separate
+SDK or runtime compatibility patch. The native runtime is installed separately.
+
+The SDK is licensed under Apache-2.0. Its full license text is included in
+`THIRD_PARTY_APACHE_LICENSE.txt`; Sherpa's own MIT license remains unchanged.
+
+## Mermaid and DOMPurify
+
+The standalone Mermaid browser runtime is bundled from the installed dependency
+graph, including DOMPurify 3.5.1, rather than copied from Mermaid's upstream
+prebundle. DOMPurify is copyright Cure53 and other contributors and is used under
+the Apache-2.0 option of its dual license; the complete Apache-2.0 text is in
+`THIRD_PARTY_APACHE_LICENSE.txt`.
+
+Mermaid is distributed under the following license:
+
+The MIT License (MIT)
+
+Copyright (c) 2014 - 2022 Knut Sveidqvist
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+

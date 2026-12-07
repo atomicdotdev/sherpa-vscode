@@ -8,7 +8,7 @@ import { AtomicGraphPanel } from './graphPanel';
 import { AtomicInstallGuide } from './installGuide';
 import { displayChangeHash } from '../shared/atomicHash';
 import { insertResult, pullResult, pushResult, type OperationResult } from './operationResults';
-import type { AtomicRepository } from 'nodeatomic' with { 'resolution-mode': 'import' };
+import type { AtomicRepository } from '@atomicdotdev/nodeatomic' with { 'resolution-mode': 'import' };
 import { AtomicDiffEditor } from './diffEditor';
 import { revisionText } from './fileDiff';
 import type { Status } from './model';

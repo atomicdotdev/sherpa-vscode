@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { AtomicRepository } from 'nodeatomic' with { 'resolution-mode': 'import' };
+import type { AtomicRepository } from '@atomicdotdev/nodeatomic' with { 'resolution-mode': 'import' };
 
 import type { AuditCheck, AuditRule, ReviewFinding, ReviewCriterion, ReviewMetric, ReviewDisplay } from '../shared/review';
 export type { AuditCheck, AuditRule, ReviewFinding, ReviewCriterion, ReviewMetric, ReusedReviewWork } from '../shared/review';

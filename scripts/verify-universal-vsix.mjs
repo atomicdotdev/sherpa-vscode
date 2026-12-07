@@ -10,7 +10,7 @@ import { smokeRuntime } from './atomicRuntimeSmoke.mjs';
 const tooling = createRequire(import.meta.resolve('@vscode/vsce'));
 const { open } = tooling('yauzl');
 const { parseStringPromise } = tooling('xml2js');
-const selected = new Set(['extension.vsixmanifest', 'extension/package.json', 'extension/dist/nodeatomic/index.mjs']);
+const selected = new Set(['extension.vsixmanifest', 'extension/package.json', 'extension/dist/nodeatomic/index.mjs', 'extension/dist/nodeatomic/release-provenance.json']);
 
 async function readArchive(path) {
   return new Promise((resolveArchive, reject) => {
@@ -55,7 +55,7 @@ export function validateUniversalContents(paths, identity, pkg, expectedPackage 
   assert.equal(identity.Id, pkg.name);
   assert.equal(identity.Publisher, pkg.publisher);
   assert.equal(identity.Version, pkg.version);
-  for (const name of ['extension/package.json', 'extension/dist/extension.js', 'extension/dist/nodeatomic/index.mjs', `extension/${pkg.icon}`]) {
+  for (const name of ['extension/package.json', 'extension/dist/extension.js', 'extension/dist/nodeatomic/index.mjs', 'extension/dist/nodeatomic/release-provenance.json', `extension/${pkg.icon}`]) {
     assert.ok(paths.has(name), `Required VSIX payload missing: ${name}`);
   }
 }
@@ -67,6 +67,9 @@ export async function verifyUniversalVsix(path, { expectedPackage, native } = {}
   const manifest = await parseStringPromise(contents.get('extension.vsixmanifest')?.toString() ?? '');
   const identity = manifest.PackageManifest?.Metadata?.[0]?.Identity?.[0]?.$;
   validateUniversalContents(paths, identity, pkg, expectedPackage);
+  const provenance = JSON.parse(contents.get('extension/dist/nodeatomic/release-provenance.json'));
+  assert.equal(provenance.sdk.name, '@atomicdotdev/nodeatomic', 'Packaged SDK name does not match the published dependency');
+  assert.equal(provenance.sdk.version, pkg.dependencies?.['@atomicdotdev/nodeatomic'], 'Packaged SDK version does not match the pinned dependency');
   const consumer = contents.get('extension/dist/nodeatomic/index.mjs');
   assert.ok(consumer, 'Missing nodeatomic JS bundle');
   for (const marker of ['ATOMIC_RUNTIME_DIR', 'ATOMIC_RUNTIME_CONTRACT', 'dlopen']) {

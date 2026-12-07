@@ -1,6 +1,6 @@
 # Atomic Sherpa
 
-## Unreleased
+## 0.1.1 - 2026-12-07
 - Publish verified universal VSIX artifacts to Open VSX automatically when a GitHub release is published or the Release workflow is manually dispatched. Reuse all three platform CI gates, pin the selected release tag and manifest/lockfile identity, preserve stable/pre-release channels, and authenticate through GitHub OIDC without a stored publishing token. Document one-time trusted-publisher setup and print the GitHub release command during release finalization.
 
 ## 0.1.0 - 2026-12-07

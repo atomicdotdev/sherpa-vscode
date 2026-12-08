@@ -1,6 +1,6 @@
 # Atomic Sherpa
 
-Atomic Sherpa (`sherpa-vscode`) is licensed under the **[MIT License](LICENSE)**. Bundled dependencies and adapted third-party code retain their own licenses; see [Third-party notices](THIRD_PARTY_NOTICES.md).
+Atomic Sherpa (`sherpa-vscode`) is licensed under the **[MIT License](https://github.com/atomicdotdev/sherpa-vscode/blob/release/LICENSE)**. Bundled dependencies and adapted third-party code retain their own licenses; see [Third-party notices](https://github.com/atomicdotdev/sherpa-vscode/blob/release/THIRD_PARTY_NOTICES.md).
 
 Connect **intent to source code** in VS Code-compatible editors: browse workspace intents, edit Atomic intent tickets, review source changes and history, manage **Draft and Shared views**, and explore the **blast radius** of code changes through file, caller, and importer relationships.
 

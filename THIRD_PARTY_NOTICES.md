@@ -1,4 +1,8 @@
-# Webview third-party notices
+# Third-party notices
+
+Atomic Sherpa's own extension code is licensed under the [MIT License](LICENSE).
+The notices below apply to bundled dependencies and adapted third-party code,
+which retain their respective licenses; they do not replace Sherpa's MIT license.
 
 ## React Review frontend
 

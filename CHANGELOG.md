@@ -1,6 +1,7 @@
 # Atomic Sherpa
 
-## Unreleased
+## 0.1.2 - 2026-12-08
+- Clarify Atomic Sherpa's existing MIT license prominently in the README and distinguish it from required third-party license notices. Preserve the original MIT license and copyright text, along with the licenses covering bundled dependencies and adapted third-party code.
 - Make Open VSX the primary extension download source in the installation guide, with GitHub release assets as an alternative. Attach the verified universal VSIX to published GitHub releases in a separate least-privilege job without rebuilding it or broadening the Open VSX publishing job's permissions.
 
 ## 0.1.1 - 2026-12-07

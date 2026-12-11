@@ -61,6 +61,8 @@ describe('Atomic sync identity selection', () => {
       expect(options.value).toBe('continuouslee');
       expect(options.title).toBe('Push to origin');
       expect(options.prompt).toContain('server default (atomic.storage)');
+      expect(options.prompt).toContain('Local status: available');
+      expect(options.prompt).toContain('server access not checked');
       expect(options.prompt).not.toContain('reviewer');
       expect(await options.validateInput(options.value)).toBeUndefined();
       return options.value;
@@ -70,6 +72,52 @@ describe('Atomic sync identity selection', () => {
     expect(requests[0]).toEqual({ remote: 'origin', interactiveUser: true });
     expect(requests.slice(1).every(r => r.identity === 'continuouslee' && r.interactiveUser === true)).toBe(true);
     expect([...storage.values.values()]).toEqual(['old-reviewer']); // ignored, not silently rewritten
+  });
+
+  test('explains unexpected fallback inline without a second confirmation', async () => {
+    for (const [fallbackReason, warning] of [
+      ['server_identity_missing', 'Server identity was not found'],
+      ['server_identity_not_user', 'Server identity is an agent'],
+      ['future_reason', 'Native identity selection used a fallback'],
+    ]) {
+      let prompts = 0;
+      const result = await promptSyncIdentity('/repo', state(), async (options) => {
+        prompts++;
+        expect(options.value).toBe('global-user');
+        expect(options.prompt).toContain(warning);
+        expect(options.prompt).toContain('global user default');
+        expect(await options.validateInput(options.value)).toBeUndefined();
+        return options.value;
+      }, { remote: 'origin', operation: 'Push', preview: async ({ identity }) => identity
+        ? ready(identity) : { ...ready('global-user'), source: 'default', fallbackReason } });
+      expect(result).toEqual({ identity: 'global-user' });
+      expect(prompts).toBe(1);
+    }
+  });
+
+  test('a normal global default is labeled without an issue warning', async () => {
+    await promptSyncIdentity('/repo', state(), async (options) => {
+      expect(options.prompt).toContain('global user default');
+      expect(options.prompt).toContain('No server identity is configured');
+      expect(options.prompt).not.toContain('fallback');
+      return undefined;
+    }, { remote: 'origin', operation: 'Pull', preview: async () =>
+      ({ ...ready('global-user'), source: 'default', fallbackReason: 'no_server_identity' }) });
+  });
+
+  test('shows a missing URL identity and refuses to substitute the global default', async () => {
+    let calls = 0;
+    const result = await promptSyncIdentity('/repo', state(), async (options) => {
+      expect(options.value).toBe('missing-url-user');
+      expect(options.prompt).toContain('Local status: missing');
+      expect(await options.validateInput(options.value)).toContain('was not found');
+      return undefined;
+    }, { remote: 'origin', operation: 'Push', preview: async () => {
+      calls++;
+      return { ...ready('missing-url-user'), source: 'url_userinfo', status: 'missing' };
+    } });
+    expect(result).toBeUndefined();
+    expect(calls).toBe(2);
   });
 
   test('the same input accepts an edited identity, validates inline and does not remember a per-operation override', async () => {

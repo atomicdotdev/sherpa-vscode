@@ -3,7 +3,7 @@ import type { InputBoxOptions, Memento } from 'vscode';
 /** Presentation subset only. Native Atomic owns default identity selection. */
 export type SyncIdentityPreview = {
   identityName: string; source: string; sourceDetail: string; status: string;
-  expiresAt?: string | null; detail: string; interactiveUser?: boolean;
+  expiresAt?: string | null; detail: string; interactiveUser?: boolean; fallbackReason?: string;
 };
 export type SyncIdentityPreviewClient = {
   previewSyncIdentity?: (options: { remote: string; identity?: string; interactiveUser?: boolean }) => Promise<SyncIdentityPreview>;
@@ -24,7 +24,7 @@ export async function promptSyncIdentity(
 ): Promise<{ identity?: string } | undefined> {
   if (confirmation?.preview) {
     const preview = confirmation.preview;
-    let defaultIdentity = '', source = 'server user default unavailable';
+    let defaultIdentity = '', source = 'server user default unavailable', localStatus = '', fallback = '';
     try {
       const initial = await preview({ remote: confirmation.remote, interactiveUser: true });
       // Old SDKs can silently discard unknown request fields. Do not mistake
@@ -34,6 +34,16 @@ export async function promptSyncIdentity(
         source = initial.source === 'server_identity'
           ? `server default${initial.sourceDetail ? ` (${initial.sourceDetail})` : ''}`
           : initial.source === 'default' ? 'global user default' : 'remote identity';
+        localStatus = initial.status === 'available'
+          ? 'Local status: available (signing key and server access not checked).'
+          : `Local status: ${initial.status || 'unknown'}.`;
+        fallback = initial.fallbackReason === 'server_identity_missing'
+          ? 'Server identity was not found; using the global user default.'
+          : initial.fallbackReason === 'server_identity_not_user'
+            ? 'Server identity is an agent; using the global user default.'
+            : initial.fallbackReason === 'no_server_identity'
+              ? 'No server identity is configured; using the global user default.'
+              : initial.fallbackReason ? 'Native identity selection used a fallback.' : '';
       }
     } catch {
       // Still allow an explicit name, but do not guess a default or suppress
@@ -56,7 +66,8 @@ export async function promptSyncIdentity(
     };
     const value = await showInputBox({
       title: `${confirmation.operation} to ${confirmation.remote}`,
-      prompt: `Identity — ${source}. Edit to override; Enter to ${confirmation.operation.toLowerCase()}.`,
+      prompt: [`Initial identity — ${source}.`, localStatus, fallback,
+        `Edit to override; Enter to ${confirmation.operation.toLowerCase()}.`].filter(Boolean).join(' '),
       value: defaultIdentity,
       placeHolder: defaultIdentity || 'Identity name',
       ignoreFocusOut: true,

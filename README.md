@@ -236,6 +236,78 @@ or signs anything. The host uses a fragment-free document URI so a navigation
 anchor cannot create a duplicate dirty editor model. This is a targeted navigation
 addition, not the broader Intent frontend migration.
 
+## Adoption analytics
+
+Analytics are **enabled by default**, with the production relay at `https://atomic-sherpa-telemetry.netlify.app/api/sherpa-telemetry`. Before the first collection, Sherpa shows a one-time notice offering **Disable Analytics** and **Keep Enabled**. No installation ID is created and no event is sent while that notice is pending. Choosing Keep Enabled or dismissing the notice preserves the current setting; choosing Disable Analytics saves an application-level opt-out before collection can start. Existing explicit opt-outs are preserved.
+
+Collection also requires the editor's telemetry permission and its native usage-telemetry logger permission. Disable collection at any time with `"sherpa.telemetry.enabled": false`; the editor's telemetry-off and error-only modes also prevent usage collection. Workspace settings cannot opt users in. An empty or invalid HTTPS `sherpa.telemetry.endpoint` disables collection rather than falling back to another service. No browser SDK, automatic editor tracking, session replay, or error collection is installed.
+
+The extension sends only these events, after the corresponding operation succeeds:
+
+| Event | Trigger |
+| --- | --- |
+| `sherpa.activation` | Once per extension-host session when collection first becomes allowed, including a late opt-in. |
+| `sherpa.repository_connected` | A newly discovered Atomic repository has successfully loaded status and views. |
+| `sherpa.intent_opened` | An `intent.md` or `*.intent.md` custom editor has been created; ordinary Markdown is excluded. |
+| `sherpa.change_inspected` | Recorded change details have loaded and been selected in the history webview. |
+| `sherpa.change_recorded` | Sherpa's explicit Record command successfully records a change, before refreshing its UI. |
+
+Each request contains exactly six fields: schema version `1`, event name, a random installation UUID, extension version, coarse OS (`darwin`, `linux`, `win32`, `other`), and coarse editor family (`vscode`, `cursor`, `windsurf`, `vscodium`, `other`). Unknown editor names are never sent verbatim. The UUID is created and stored in extension-host global state only after collection is allowed; it is not VS Code's machine/session ID, a repository identity, or a user account. `telemetry.json` publishes the event/property classifications and is included in the VSIX and `code --telemetry` output.
+
+No source code, paths, repository or intent IDs, titles, prompts, command arguments, exception messages, stacks, precise OS/editor versions, or native logger common properties are sent. The Netlify Function receives the client's network connection; Netlify may process IP addresses and request metadata for hosting/security and per-IP rate limiting. The function does not log request bodies and does not forward client IP headers, user agents, cookies, URLs, or referrers to Datadog. Datadog receives the relay's connection, the fixed application ID, event name, pseudonymous installation ID, and allowlisted metadata.
+
+**Request identity:** Sherpa supplies only the JSON content-type header, not a custom User-Agent or installation credential. An HTTPS wire capture from the installed extension on VS Code 1.149.1 observed the runtime-added `User-Agent: node`; other hosts may differ. This generic header cannot identify Sherpa. The relay validates the exact event/payload allowlist and applies per-IP rate limits, but does not authenticate installations. A custom User-Agent would also be spoofable; do not use it as an authentication filter or embed a shared secret in the VSIX.
+
+Turning off Sherpa analytics or revoking the IDE's usage permission clears queued events, cancels in-flight requests where possible, and removes the local UUID. Re-enabling creates a new UUID. Revocation cannot recall data already received by the relay or Datadog, and is not a request to delete historical provider data. At most 20 events wait in memory, requests are sequential with a three-second client timeout, and nothing is persisted for delivery or retried. Shutdown discards pending work. Network/service failures do not block editor operations. Activity that occurs while disabled is not replayed on opt-in.
+
+These measurements describe **participating extension-host installations**, not unique people, a complete installation census, or bot detection. Profiles, remote hosts, reinstalls, and identity resets can produce multiple IDs; automated agents can also perform legitimate work. Telemetry cannot retroactively classify Open VSX downloads.
+
+### Deploy the Netlify relay
+
+The relay is independent of Atomic's backend and has no database. `netlify.toml` builds `netlify/functions/sherpa-telemetry.mts`; the only ingestion route is `/api/sherpa-telemetry`. Its server-side Datadog application is fixed to **Atomic Sherpa**, ID `82245a6a-6a26-4fa4-a1f8-97e2fe772a8c`, on **US1**. Resolve the identity through Datadog's [application listing API](https://docs.datadoghq.com/api/latest/rum/list-all-the-rum-applications/), not manual transcription. Changing the destination requires a reviewed server-code change, not a client-supplied URL/application ID.
+
+The **Engineering** team's dedicated project is [atomic-sherpa-telemetry](https://app.netlify.com/projects/atomic-sherpa-telemetry), with ingestion at `https://atomic-sherpa-telemetry.netlify.app/api/sherpa-telemetry`. It is separate from the `atomic.dev` website and is the extension's default endpoint. Verify intake and dashboard visibility as described below after relay changes.
+
+1. Revoke any Datadog API key previously exposed in chat or other shared material. Create a replacement API key specifically for this relay. Never paste it into chat, editor settings, a source file, a CLI argument, or the VSIX. Do not use the public client token or an application key.
+2. Authenticate to Netlify, create/select a dedicated project in the intended team, and link this checkout. These commands use a pinned CLI without adding it to production dependencies:
+
+   ```sh
+   npm exec --yes --package=netlify-cli@27.25.0 -- netlify login
+   npm exec --yes --package=netlify-cli@27.25.0 -- netlify sites:create
+   npm exec --yes --package=netlify-cli@27.25.0 -- netlify link
+   ```
+
+3. In that project's **Environment variables**, enter the replacement as `DD_API_KEY`, mark it secret where supported, and use the **Production** context. Prefer the **Functions**-only scope when the plan supports scoping (Netlify documents this for Pro and above); otherwise the default scope must include Functions. An all-scopes key is also available to builds, so keep build code trusted and never substitute it into client bundles. Do not upgrade a plan automatically. Leave previews without a key. Runtime environment variables belong in Netlify, not `netlify.toml` or this repository. Deploy again after secret changes. See [Netlify's function environment-variable guide](https://docs.netlify.com/build/functions/environment-variables/).
+4. Build locally and deploy the linked project:
+
+   ```sh
+   npm ci
+   npm exec --yes --package=netlify-cli@27.25.0 -- netlify build --offline
+   npm exec --yes --package=netlify-cli@27.25.0 -- netlify deploy --prod --context production
+   ```
+
+5. Inspect deployment post-processing logs to verify the rate-limit rule was registered. Netlify documents that an invalid rule can leave a deployment successful without applying the limit. The configured rule allows 120 requests per 60 seconds per IP/domain; enforcement can lag by up to ten seconds. See [Netlify rate limiting](https://docs.netlify.com/manage/security/secure-access-to-sites/rate-limiting).
+6. Install the freshly built VSIX in a disposable editor profile with editor usage telemetry permitted. Verify the production endpoint default and the first-run notice before choosing Keep Enabled or dismissing it. In Datadog Product Analytics, choose Atomic Sherpa and **Server Events** and confirm `sherpa.activation` appears. HTTP 202 means intake acceptance, not proof that a dashboard has indexed the event. Exercise all five operations and verify Disable Analytics prevents delivery. Do not add browser SDK instrumentation to finish the application setup wizard.
+
+For an uninstrumented application that only shows SDK onboarding, the [application update API](https://docs.datadoghq.com/api/latest/rum/update-a-rum-application/) can enable Product Analytics without installing a browser SDK. After reading the existing configuration, set `product_analytics_retention_state` to `MAX`, `product_analytics_replay_sample_rate` to `0`, `apm_rum_flat_sampling_replay_enabled` to `false`, and `apm_rum_flat_sampling_replay_sample_rate` to `0`. Re-read the configuration to confirm those values and preserve unrelated settings, including the RUM processing state and SDK remote configuration. Use a short-lived setup token scoped to `rum_apps_read`, `rum_apps_write`, and `product_analytics_apps_write`; never put it in chat, source files, the VSIX, or the relay environment, and revoke it after setup.
+
+To distinguish intake acceptance from indexing, the [scalar analytics API](https://docs.datadoghq.com/api/latest/product-analytics/compute-scalar-analytics/) can count server events for the application and a fresh verification installation UUID. Check the count before and after sending one marked verification event through the production relay; allow for indexing delay. A `202` alone does not establish that an event is queryable.
+
+The handler accepts only POST JSON with the exact shared schema and at most 1,024 actual streamed bytes. It rejects unknown properties/events and the default `/.netlify/functions/...` alias; a missing server key fails closed. It sends one request to the fixed [Datadog server-event API](https://docs.datadoghq.com/api/latest/product-analytics/send-server-side-events/), with redirects disabled, a five-second timeout, no retries, and no forwarding of upstream response bodies. Only Datadog 202 yields relay 202. Relay sources, local environment files, and Netlify deployment state are excluded from the VSIX.
+
+**Operations:** the endpoint is public and installations are not authenticated. Payload validation and per-IP limits reduce abuse; they do not prevent spoofed valid events, distributed submissions, or shared-NAT contention, and are not a global spending cap. Review Netlify and Datadog billing/retention controls, configure available usage alerts, and assign an owner before rollout. Datadog documents a 15-month server-event retention period; confirm current account terms and deletion controls. Removing the runtime key and redeploying stops Datadog forwarding but is not a Netlify traffic/cost cap. This checkout does not provision provider accounts, change billing plans, or automatically deploy on extension release.
+
+### Adoption dashboards
+
+After confirming real events in Product Analytics, use the Server Events picker to create:
+
+- Daily/weekly active participating installations: unique user IDs on any of the five events, broken down by editor, OS, and extension version.
+- Activation and feature-use counts for each event; distinguish unique installations from event volume.
+- An optional workflow funnel: activation → repository connection → intent opening → change recording → change inspection. Users can take other orders or skip steps; this is not a correctness/workflow gate.
+- Retention cohorts from first observed activation to later feature activity. Re-enabling after revocation creates a new identity, and disabled installations are not represented.
+
+No dashboards or production acceptance are implied by a local build. For local development, `netlify dev` runs the actual function; keep development keys out of files tracked or packaged by the extension. The focused checks are `bun test scripts/telemetry.test.mjs scripts/telemetryOnboarding.test.mjs scripts/telemetryRelay.test.mjs`; `npm run typecheck` also checks the relay.
+
 ## Develop and package
 
 Build requirements: Node.js 22+/npm (for VSCE 4), Bun, and a VS Code-compatible editor. `npm ci` installs the exact published `@atomicdotdev/nodeatomic@0.1.1` package and its prebuilt JavaScript/codecs using the committed lockfile integrity. A clean checkout builds without a vendor directory or sibling repository. Atomic Sherpa never builds Rust, regenerates SDK codecs, or searches for Atomic producer sources. Building/packaging does not require a native library unless an explicit runtime override requests the native smoke.

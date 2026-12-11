@@ -1,0 +1,51 @@
+{
+  "commonProperties": {
+    "schema": {
+      "classification": "SystemMetaData",
+      "purpose": "FeatureInsight",
+      "comment": "Wire schema version, always 1."
+    },
+    "installationId": {
+      "classification": "EndUserPseudonymizedInformation",
+      "purpose": "FeatureInsight",
+      "comment": "Random extension-host installation UUID created only after the first-run notice completes and usage collection is permitted; deleted locally on revocation. Never the IDE machine/session ID."
+    },
+    "extensionVersion": {
+      "classification": "SystemMetaData",
+      "purpose": "FeatureInsight",
+      "comment": "Sherpa package version."
+    },
+    "os": {
+      "classification": "SystemMetaData",
+      "purpose": "FeatureInsight",
+      "comment": "Coarse platform: darwin, linux, win32, or other."
+    },
+    "editor": {
+      "classification": "SystemMetaData",
+      "purpose": "FeatureInsight",
+      "comment": "Allowlisted editor family: vscode, cursor, windsurf, vscodium, or other. Never a raw application name."
+    }
+  },
+  "events": {
+    "sherpa.activation": {
+      "owner": "atomicdotdev",
+      "comment": "Once per extension-host session when collection first becomes allowed, including late opt-in."
+    },
+    "sherpa.repository_connected": {
+      "owner": "atomicdotdev",
+      "comment": "A newly discovered Atomic repository successfully loads status and views."
+    },
+    "sherpa.intent_opened": {
+      "owner": "atomicdotdev",
+      "comment": "An intent.md or *.intent.md custom editor is created."
+    },
+    "sherpa.change_inspected": {
+      "owner": "atomicdotdev",
+      "comment": "Recorded change details successfully load and are selected in the history webview."
+    },
+    "sherpa.change_recorded": {
+      "owner": "atomicdotdev",
+      "comment": "Sherpa's explicit Record command successfully records a change."
+    }
+  }
+}

@@ -16,6 +16,7 @@ import type { Status } from './model';
 import type { ReviewRuntime } from './review';
 import { SourceReviewOpening, reviewSources, sourcePair, findSourceReviews, inspectSourceReview, type SourceReviewRecord } from './sourceReview';
 import { AtomicReviewPanel } from './reviewPanel';
+import { trackTelemetry } from '../telemetry';
 
 type Consumer = { openRepository(root: string): Promise<AtomicRepository>; resolveRuntime(): unknown };
 type Resource = vscode.SourceControlResourceState & { atomicPath: string; owner: RepositoryUI };
@@ -78,6 +79,7 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
         if (await this.hasDirtyDocuments(owner)) throw new Error('Save or close unsaved files in this repository before recording.');
         this.requireTrusted();
         await owner.session.record(message, displayedStatus);
+        trackTelemetry('sherpa.change_recorded');
         if (owner.scm.inputBox.value === message) owner.scm.inputBox.value = '';
         await this.update(owner);
       });
@@ -411,6 +413,7 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
           };
           this.disposables.push(watcher.onDidChange(schedule), watcher.onDidCreate(schedule), watcher.onDidDelete(schedule));
           await this.refresh(owner);
+          if (this.isOwner(owner) && owner.session.status) trackTelemetry('sherpa.repository_connected');
         } catch (error) {
           this.discoveryIssue = describeAtomicError(error);
           this.message = this.discoveryIssue.title;

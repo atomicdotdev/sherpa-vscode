@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url';
 import * as vscode from 'vscode';
 import { registerAtomicSourceControl } from './atomic/sourceControl';
 import { registerIntentExplorer } from './intents/explorer';
+import { initializeTelemetry, trackTelemetry } from './telemetry';
 import {
   AGENT_REVIEW_FILE_OVERRIDE_CLEANUP_DELAY_MS,
   AGENT_REVIEW_POST_REOPEN_DEDUP_DELAY_MS,
@@ -135,6 +136,7 @@ type ExportRuntimeModule = {
 let exportRuntimeModulePromise: Promise<ExportRuntimeModule> | null = null;
 
 export function activate(context: vscode.ExtensionContext): void {
+  initializeTelemetry(context);
   registerAtomicSourceControl(context);
   registerIntentExplorer(context);
   void vscode.commands.executeCommand('setContext', ACTIVE_EDITOR_CONTEXT_KEY, false);
@@ -824,6 +826,7 @@ export class MarkdownWebviewProvider implements vscode.CustomEditorProvider<Mark
       this.lastActivePanel = panel;
     }
     this.updateActiveEditorContext();
+    if (/(?:^|\/)(?:intent\.md|[^/]+\.intent\.md)$/.test(documentUri.path)) trackTelemetry('sherpa.intent_opened');
   }
 
   private broadcast(message: Record<string, unknown>): void {

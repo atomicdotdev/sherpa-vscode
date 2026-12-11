@@ -6,6 +6,7 @@ import type { RepositorySession } from './model';
 import { signedSnapshotHtml } from './evidenceHtml';
 import { displayChangeHash } from '../shared/atomicHash';
 import type { AtomicDiffEditor } from './diffEditor';
+import { trackTelemetry } from '../telemetry';
 
 export class AtomicGraphPanel implements vscode.Disposable {
   private readonly panel: vscode.WebviewPanel;
@@ -30,7 +31,10 @@ export class AtomicGraphPanel implements vscode.Disposable {
         if (!this.isValid()) return;
         void webview.postMessage(event);
         if (event.type === 'state') this.panel.title = `Atomic Changes: ${event.state.view}`;
-        if (event.type === 'selection' && event.selection.kind === 'change') this.panel.title = `Atomic Change: ${displayChangeHash(event.selection.id).slice(0, 12)}`;
+        if (event.type === 'selection' && event.selection.kind === 'change') {
+          this.panel.title = `Atomic Change: ${displayChangeHash(event.selection.id).slice(0, 12)}`;
+          trackTelemetry('sherpa.change_inspected');
+        }
         if (event.type === 'state' && this.pendingHash) {
           const hash = this.pendingHash;
           this.pendingHash = undefined;

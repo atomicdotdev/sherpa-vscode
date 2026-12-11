@@ -4,6 +4,7 @@
     "target": "ES2022",
     "lib": [
       "ES2022",
+      "ES2024.Promise",
       "DOM"
     ],
     "sourceMap": true,
@@ -14,6 +15,7 @@
     "webview",
     "node_modules",
     "dist",
+    "netlify",
     "out"
   ]
 }

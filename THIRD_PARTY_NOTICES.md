@@ -56,7 +56,7 @@ THIS SOFTWARE.
 ## @atomicdotdev/nodeatomic
 
 The bundled `dist/nodeatomic/index.mjs` consumer is built from the published
-[`@atomicdotdev/nodeatomic@0.1.1`](https://www.npmjs.com/package/@atomicdotdev/nodeatomic/v/0.1.1)
+[`@atomicdotdev/nodeatomic@0.1.2`](https://www.npmjs.com/package/@atomicdotdev/nodeatomic/v/0.1.2)
 package from [Atomic Software, Co.](https://github.com/atomicdotdev/nodeatomic).
 Copyright 2025-2026 Atomic Software, Co.
 

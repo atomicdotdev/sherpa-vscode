@@ -1,5 +1,11 @@
 # Atomic Sherpa
 
+## 0.2.0 - 2026-12-11
+- Add content-free adoption analytics for activation, repository connection, intent opening, recorded-change inspection, and successful recording. Enable analytics by default through the production relay, with a one-time pre-collection notice offering Disable Analytics and Keep Enabled. Preserve explicit opt-outs, respect editor and native usage-telemetry permissions, and discard queued work/delete the random installation ID on revocation. No browser tracking, error forwarding, or embedded credentials.
+- Add a separately deployed Netlify Function with strict shared payload validation, streamed size bounds, fixed Datadog US1 application forwarding, per-IP rate-limit configuration, timeouts, and no retries or body logging. Document deployment, privacy, request-identity limitations, retention/billing caveats, and adoption dashboards.
+- Correct the relay's transcribed Datadog application ID using the application management API. Document SDK-free Product Analytics activation with replay disabled and indexed-event verification rather than relying on intake acceptance alone.
+- Expand adoption analytics to 40 fixed events covering intent discovery and explicit ticket edits, ordinary Markdown, view/sync operations, diffs/reviews, change graphs and blast-radius interaction, exports, and editor customization. Count successful meaningful actions rather than cancellations, unchanged choices, automatic refreshes or typing; preserve the six-field content-free envelope and all existing telemetry controls. Deploy the expanded relay allowlist before distributing the extension.
+
 ## 0.1.2 - 2026-12-08
 - Clarify Atomic Sherpa's existing MIT license prominently in the README and distinguish it from required third-party license notices. Preserve the original MIT license and copyright text, along with the licenses covering bundled dependencies and adapted third-party code.
 - Make Open VSX the primary extension download source in the installation guide, with GitHub release assets as an alternative. Attach the verified universal VSIX to published GitHub releases in a separate least-privilege job without rebuilding it or broadening the Open VSX publishing job's permissions.

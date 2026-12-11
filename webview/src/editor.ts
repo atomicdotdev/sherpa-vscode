@@ -1801,6 +1801,7 @@ export function createEditor({
           return;
         }
 
+        const explicitIntentEdit = update.transactions.some((transaction) => transaction.isUserEvent('input.atomic-ticket-save'));
         const renumberChanges = collectOrderedListRenumberChanges(update.state, collectChangedRanges(update.changes));
         if (renumberChanges.length) {
           applyingRenumber = true;
@@ -1809,11 +1810,11 @@ export function createEditor({
             annotations: Transaction.addToHistory.of(false)
           });
           applyingRenumber = false;
-          onApplyChanges(view.state.doc.toString());
+          onApplyChanges(view.state.doc.toString(), explicitIntentEdit);
           return;
         }
 
-        onApplyChanges(update.state.doc.toString());
+        onApplyChanges(update.state.doc.toString(), explicitIntentEdit);
       })
     ]
   });

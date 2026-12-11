@@ -32,6 +32,8 @@ import type { ThemeSettings } from '../shared/themeDefaults';
 import type { RawVscodeTheme } from '../shared/vscodeTheme';
 import type { OutlinePosition } from '../shared/extensionConfig';
 import { cspellReplacementEdit } from '../spell/cspellCodeActions';
+import { trackTelemetry } from '../telemetry';
+import { readIntentMetadata } from '../shared/intentMetadata';
 
 export type EditorMode = 'live' | 'source';
 export type ExportFormat = 'html' | 'pdf';
@@ -101,6 +103,7 @@ type ApplyChangesMessage = {
   type: 'applyChanges';
   baseVersion: number;
   changes: Array<{ from: number; to: number; insert: string }>;
+  explicitIntentEdit?: boolean;
 };
 
 type DraftChangedMessage = {
@@ -111,6 +114,8 @@ type DraftChangedMessage = {
 type SetModeMessage = {
   type: 'setMode';
   mode: EditorMode;
+  previousMode?: EditorMode;
+  userTriggered?: boolean;
 };
 
 type OpenLinkMessage = {
@@ -846,7 +851,7 @@ export function createPanelSessionController(params: PanelSessionControllerParam
   };
 
   const handleMessage = async (raw: WebviewMessage): Promise<void> => {
-    if (disposed) {
+    if (disposed || !raw || typeof raw !== 'object' || typeof raw.type !== 'string') {
       return;
     }
     switch (raw.type) {
@@ -856,29 +861,51 @@ export function createPanelSessionController(params: PanelSessionControllerParam
         await flushPendingRevealSelection();
         await flushCriterion();
         return;
-      case 'setMode':
+      case 'setMode': {
+        if ((raw.mode !== 'live' && raw.mode !== 'source') ||
+            (raw.previousMode !== undefined && raw.previousMode !== 'live' && raw.previousMode !== 'source') ||
+            (raw.userTriggered !== undefined && typeof raw.userTriggered !== 'boolean')) return;
+        const changedByUser = initDelivered && raw.userTriggered === true && raw.previousMode === mode && raw.mode !== mode;
         mode = raw.mode;
+        if (changedByUser) trackTelemetry('sherpa.editor_mode_changed');
         return;
+      }
       case 'setLineNumbers': {
         const visible = raw.visible ?? raw.enabled;
-        if (typeof visible !== 'boolean') {
-          return;
-        }
-        await vscode.workspace
-          .getConfiguration(EXTENSION_CONFIG_SECTION)
-          .update(LINE_NUMBERS_SETTING_KEY, visible, vscode.ConfigurationTarget.Global);
+        if (!initDelivered || typeof visible !== 'boolean' ||
+            (raw.visible !== undefined && typeof raw.visible !== 'boolean') ||
+            (raw.enabled !== undefined && typeof raw.enabled !== 'boolean') ||
+            (raw.visible !== undefined && raw.enabled !== undefined && raw.visible !== raw.enabled)) return;
+        await enqueue(async () => {
+          if (disposed || getLineNumbersEnabled(context) === visible) return;
+          await vscode.workspace
+            .getConfiguration(EXTENSION_CONFIG_SECTION)
+            .update(LINE_NUMBERS_SETTING_KEY, visible, vscode.ConfigurationTarget.Global);
+          if (getLineNumbersEnabled(context) === visible) trackTelemetry('sherpa.line_numbers_toggled');
+        });
         return;
       }
       case 'setOutlineVisible':
-        await setOutlineVisible(raw.visible);
+        if (!initDelivered || typeof raw.visible !== 'boolean') return;
+        await enqueue(async () => { if (!disposed) await setOutlineVisible(raw.visible); });
         return;
       case 'setContentMaxWidth':
-        await vscode.workspace
-          .getConfiguration(EXTENSION_CONFIG_SECTION)
-          .update(CONTENT_MAX_WIDTH_SETTING_KEY, raw.enabled === true, vscode.ConfigurationTarget.Global);
+        if (!initDelivered || typeof raw.enabled !== 'boolean') return;
+        await enqueue(async () => {
+          if (disposed || getContentMaxWidthEnabled(context) === raw.enabled) return;
+          await vscode.workspace
+            .getConfiguration(EXTENSION_CONFIG_SECTION)
+            .update(CONTENT_MAX_WIDTH_SETTING_KEY, raw.enabled, vscode.ConfigurationTarget.Global);
+          if (getContentMaxWidthEnabled(context) === raw.enabled) trackTelemetry('sherpa.content_width_toggled');
+        });
         return;
       case 'setReadOnly': {
-        await setReadOnlyEnabled(raw.enabled === true);
+        if (!initDelivered || typeof raw.enabled !== 'boolean') return;
+        await enqueue(async () => {
+          if (disposed || getReadOnlyEnabled() === raw.enabled) return;
+          await setReadOnlyEnabled(raw.enabled);
+          if (getReadOnlyEnabled() === raw.enabled) trackTelemetry('sherpa.read_only_toggled');
+        });
         return;
       }
 
@@ -899,6 +926,7 @@ export function createPanelSessionController(params: PanelSessionControllerParam
         }
         return;
       case 'exportDocument':
+        if (raw.format !== 'html' && raw.format !== 'pdf') return;
         await onExportDocument(session, raw.format);
         return;
       case 'openLink':
@@ -965,7 +993,8 @@ export function createPanelSessionController(params: PanelSessionControllerParam
               sendDocChanged,
               sendApplied,
               sendAppliedFailed,
-              noteOwnAppliedText
+              noteOwnAppliedText,
+              initDelivered && mode === 'live' && raw.explicitIntentEdit === true
             );
           });
         } catch (error) {
@@ -1213,7 +1242,8 @@ async function applyDocumentChanges(
   sendDocChanged: () => Promise<boolean>,
   sendApplied: (version: number) => Promise<boolean>,
   sendAppliedFailed: () => Promise<boolean>,
-  noteOwnAppliedText: () => void
+  noteOwnAppliedText: () => void,
+  explicitIntentEdit: boolean
 ): Promise<void> {
   if (message.baseVersion !== document.version) {
     await sendDocChanged();
@@ -1222,6 +1252,13 @@ async function applyDocumentChanges(
 
   const sortedChanges = [...message.changes].sort((a, b) => b.from - a.from);
   const documentText = document.getText();
+  const normalizedLength = explicitIntentEdit ? documentText.replace(/\r\n/g, '\n').length : 0;
+  const countIntentEdit = explicitIntentEdit && !getReadOnlyEnabled() && Boolean(readIntentMetadata(documentText)) &&
+    Number.isSafeInteger(message.baseVersion) && sortedChanges.length > 0 &&
+    sortedChanges.every((change, index) =>
+      Number.isSafeInteger(change.from) && Number.isSafeInteger(change.to) && typeof change.insert === 'string' &&
+      change.from >= 0 && change.to >= change.from && change.to <= normalizedLength &&
+      (index === 0 || change.to <= sortedChanges[index - 1].from));
   const mappedOffsetCache = new Map<number, number>();
   const mapOffset = (offset: number): number => {
     const cached = mappedOffsetCache.get(offset);
@@ -1248,6 +1285,10 @@ async function applyDocumentChanges(
   if (!applied) {
     await sendAppliedFailed();
     return;
+  }
+
+  if (countIntentEdit && document.getText() !== documentText && readIntentMetadata(document.getText())) {
+    trackTelemetry('sherpa.intent_edited');
   }
 
   noteOwnAppliedText();

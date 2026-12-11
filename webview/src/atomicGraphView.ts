@@ -1,4 +1,4 @@
-import type { ChangeEvidence, ExplorerEvent, ExplorerState, EvidenceSelection, EvidenceNode, ProvenanceEvidence } from '../../src/shared/atomicEvidence';
+import type { ChangeEvidence, ExplorerEvent, ExplorerState, EvidenceSelection, EvidenceNode, ProvenanceEvidence, GraphInteractionRequest } from '../../src/shared/atomicEvidence';
 import { readAtomicWhy } from './helpers/atomicIntentDocument';
 import { formatRecordedCost, formatTokens, summarizeRecordedUsage } from './recordedUsage';
 import { displayChangeHash } from '../../src/shared/atomicHash';
@@ -15,6 +15,12 @@ export function mountAtomicGraph(root: HTMLElement, send: (message: unknown) => 
   };
   let state: ExplorerState | undefined, selected: ChangeEvidence | undefined, interactive = false;
   let blast: ReturnType<typeof mountBlastRadius> | undefined;
+  let interactionRevision: number | undefined;
+  function interactionUsed(interaction: GraphInteractionRequest['interaction']) {
+    if (interactionRevision === undefined || !Number.isSafeInteger(interactionRevision) || interactionRevision < 1) return;
+    const message: GraphInteractionRequest = { action: 'graphInteraction', interaction, revision: interactionRevision };
+    send(message);
+  }
   const header = el('header', undefined, 'overview-toolbar');
   const heading = el('span', 'Atomic', 'command-heading');
   const headerActions = el('div', undefined, 'change-header-actions');
@@ -349,7 +355,7 @@ export function mountAtomicGraph(root: HTMLElement, send: (message: unknown) => 
     const changed = el('div', undefined, 'dashboard-card changed-card'); grid.append(changed);
     renderFiles(changed, change);
     blast = mountBlastRadius(changed, change, () => interactive && state === owner && selected === change,
-      (path) => send({ action: 'openDiff', id: change.id, path }));
+      (path) => send({ action: 'openDiff', id: change.id, path }), interactionUsed);
     const trust = renderTrust(grid, change, context); trust.append(facts);
     renderNotes(trust, change, context, usage);
     const raw = el('details', undefined, 'raw-ledger native-supplement'); raw.append(el('summary', 'Raw ledger · all recorded activities & relationships'));
@@ -375,6 +381,7 @@ export function mountAtomicGraph(root: HTMLElement, send: (message: unknown) => 
   return {
     dispose() { blast?.dispose(); interactive = false; state = undefined; selected = undefined; },
     receive(event) {
+      interactionRevision = event.interactionRevision;
       if (event.type === 'state') {
         state = event.state; selected = undefined; interactive = true; main.inert = false;
         resetActions(); heading.replaceChildren(el('strong', state.view, 'view-name'), el('span', ' · no change selected', 'muted'));

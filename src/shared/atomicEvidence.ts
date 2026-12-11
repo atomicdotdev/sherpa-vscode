@@ -82,10 +82,12 @@ export type IntentEvidence = {
   canOpenSigned: boolean;
 };
 export type EvidenceSelection = ChangeEvidence | IntentEvidence;
-export type ExplorerEvent =
+export type GraphInteractionRequest = { action: 'graphInteraction'; interaction: 'changeGraphOpened' | 'blastRadiusUsed'; revision: number };
+export type ExplorerEvent = (
   | { type: 'state'; state: ExplorerState }
   | { type: 'selection'; selection: EvidenceSelection }
   | { type: 'busy'; label: string }
   | { type: 'error'; message: string }
-  | { type: 'invalidated' };
+  | { type: 'invalidated' }
+) & { interactionRevision?: number };
 export type SignedSnapshot = { intentId: string; revision: string; document: string; signer: string };

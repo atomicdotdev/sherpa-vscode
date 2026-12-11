@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import * as vscode from 'vscode';
 import { displayChangeHash } from '../shared/atomicHash';
 import { MAX_DIFF_CACHE_BYTES, type RecordedFileDiff } from './fileDiff';
+import { trackTelemetry } from '../telemetry';
 const MAX_SNAPSHOTS = 256;
 
 /** Immutable read-only documents for vscode.diff; never temp files on disk. */
@@ -44,7 +45,10 @@ export class AtomicDiffEditor implements vscode.TextDocumentContentProvider, vsc
       this.snapshots.set(uri.toString(), { text, bytes, pending: true }); this.bytes += bytes;
       return uri;
     });
-    try { await vscode.commands.executeCommand('vscode.diff', uris[0], workingFile ?? uris[1], title, { preview: true, viewColumn: column }); }
+    try {
+      await vscode.commands.executeCommand('vscode.diff', uris[0], workingFile ?? uris[1], title, { preview: true, viewColumn: column });
+      if (!this.disposed && vscode.workspace.isTrusted) trackTelemetry('sherpa.file_diff_opened');
+    }
     finally { uris.forEach((uri) => { const snapshot = this.snapshots.get(uri.toString()); if (snapshot) snapshot.pending = false; }); }
   }
 

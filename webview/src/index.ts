@@ -571,6 +571,7 @@ let inFlightRecoveryNoticeShown = false;
 const APPLY_IN_FLIGHT_TIMEOUT_MS = 3000;
 const APPLY_IN_FLIGHT_MAX_RETRIES = 1;
 let saveAfterSync = false;
+let explicitIntentEditText: string | null = null;
 /** Last host text/version we know about when setText adopt fails (for Reload). */
 let hostAuthoritativeText: string | null = null;
 let hostAuthoritativeVersion: number | null = null;
@@ -1074,6 +1075,7 @@ const flushChanges = () => {
   const message: WebviewMessage = {
     type: 'applyChanges',
     baseVersion: documentVersion,
+    explicitIntentEdit: explicitIntentEditText === nextText,
     changes: [
       {
         from: 0,
@@ -1207,6 +1209,7 @@ const adoptHostText = (rawText: string, version: number, context: string): boole
   pendingText = null;
   settleInFlight();
   saveAfterSync = false;
+  explicitIntentEditText = null;
   clearHostAuthoritative();
   failureNotice.clearFailureNotice();
   syncPendingDraftState();
@@ -1244,11 +1247,12 @@ const shortcutHandlerContext: ShortcutHandlerContext = {
   keyEventToNormalizedKey
 };
 
-const queueChanges = (nextText: string) => {
+const queueChanges = (nextText: string, explicitIntentEdit = false) => {
   if (isReadOnly()) {
     return;
   }
   pendingText = nextText;
+  explicitIntentEditText = explicitIntentEdit ? nextText : null;
   syncPendingDraftState();
 
   if (pendingDebounce !== null) {
@@ -1327,7 +1331,7 @@ const applyMode = (mode: 'live' | 'source', { post = true, persist = true, userT
             editor.focus();
           }
           if (post) {
-            vscode.postMessage({ type: 'setMode', mode: 'source' });
+            vscode.postMessage({ type: 'setMode', mode: 'source', previousMode, userTriggered: false });
           }
           return false;
         } catch (fallbackError) {
@@ -1348,7 +1352,7 @@ const applyMode = (mode: 'live' | 'source', { post = true, persist = true, userT
   }
 
   if (post) {
-    vscode.postMessage({ type: 'setMode', mode });
+    vscode.postMessage({ type: 'setMode', mode, previousMode, userTriggered: Boolean(editor) && userTriggered && previousMode !== mode });
   }
 
   failureNotice.updateEditorNotice();
@@ -1585,6 +1589,7 @@ window.addEventListener('message', (event) => {
       pendingText = null;
       settleInFlight();
       saveAfterSync = false;
+      explicitIntentEditText = null;
       syncPendingDraftState();
 
       handleInit(message);

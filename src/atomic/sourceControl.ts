@@ -8,6 +8,7 @@ import { AtomicGraphPanel } from './graphPanel';
 import { AtomicInstallGuide } from './installGuide';
 import { displayChangeHash } from '../shared/atomicHash';
 import { insertResult, pullResult, pushResult, type OperationResult } from './operationResults';
+import { promptSyncIdentity, type SyncIdentityPreviewClient } from './syncIdentity';
 import type { AtomicRepository } from '@atomicdotdev/nodeatomic' with { 'resolution-mode': 'import' };
 import { AtomicDiffEditor } from './diffEditor';
 import { revisionText } from './fileDiff';
@@ -255,8 +256,11 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
       if (toView === undefined) return;
       const remote = await this.promptRemote();
       if (remote === undefined) return;
+      const identity = await this.promptIdentity(owner, remote.trim(), 'Push');
+      if (identity === undefined) return;
       await this.runOperation(owner, 'Push view', async () => pushResult(await owner.session.client.push({
-        remote: remote.trim(), fromView: fromView.trim() || undefined, toView: toView.trim() || undefined
+        remote: remote.trim(), fromView: fromView.trim() || undefined, toView: toView.trim() || undefined,
+        ...identity
       })));
     });
     command('pull', async (node?: Node) => {
@@ -268,8 +272,11 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
       if (fromView === undefined) return;
       const toView = await this.pickView(owner, 'Local view to pull into', owner.session.status?.view);
       if (toView === undefined) return;
+      const identity = await this.promptIdentity(owner, remote.trim(), 'Pull');
+      if (identity === undefined) return;
       await this.runOperation(owner, 'Pull view', async () => pullResult(await owner.session.client.pull({
-        remote: remote.trim(), fromView: fromView.trim() || undefined, toView: toView.trim() || undefined
+        remote: remote.trim(), fromView: fromView.trim() || undefined, toView: toView.trim() || undefined,
+        ...identity
       })), toView);
     });
     command('insertView', async (node?: Node) => {
@@ -503,6 +510,23 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
       placeHolder: 'origin or https://atomic.storage/…',
       validateInput: (value) => value.trim() ? undefined : 'A remote name or URL is required'
     });
+  }
+
+  private promptIdentity(owner: RepositoryUI, remote: string, operation: 'Push' | 'Pull') {
+    this.requireTrusted();
+    if (!this.isOwner(owner)) return Promise.resolve(undefined);
+    // Feature-detect until the SDK containing the canonical preview is published
+    // and deliberately adopted. Never inspect config or signing keys in JS.
+    const client = owner.session.client as unknown as SyncIdentityPreviewClient;
+    return promptSyncIdentity(owner.session.root, this.context.workspaceState,
+      (options) => vscode.window.showInputBox(options), {
+        remote, operation,
+        preview: typeof client.previewSyncIdentity === 'function' ? (options) => {
+          this.requireTrusted();
+          if (!this.isOwner(owner)) throw new Error('Atomic repository is closed.');
+          return client.previewSyncIdentity!(options);
+        } : undefined
+      });
   }
 
   private async pickView(owner: RepositoryUI, placeHolder: string, defaultValue?: string): Promise<string | undefined> {

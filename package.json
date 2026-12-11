@@ -992,7 +992,7 @@
     "ci:verify": "npm run typecheck && npm test && npm run build && npm run package:vsix && node scripts/verify-universal-vsix.mjs"
   },
   "dependencies": {
-    "@atomicdotdev/nodeatomic": "0.1.1",
+    "@atomicdotdev/nodeatomic": "0.1.2",
     "@codemirror/commands": "6.8.1",
     "@codemirror/lang-cpp": "^6.0.3",
     "@codemirror/lang-css": "^6.3.1",

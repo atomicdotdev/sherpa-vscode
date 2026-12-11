@@ -3,11 +3,12 @@ import { reviewDashboardHtml } from './reviewDashboard';
 import type { DraftReviewSnapshot } from './reviewSnapshot';
 import { reviewDisplay } from './reviewDisplay';
 import { isReviewRequest, type ReviewData } from '../shared/review';
+import { trackTelemetry } from '../telemetry';
 
 export { reviewDashboardHtml as reviewPanelHtml } from './reviewDashboard';
 type ReviewActions = { ownerKey?: string; openReview?: () => Promise<void>; chooseReview?: () => Promise<void>; beginReview?: () => Promise<void>; inspectChange?: () => Promise<void>; onClose?: () => void };
 type ReviewPanelEntry = { panel: vscode.WebviewPanel; snapshot: DraftReviewSnapshot; valid: () => boolean;
-  actions: ReviewActions; revision: string; data: ReviewData; ready: boolean; exporting: boolean; choosing: boolean };
+  actions: ReviewActions; revision: string; data: ReviewData; ready: boolean; opening: boolean; exporting: boolean; choosing: boolean };
 
 /** One panel per repository/project/draft/review. No creation, signing or
  * repinning; the host keeps immutable export bytes and fixed-record actions.
@@ -25,15 +26,21 @@ export class AtomicReviewPanel implements vscode.Disposable {
     const previous = this.panels.get(key);
     if (previous) {
       previous.snapshot = snapshot; previous.valid = isValid; previous.actions = actions;
-      previous.revision = revision; previous.data = data;
-      if (previous.ready) void previous.panel.webview.postMessage(data);
+      previous.revision = revision; previous.data = data; previous.opening = true;
+      if (previous.ready) void previous.panel.webview.postMessage(data).then((delivered) => {
+        if (delivered && this.panels.get(key) === previous && previous.valid() && vscode.workspace.isTrusted &&
+          previous.panel.visible && previous.data === data && previous.opening) {
+          previous.opening = false;
+          trackTelemetry('sherpa.review_opened');
+        }
+      });
       previous.panel.reveal(vscode.ViewColumn.Active);
       return;
     }
     const assetsRoot = vscode.Uri.joinPath(this.extensionUri, 'dist', 'review');
     const panel = vscode.window.createWebviewPanel('sherpaAtomic.review', snapshot.sourceReview ? `Atomic Review: ${snapshot.sourceReview.sourceId}` : `Atomic Draft Review: ${snapshot.view}`,
       vscode.ViewColumn.Active, { enableScripts: true, enableCommandUris: false, localResourceRoots: [assetsRoot] });
-    const entry: ReviewPanelEntry = { panel, snapshot, valid: isValid, actions, revision, data, ready: false, exporting: false, choosing: false };
+    const entry: ReviewPanelEntry = { panel, snapshot, valid: isValid, actions, revision, data, ready: false, opening: true, exporting: false, choosing: false };
     this.panels.set(key, entry);
     const active = () => this.panels.get(key) === entry && entry.valid() && vscode.workspace.isTrusted;
     const messages = panel.webview.onDidReceiveMessage(async (message: unknown) => {
@@ -41,7 +48,11 @@ export class AtomicReviewPanel implements vscode.Disposable {
       const m = message;
       if (m.type === 'review/ready') {
         entry.ready = true;
-        await panel.webview.postMessage(entry.data);
+        const data = entry.data;
+        if (await panel.webview.postMessage(data) && active() && panel.visible && entry.data === data && entry.opening) {
+          entry.opening = false;
+          trackTelemetry('sherpa.review_opened');
+        }
         return;
       }
       if (m.revision !== entry.revision || !entry.ready) return;

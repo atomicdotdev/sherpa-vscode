@@ -87,12 +87,16 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
     command('add', async (resource?: Resource, ...others: Resource[]) => {
       if (!resource || !this.isOwner(resource.owner)) throw new Error('Select an untracked Atomic file to add.');
       const owner = resource.owner;
-      const resources = [resource, ...others].filter((item) => item.owner === owner);
+      const resources = [resource, ...others].filter((item) => item.owner === owner &&
+        owner.session.status?.files.some((file) => file.path === item.atomicPath && file.status === 3));
+      if (!resources.length) return;
       const paths = resources.map((item) => item.atomicPath);
       paths.forEach((file) => resolveRepositoryPath(owner.session.root, file));
       await owner.session.run(async () => {
         this.requireTrusted();
-        await owner.session.client.add(paths);
+        if (!this.isOwner(owner)) return;
+        const result = await owner.session.client.add(paths);
+        if (this.isOwner(owner) && result.tracked > 0 && !result.dryRun) trackTelemetry('sherpa.file_added');
         await this.update(owner);
       });
     });
@@ -104,7 +108,9 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
       if (!name?.trim()) return;
       await owner.session.run(async () => {
         this.requireTrusted();
-        await owner.session.client.views.create(name.trim(), { fromView: owner.session.status!.view });
+        if (!this.isOwner(owner) || !owner.session.status) return;
+        await owner.session.client.views.create(name.trim(), { fromView: owner.session.status.view });
+        if (this.isOwner(owner)) trackTelemetry('sherpa.view_created');
         await this.update(owner);
       });
     });
@@ -118,8 +124,12 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
         this.requireTrusted();
         if (await this.hasDirtyDocuments(owner)) throw new Error('Save or close unsaved files before switching views.');
         this.requireTrusted();
+        if (!this.isOwner(owner) || (await owner.session.client.status()).view === name) return;
+        if (!this.isOwner(owner)) return;
+        this.requireTrusted();
         // Never bypass Atomic's dirty-working-copy check.
         await owner.session.client.views.switch(name);
+        if (this.isOwner(owner)) trackTelemetry('sherpa.view_switched');
         await this.update(owner);
       });
     });
@@ -132,7 +142,9 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
         { modal: true }, 'Delete View') !== 'Delete View') return;
       await owner.session.run(async () => {
         this.requireTrusted();
+        if (!this.isOwner(owner) || !owner.session.views?.views.some((view) => view.name === name && !view.current)) return;
         await owner.session.client.views.delete(name);
+        if (this.isOwner(owner)) trackTelemetry('sherpa.view_deleted');
         await this.update(owner);
       });
     });
@@ -195,6 +207,7 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
               { modal: true, detail: 'This creates review tasks from the exact displayed evidence. It does not approve, sign, complete, record or push work. If an opening outcome was uncertain, this retries the exact retained request.' }, 'Start review');
             if (confirmation !== 'Start review' || !valid()) return;
             const record = await this.reviewOpening.open(owner.session.client, key, prepared);
+            if (valid()) trackTelemetry('sherpa.review_started');
             if (valid()) await display(record);
           }) });
         })
@@ -260,10 +273,16 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
       if (remote === undefined) return;
       const identity = await this.promptIdentity(owner, remote.trim(), 'Push');
       if (identity === undefined) return;
-      await this.runOperation(owner, 'Push view', async () => pushResult(await owner.session.client.push({
-        remote: remote.trim(), fromView: fromView.trim() || undefined, toView: toView.trim() || undefined,
-        ...identity
-      })));
+      await this.runOperation(owner, 'Push view', async () => {
+        const response = await owner.session.client.push({
+          remote: remote.trim(), fromView: fromView.trim() || undefined, toView: toView.trim() || undefined,
+          ...identity
+        });
+        const result = pushResult(response);
+        if (!result.error && this.isOwner(owner) && (String(response.pushedChanges ?? 0) !== '0' ||
+          response.report?.views?.some((view) => view.declared && !view.noop))) trackTelemetry('sherpa.view_pushed');
+        return result;
+      });
     });
     command('pull', async (node?: Node) => {
       const owner = node?.owner ?? await this.pick();
@@ -276,10 +295,17 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
       if (toView === undefined) return;
       const identity = await this.promptIdentity(owner, remote.trim(), 'Pull');
       if (identity === undefined) return;
-      await this.runOperation(owner, 'Pull view', async () => pullResult(await owner.session.client.pull({
-        remote: remote.trim(), fromView: fromView.trim() || undefined, toView: toView.trim() || undefined,
-        ...identity
-      })), toView);
+      await this.runOperation(owner, 'Pull view', async () => {
+        const response = await owner.session.client.pull({
+          remote: remote.trim(), fromView: fromView.trim() || undefined, toView: toView.trim() || undefined,
+          ...identity
+        });
+        const result = pullResult(response), report = response.report!;
+        if (!result.error && this.isOwner(owner) && (String(response.appliedChanges ?? 0) !== '0' ||
+          String(report.changesDownloaded ?? 0) !== '0' || String(report.filesWritten ?? 0) !== '0' ||
+          String(report.reconciledViews ?? 0) !== '0' || report.vaultBootstrapped)) trackTelemetry('sherpa.view_pulled');
+        return result;
+      }, toView);
     });
     command('insertView', async (node?: Node) => {
       const owner = node?.owner ?? await this.pick();
@@ -295,8 +321,12 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
         'Insert View'
       );
       if (confirmed !== 'Insert View') return;
-      await this.runOperation(owner, 'Insert view', async () =>
-        insertResult(await owner.session.client.views.insert(source, target)), target);
+      await this.runOperation(owner, 'Insert view', async () => {
+        const response = await owner.session.client.views.insert(source, target);
+        const result = insertResult(response);
+        if (!result.error && response.inserted.length > 0 && this.isOwner(owner)) trackTelemetry('sherpa.view_inserted');
+        return result;
+      }, target);
     });
     command('addRemote', async (node?: Node) => {
       const owner = node?.owner ?? await this.pick();
@@ -309,6 +339,7 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
       if (url === undefined) return;
       await this.runOperation(owner, 'Add remote', async () => {
         await owner.session.client.remotes.add(name.trim(), url.trim());
+        if (this.isOwner(owner)) trackTelemetry('sherpa.remote_added');
         return { lines: [`Added remote “${name.trim()}”.`] };
       });
     });

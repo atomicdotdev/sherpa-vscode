@@ -89,7 +89,7 @@ function expectNoCollection(f) {
 test('disclosure and its durable completion both precede identity creation and all native usage events', async () => {
   const completion = Promise.withResolvers();
   await withFixture({ beforeCompletion: () => completion.promise }, async f => {
-    f.collector.track('sherpa.intent_opened');
+    for (const event of ['sherpa.intent_searched', 'sherpa.view_created', 'sherpa.theme_selected']) f.collector.track(event);
     await settle();
     expect(f.shown).toBe(1);
     expectNoCollection(f);

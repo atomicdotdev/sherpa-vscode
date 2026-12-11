@@ -136,7 +136,7 @@ test('unknown names, spoofed prefixes and error payloads cannot become telemetry
 test('all three consent gates deny identity creation and network collection independently', async () => {
   for (const denied of [{ enabled: false }, { ide: false }, { usage: false }]) {
     await withFixture({ ...denied, stored: FIRST_ID }, async f => {
-      f.collector.track('sherpa.intent_opened');
+      for (const event of ['sherpa.intent_searched', 'sherpa.view_created', 'sherpa.theme_selected']) f.collector.track(event);
       await settle();
       expect(f.state.generated).toBe(0);
       expect(f.requests).toEqual([]);

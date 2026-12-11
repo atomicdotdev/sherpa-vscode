@@ -1,4 +1,4 @@
-import type { ChangeEvidence } from '../../src/shared/atomicEvidence';
+import type { ChangeEvidence, GraphInteractionRequest } from '../../src/shared/atomicEvidence';
 import { displayChangeHash } from '../../src/shared/atomicHash';
 import { mountDependencyGraph, type DependencyGraph } from './atomicDependencyGraph';
 import { renderFileList, type ListSelection } from './blastRadiusList';
@@ -14,9 +14,10 @@ const maker = (doc: Document): Make => (tag, text, className) => {
 };
 
 /** Noname's module × hop matrix, scoped only to the selected change, beside an always-visible file list the matrix narrows. */
-export function mountBlastRadius(parent: HTMLElement, change: ChangeEvidence, active: () => boolean, openDiff?: (path: string) => void) {
+export function mountBlastRadius(parent: HTMLElement, change: ChangeEvidence, active: () => boolean, openDiff?: (path: string) => void,
+  onInteraction?: (interaction: GraphInteractionRequest['interaction']) => void) {
   const doc = parent.ownerDocument, el = maker(doc);
-  let disposed = false, graph: DependencyGraph | undefined, selected: CellSelection | undefined;
+  let disposed = false, graph: DependencyGraph | undefined, selected: (ListSelection & { cell?: CellSelection }) | undefined;
   const live = () => !disposed && active();
   const impact = change.blastRadius;
   const known = impact && impact.mode !== 'unavailable';
@@ -43,16 +44,21 @@ export function mountBlastRadius(parent: HTMLElement, change: ChangeEvidence, ac
   const controls: HTMLButtonElement[] = [];
   const listContext = { change, files, directories, edges, mode, openDiff, live };
   function show(selection?: ListSelection & { cell?: CellSelection }, button?: HTMLButtonElement) {
-    selected = selection?.cell;
+    selected = selection;
     controls.forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
     matrix.dataset.filtered = String(Boolean(selection?.cell));
-    renderFileList(drill, listContext, selection, () => show());
+    renderFileList(drill, listContext, selection, () => {
+      if (!live() || !selected) return;
+      show();
+      onInteraction?.('blastRadiusUsed');
+    });
   }
   matrix.dataset.single = String(hops.length === 1);
   matrix.append(buildMatrix(el, groupByModule(files), hops, (cell, button) => {
     if (!live()) return;
-    const same = selected?.module === cell.module && selected?.hop === cell.hop;
+    const same = selected?.cell?.module === cell.module && selected?.cell?.hop === cell.hop;
     same ? show() : show({ title: `${cell.module} · hop ${cell.hop}`, files: filterFiles(files, cell), cell }, button);
+    onInteraction?.('blastRadiusUsed');
   }, controls));
   if (!files.length) matrix.append(el('p', known ? 'No affected paths returned for this change.' : 'Direct paths unavailable; this is not proof of zero impact.', 'blast-note'));
   // With hop 2 present the proximity legend explains two colours; with hop 1 alone the column header already says it.
@@ -67,8 +73,13 @@ export function mountBlastRadius(parent: HTMLElement, change: ChangeEvidence, ac
     if (!live()) return;
     graphArea.hidden = !graphArea.hidden;
     open.setAttribute('aria-expanded', String(!graphArea.hidden));
-    if (graphArea.hidden || graph) return;
-    graph = mountImpactGraph(el, graphArea, change, files, edges, (file) => { if (live()) show({ title: file.path, files: [file] }); });
+    if (graphArea.hidden) return;
+    graph ??= mountImpactGraph(el, graphArea, change, files, edges, (file) => {
+      if (!live() || selected?.title === file.path && selected.files.length === 1 && selected.files[0] === file) return;
+      show({ title: file.path, files: [file] });
+      onInteraction?.('blastRadiusUsed');
+    });
+    onInteraction?.('changeGraphOpened');
   });
   footer.append(open);
   panel.append(header, body, footer, graphArea); parent.append(panel);

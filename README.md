@@ -240,9 +240,9 @@ addition, not the broader Intent frontend migration.
 
 Analytics are **enabled by default**, with the production relay at `https://atomic-sherpa-telemetry.netlify.app/api/sherpa-telemetry`. Before the first collection, Sherpa shows a one-time notice offering **Disable Analytics** and **Keep Enabled**. No installation ID is created and no event is sent while that notice is pending. Choosing Keep Enabled or dismissing the notice preserves the current setting; choosing Disable Analytics saves an application-level opt-out before collection can start. Existing explicit opt-outs are preserved.
 
-Collection also requires the editor's telemetry permission and its native usage-telemetry logger permission. Disable collection at any time with `"sherpa.telemetry.enabled": false`; the editor's telemetry-off and error-only modes also prevent usage collection. Workspace settings cannot opt users in. An empty or invalid HTTPS `sherpa.telemetry.endpoint` disables collection rather than falling back to another service. No browser SDK, automatic editor tracking, session replay, or error collection is installed.
+Collection also requires the editor's telemetry permission and its native usage-telemetry logger permission. Disable collection at any time with `"sherpa.telemetry.enabled": false`; the editor's telemetry-off and error-only modes also prevent usage collection. Workspace settings cannot opt users in. An empty or invalid HTTPS `sherpa.telemetry.endpoint` disables collection rather than falling back to another service. No browser SDK, keystroke/scroll tracking, session replay, or error collection is installed.
 
-The extension sends only these events, after the corresponding operation succeeds:
+The extension uses these 40 fixed event names. Feature events count successful, meaningful use, not arbitrary command invocations:
 
 | Event | Trigger |
 | --- | --- |
@@ -251,10 +251,47 @@ The extension sends only these events, after the corresponding operation succeed
 | `sherpa.intent_opened` | An `intent.md` or `*.intent.md` custom editor has been created; ordinary Markdown is excluded. |
 | `sherpa.change_inspected` | Recorded change details have loaded and been selected in the history webview. |
 | `sherpa.change_recorded` | Sherpa's explicit Record command successfully records a change, before refreshing its UI. |
+| `sherpa.intent_searched` | A non-empty workspace intent title/ID search is applied. |
+| `sherpa.intent_filtered` | A workspace intent status filter is changed. |
+| `sherpa.intent_sorted` | The workspace intent sort order is changed. |
+| `sherpa.intent_filters_cleared` | Active workspace intent search/status filters are cleared. |
+| `sherpa.file_added` | Files are successfully added to Atomic tracking. |
+| `sherpa.view_created` | An Atomic view is successfully created. |
+| `sherpa.view_switched` | The Atomic working-copy view is successfully switched. |
+| `sherpa.view_deleted` | An inactive Atomic view is successfully deleted after confirmation. |
+| `sherpa.view_pushed` | A view push succeeds. |
+| `sherpa.view_pulled` | A view pull succeeds. |
+| `sherpa.view_inserted` | A confirmed view insertion succeeds. |
+| `sherpa.remote_added` | An Atomic remote is successfully added. |
+| `sherpa.history_opened` | A user-requested history/view display successfully loads, excluding refreshes. |
+| `sherpa.file_diff_opened` | A working-copy or recorded-change file diff opens successfully. |
+| `sherpa.review_opened` | A recorded-change review preview or retained review is shown. |
+| `sherpa.review_started` | A confirmed recorded-change review is successfully created. |
+| `sherpa.change_graph_opened` | The user explicitly opens the selected change graph. |
+| `sherpa.blast_radius_used` | The user interacts with blast-radius filtering or drill-down. |
+| `sherpa.attestation_inspected` | A stored intent attestation is successfully loaded and displayed. |
+| `sherpa.signed_document_opened` | The exact stored signed intent is opened read-only. |
+| `sherpa.markdown_opened` | An ordinary Markdown custom editor is opened, excluding intent tickets. |
+| `sherpa.intent_edited` | An explicit ticket-field Save or Enter applies changed fields to the editor; not an automatic commit or disk-save confirmation. |
+| `sherpa.editor_mode_changed` | The user changes the active ticket/live/source editor mode. |
+| `sherpa.read_only_toggled` | The user changes the editor read-only setting. |
+| `sherpa.outline_toggled` | The user changes editor outline visibility. |
+| `sherpa.line_numbers_toggled` | The user changes editor line-number visibility. |
+| `sherpa.content_width_toggled` | The user changes constrained editor content width. |
+| `sherpa.default_editor_set` | Sherpa is successfully set as the default Markdown editor. |
+| `sherpa.theme_selected` | A selected editor theme is successfully applied. |
+| `sherpa.theme_reset` | The editor theme is successfully reset to defaults. |
+| `sherpa.theme_imported` | A validated theme is successfully imported. |
+| `sherpa.theme_exported` | The current theme is successfully exported to a file. |
+| `sherpa.theme_deleted` | An imported theme is successfully deleted after confirmation. |
+| `sherpa.html_exported` | An HTML document export successfully writes its output. |
+| `sherpa.pdf_exported` | A PDF document export successfully writes its output. |
+
+Canceled dialogs, failed/no-op operations, automatic refreshes, typing, and undo do not generate feature-use events. Mode/preference initialization and restoration do not count as user changes. Ticket-field Save/Enter applies changed fields to the editor; `sherpa.intent_edited` does not mean those changes have been saved to disk.
 
 Each request contains exactly six fields: schema version `1`, event name, a random installation UUID, extension version, coarse OS (`darwin`, `linux`, `win32`, `other`), and coarse editor family (`vscode`, `cursor`, `windsurf`, `vscodium`, `other`). Unknown editor names are never sent verbatim. The UUID is created and stored in extension-host global state only after collection is allowed; it is not VS Code's machine/session ID, a repository identity, or a user account. `telemetry.json` publishes the event/property classifications and is included in the VSIX and `code --telemetry` output.
 
-No source code, paths, repository or intent IDs, titles, prompts, command arguments, exception messages, stacks, precise OS/editor versions, or native logger common properties are sent. The Netlify Function receives the client's network connection; Netlify may process IP addresses and request metadata for hosting/security and per-IP rate limiting. The function does not log request bodies and does not forward client IP headers, user agents, cookies, URLs, or referrers to Datadog. Datadog receives the relay's connection, the fixed application ID, event name, pseudonymous installation ID, and allowlisted metadata.
+No source code, paths, search text, filter values, repository/view/intent IDs, titles, prompts, command arguments, exception messages, stacks, precise OS/editor versions, or native logger common properties are sent. The Netlify Function receives the client's network connection; Netlify may process IP addresses and request metadata for hosting/security and per-IP rate limiting. The function does not log request bodies and does not forward client IP headers, user agents, cookies, URLs, or referrers to Datadog. Datadog receives the relay's connection, the fixed application ID, event name, pseudonymous installation ID, and allowlisted metadata.
 
 **Request identity:** Sherpa supplies only the JSON content-type header, not a custom User-Agent or installation credential. An HTTPS wire capture from the installed extension on VS Code 1.149.1 observed the runtime-added `User-Agent: node`; other hosts may differ. This generic header cannot identify Sherpa. The relay validates the exact event/payload allowlist and applies per-IP rate limits, but does not authenticate installations. A custom User-Agent would also be spoofable; do not use it as an authentication filter or embed a shared secret in the VSIX.
 
@@ -287,7 +324,7 @@ The **Engineering** team's dedicated project is [atomic-sherpa-telemetry](https:
    ```
 
 5. Inspect deployment post-processing logs to verify the rate-limit rule was registered. Netlify documents that an invalid rule can leave a deployment successful without applying the limit. The configured rule allows 120 requests per 60 seconds per IP/domain; enforcement can lag by up to ten seconds. See [Netlify rate limiting](https://docs.netlify.com/manage/security/secure-access-to-sites/rate-limiting).
-6. Install the freshly built VSIX in a disposable editor profile with editor usage telemetry permitted. Verify the production endpoint default and the first-run notice before choosing Keep Enabled or dismissing it. In Datadog Product Analytics, choose Atomic Sherpa and **Server Events** and confirm `sherpa.activation` appears. HTTP 202 means intake acceptance, not proof that a dashboard has indexed the event. Exercise all five operations and verify Disable Analytics prevents delivery. Do not add browser SDK instrumentation to finish the application setup wizard.
+6. Install the freshly built VSIX in a disposable editor profile with editor usage telemetry permitted. Verify the production endpoint default and the first-run notice before choosing Keep Enabled or dismissing it. In Datadog Product Analytics, choose Atomic Sherpa and **Server Events** and confirm `sherpa.activation` and feature-use events appear. HTTP 202 means intake acceptance, not proof that a dashboard has indexed the event. Exercise each feature group and verify cancellation, no-op actions, automatic refreshes, and Disable Analytics do not produce feature events. Deploy additions to the relay allowlist before distributing the corresponding extension; the previous relay rejects unknown event names. Do not add browser SDK instrumentation to finish the application setup wizard.
 
 For an uninstrumented application that only shows SDK onboarding, the [application update API](https://docs.datadoghq.com/api/latest/rum/update-a-rum-application/) can enable Product Analytics without installing a browser SDK. After reading the existing configuration, set `product_analytics_retention_state` to `MAX`, `product_analytics_replay_sample_rate` to `0`, `apm_rum_flat_sampling_replay_enabled` to `false`, and `apm_rum_flat_sampling_replay_sample_rate` to `0`. Re-read the configuration to confirm those values and preserve unrelated settings, including the RUM processing state and SDK remote configuration. Use a short-lived setup token scoped to `rum_apps_read`, `rum_apps_write`, and `product_analytics_apps_write`; never put it in chat, source files, the VSIX, or the relay environment, and revoke it after setup.
 
@@ -301,8 +338,8 @@ The handler accepts only POST JSON with the exact shared schema and at most 1,02
 
 After confirming real events in Product Analytics, use the Server Events picker to create:
 
-- Daily/weekly active participating installations: unique user IDs on any of the five events, broken down by editor, OS, and extension version.
-- Activation and feature-use counts for each event; distinguish unique installations from event volume.
+- Daily/weekly active participating installations: unique user IDs on any tracked event, broken down by editor, OS, and extension version.
+- Feature adoption: distinct installation IDs per feature event compared with active participating installations in the same time window. Show event counts separately to distinguish reach from repeated use.
 - An optional workflow funnel: activation → repository connection → intent opening → change recording → change inspection. Users can take other orders or skip steps; this is not a correctness/workflow gate.
 - Retention cohorts from first observed activation to later feature activity. Re-enabling after revocation creates a new identity, and disabled installations are not represented.
 

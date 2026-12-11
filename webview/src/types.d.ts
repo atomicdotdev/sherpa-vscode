@@ -8,9 +8,9 @@ interface VsCodeWebviewApi {
 
 type WebviewMessage =
   | { type: 'ready' }
-  | { type: 'applyChanges'; content?: string; baseVersion: number; changes?: { from: number; to: number; insert: string }[] }
+  | { type: 'applyChanges'; content?: string; baseVersion: number; changes?: { from: number; to: number; insert: string }[]; explicitIntentEdit?: boolean }
   | { type: 'draftChanged'; text: string | null }
-  | { type: 'setMode'; mode: 'live' | 'source' }
+  | { type: 'setMode'; mode: 'live' | 'source'; previousMode?: 'live' | 'source'; userTriggered?: boolean }
   | { type: 'setLineNumbers'; visible: boolean }
   | { type: 'setContentMaxWidth'; enabled: boolean }
   | { type: 'setReadOnly'; enabled: boolean }

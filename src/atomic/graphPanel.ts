@@ -15,6 +15,12 @@ export class AtomicGraphPanel implements vscode.Disposable {
   private pendingHash?: string;
   private pendingView?: string;
   private ready = false;
+  private disposed = false;
+  private interactionRevision = 0;
+  private hasChange = false;
+  private interactive = false;
+  private navigation = 0;
+  private openingHistory = false;
 
   constructor(context: vscode.ExtensionContext, session: RepositorySession,
     private readonly isValid: () => boolean, onClosed: () => void, diffs: AtomicDiffEditor) {
@@ -28,8 +34,24 @@ export class AtomicGraphPanel implements vscode.Disposable {
     webview.html = `<!doctype html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; style-src ${webview.cspSource}; base-uri 'none'; form-action 'none'"><link rel="stylesheet" href="${style}"><title>Atomic View Overview</title></head><body><div id="atomic-graph"></div><script nonce="${nonce}" src="${script}"></script></body></html>`;
     this.explorer = new EvidenceExplorer(session.root, session.client, (operation) => session.run(operation),
       (event) => {
-        if (!this.isValid()) return;
-        void webview.postMessage(event);
+        if (this.disposed || !this.isValid() || !vscode.workspace.isTrusted) return;
+        const revision = ++this.interactionRevision;
+        if (event.type === 'state') this.hasChange = false;
+        if (event.type === 'selection' && event.selection.kind === 'change') this.hasChange = true;
+        this.interactive = event.type === 'selection' && this.hasChange;
+        if (event.type === 'error' || event.type === 'invalidated') { this.hasChange = false; this.openingHistory = false; }
+        const navigation = this.navigation;
+        const history = event.type === 'state' && this.openingHistory;
+        void webview.postMessage({ ...event, interactionRevision: revision }).then((delivered) => {
+          if (!delivered || this.disposed || !this.isValid() || !vscode.workspace.isTrusted || !this.panel.visible) return;
+          if (history && this.navigation === navigation && this.openingHistory) {
+            this.openingHistory = false;
+            trackTelemetry('sherpa.history_opened');
+          }
+          if (event.type === 'selection' && event.selection.kind === 'intent' && this.interactionRevision === revision) {
+            trackTelemetry('sherpa.attestation_inspected');
+          }
+        });
         if (event.type === 'state') this.panel.title = `Atomic Changes: ${event.state.view}`;
         if (event.type === 'selection' && event.selection.kind === 'change') {
           this.panel.title = `Atomic Change: ${displayChangeHash(event.selection.id).slice(0, 12)}`;
@@ -41,15 +63,22 @@ export class AtomicGraphPanel implements vscode.Disposable {
           void this.explorer.inspectHistoryHash(hash);
         }
       }, (snapshot) => {
-        if (!this.isValid() || !vscode.workspace.isTrusted) return;
+        if (this.disposed || !this.isValid() || !vscode.workspace.isTrusted) return;
         const viewer = vscode.window.createWebviewPanel('sherpaAtomic.signedIntent', `Signed Intent: ${snapshot.intentId}`,
           vscode.ViewColumn.Beside, { enableScripts: false, enableCommandUris: false, localResourceRoots: [] });
         viewer.webview.html = signedSnapshotHtml(snapshot);
+        if (viewer.visible) trackTelemetry('sherpa.signed_document_opened');
       });
     this.subscriptions.push(webview.onDidReceiveMessage((message) => {
-      if (this.isValid() && vscode.workspace.isTrusted) {
-        if (message?.action === 'ready') { this.ready = true; void this.navigate(); }
-        else if (message?.action === 'openIntent' && typeof message.id === 'string') {
+      if (!this.disposed && this.isValid() && vscode.workspace.isTrusted) {
+        if (message?.action === 'ready') {
+          if (!this.ready) { this.ready = true; void this.navigate(); }
+        } else if (message?.action === 'graphInteraction') {
+          if (Object.keys(message).length !== 3 || !this.panel.visible || !this.interactive ||
+            !Number.isSafeInteger(message.revision) || message.revision !== this.interactionRevision) return;
+          if (message.interaction === 'changeGraphOpened') trackTelemetry('sherpa.change_graph_opened');
+          else if (message.interaction === 'blastRadiusUsed') trackTelemetry('sherpa.blast_radius_used');
+        } else if (message?.action === 'openIntent' && typeof message.id === 'string') {
           const file = this.explorer.intentFile(message.id);
           if (file) void vscode.commands.executeCommand('sherpaIntent.open', vscode.Uri.file(file));
         } else if (message?.action === 'openDiff' && typeof message.id === 'string' && typeof message.path === 'string') {
@@ -57,10 +86,14 @@ export class AtomicGraphPanel implements vscode.Disposable {
           if (diff) void diffs.change(diff, message.id).catch((error) => vscode.window.showErrorMessage(`Atomic: ${String(error)}`));
           else void vscode.window.showWarningMessage('Atomic: the selected change is no longer available. Select the change again or refresh.');
         } else {
+          if (message?.action === 'refresh') { this.openingHistory = false; this.navigation++; }
           void this.explorer.handle(message);
         }
       }
     }), this.panel.onDidDispose(() => {
+      this.disposed = true;
+      this.interactive = false;
+      this.openingHistory = false;
       this.explorer.dispose();
       this.subscriptions.forEach((subscription) => subscription.dispose());
       onClosed();
@@ -68,6 +101,7 @@ export class AtomicGraphPanel implements vscode.Disposable {
   }
 
   private async navigate(): Promise<void> {
+    if (this.disposed || !this.isValid() || !vscode.workspace.isTrusted) return;
     const view = this.pendingView;
     this.pendingView = undefined;
     if (view) await this.explorer.inspectView(view, true);
@@ -75,6 +109,11 @@ export class AtomicGraphPanel implements vscode.Disposable {
   }
 
   reveal(hash?: Uint8Array, viewName?: string): void {
+    if (this.disposed || !this.isValid() || !vscode.workspace.isTrusted) return;
+    this.navigation++;
+    this.openingHistory = !hash;
+    this.interactive = false;
+    this.interactionRevision++;
     this.panel.reveal();
     this.pendingView = viewName;
     this.pendingHash = undefined;

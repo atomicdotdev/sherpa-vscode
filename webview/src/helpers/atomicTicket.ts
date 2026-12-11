@@ -130,10 +130,10 @@ export function createAtomicTicketPanel(
     render();
   }
 
-  function commit(edit: AtomicSourceEdit | null): void {
+  function commit(edit: AtomicSourceEdit | null, explicitSave = false): void {
     endEdit();
     if (edit) {
-      view.dispatch({ changes: edit, userEvent: 'input.atomic-ticket' });
+      view.dispatch({ changes: edit, userEvent: explicitSave ? 'input.atomic-ticket-save' : 'input.atomic-ticket' });
     } else {
       render();
     }
@@ -145,7 +145,7 @@ export function createAtomicTicketPanel(
     const form = element('div', 'atomic-ticket-edit-form');
     const notice = element('div', 'atomic-ticket-edit-notice');
     notice.setAttribute('role', 'status');
-    const saveDraft = (): boolean => {
+    const saveDraft = (explicitSave = false): boolean => {
       if (view.state.readOnly || view.state.doc.toString() !== snapshot) {
         notice.textContent = view.state.readOnly ? 'This ticket is read-only.' : 'The source changed while editing. Cancel and reopen this field to avoid overwriting changes.';
         return false;
@@ -159,11 +159,11 @@ export function createAtomicTicketPanel(
         notice.textContent = 'This edit cannot safely be applied. Check the text or use Source mode.';
         return false;
       }
-      commit(edit);
+      commit(edit, explicitSave);
       return true;
     };
     const buttons = element('div', 'atomic-ticket-edit-actions');
-    const saveButton = action('Save', () => { saveDraft(); }, 'atomic-ticket-button atomic-ticket-primary');
+    const saveButton = action('Save', () => { saveDraft(true); }, 'atomic-ticket-button atomic-ticket-primary');
     buttons.append(saveButton, action('Cancel', cancelEdit), element('span', 'atomic-ticket-edit-hint', 'Ctrl/⌘ + Enter to save · Esc to cancel'));
     // Capture phase + stopPropagation: the nested CodeMirror editor binds Mod-Enter to "insert blank line" and must not see these keys.
     form.addEventListener('keydown', (event) => {
@@ -171,7 +171,7 @@ export function createAtomicTicketPanel(
       const save = event.key === 'Enter' && (event.metaKey || event.ctrlKey || singleLine);
       if (event.key !== 'Escape' && !save) return;
       event.preventDefault(); event.stopPropagation();
-      if (event.key === 'Escape') cancelEdit(); else saveDraft();
+      if (event.key === 'Escape') cancelEdit(); else saveDraft(true);
     }, true);
     form.append(content, notice, buttons);
     container.replaceChildren(form);

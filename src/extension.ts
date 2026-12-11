@@ -63,7 +63,7 @@ import {
 import { createPanelSessionController, type ExportFormat, type PanelSession } from './extension/panelSession';
 import { resolveCriterionDestination } from './extension/criterionNavigation';
 import { MarkdownCustomDocument } from './extension/markdownCustomDocument';
-import { serializeThemeSettings, themePresets, type ThemeSettings, validateThemePayload } from './shared/themeDefaults';
+import { defaultThemeSettings, serializeThemeSettings, themePresets, type ThemeSettings, validateThemePayload } from './shared/themeDefaults';
 import {
   runWithTimedUiTimeout,
   showTimedErrorMessage,
@@ -340,14 +340,28 @@ export function activate(context: vscode.ExtensionContext): void {
 
   context.subscriptions.push(
     vscode.commands.registerCommand('sherpaIntent.setDefaultEditor', async () => {
+      const previous = vscode.workspace.getConfiguration('workbench')
+        .inspect<Record<string, string>>('editorAssociations')?.globalValue;
       await syncEditorAssociations(true);
+      const current = vscode.workspace.getConfiguration('workbench')
+        .inspect<Record<string, string>>('editorAssociations')?.globalValue;
+      const markdownPatterns = ['*.md', '*.markdown', '*.mdx', '*.mdc'];
+      if (markdownPatterns.some((pattern) => previous?.[pattern] !== VIEW_TYPE) &&
+          markdownPatterns.every((pattern) => current?.[pattern] === VIEW_TYPE)) {
+        trackTelemetry('sherpa.default_editor_set');
+      }
       void showTimedInformationMessage('Markdown Editor Optimized is now set as the default editor for Markdown files.');
     })
   );
 
   context.subscriptions.push(
     vscode.commands.registerCommand('sherpaIntent.resetThemeToDefault', async () => {
+      const previous = JSON.stringify(serializeThemeSettings(getThemeSettings()));
       await resetThemeSettingsToDefault();
+      const current = JSON.stringify(serializeThemeSettings(getThemeSettings()));
+      if (current !== previous && current === JSON.stringify(serializeThemeSettings(defaultThemeSettings))) {
+        trackTelemetry('sherpa.theme_reset');
+      }
       provider.notifyThemeChanged();
       void showTimedInformationMessage('Markdown Editor Optimized theme was reset to default.');
     })
@@ -367,6 +381,7 @@ export function activate(context: vscode.ExtensionContext): void {
       }
 
       const config = vscode.workspace.getConfiguration(EXTENSION_CONFIG_SECTION);
+      const previous = JSON.stringify(serializeThemeSettings(getThemeSettings()));
       try {
         await config.update('theme', serializeThemeSettings(selectedTheme.theme), vscode.ConfigurationTarget.Global);
       } catch {
@@ -374,6 +389,10 @@ export function activate(context: vscode.ExtensionContext): void {
         return;
       }
 
+      const current = JSON.stringify(serializeThemeSettings(getThemeSettings()));
+      if (current !== previous && current === JSON.stringify(serializeThemeSettings(selectedTheme.theme))) {
+        trackTelemetry('sherpa.theme_selected');
+      }
       provider.notifyThemeChanged();
       const sourceSuffix = selectedTheme.source === 'imported' ? ' (imported)' : '';
       void showTimedInformationMessage(`Selected theme: ${selectedTheme.theme.name}${sourceSuffix}`);
@@ -405,8 +424,14 @@ export function activate(context: vscode.ExtensionContext): void {
         }
 
         const config = vscode.workspace.getConfiguration(EXTENSION_CONFIG_SECTION);
+        const previousTheme = JSON.stringify(serializeThemeSettings(getThemeSettings()));
+        const previousImports = JSON.stringify(getImportedThemes(context));
         await config.update('theme', serializeThemeSettings(validated.theme), vscode.ConfigurationTarget.Global);
         await upsertImportedTheme(context, validated.theme);
+        if (JSON.stringify(getImportedThemes(context)) !== previousImports ||
+            JSON.stringify(serializeThemeSettings(getThemeSettings())) !== previousTheme) {
+          trackTelemetry('sherpa.theme_imported');
+        }
         provider.notifyThemeChanged();
         void showTimedInformationMessage(`Imported theme: ${validated.theme.name}`);
       } catch (error) {
@@ -434,6 +459,7 @@ export function activate(context: vscode.ExtensionContext): void {
           uri,
           new TextEncoder().encode(`${JSON.stringify(theme, null, 2)}\n`)
         );
+        trackTelemetry('sherpa.theme_exported');
         void showTimedInformationMessage(`Theme exported to ${uri.fsPath}`);
       } catch (error) {
         void showTimedErrorMessage(`Failed to export theme: ${error instanceof Error ? error.message : String(error)}`);
@@ -478,6 +504,8 @@ export function activate(context: vscode.ExtensionContext): void {
         void showTimedWarningMessage(`Could not find imported theme "${selected.theme.name}" to delete.`);
         return;
       }
+
+      trackTelemetry('sherpa.theme_deleted');
 
       const currentTheme = getThemeSettings();
       const deletingActiveTheme = normalizeThemeId(currentTheme.id) === normalizeThemeId(selected.theme.id);
@@ -745,7 +773,9 @@ export class MarkdownWebviewProvider implements vscode.CustomEditorProvider<Mark
   }
 
   async toggleReadOnly(): Promise<void> {
-    await setReadOnlyEnabled(!getReadOnlyEnabled());
+    const previous = getReadOnlyEnabled();
+    await setReadOnlyEnabled(!previous);
+    if (getReadOnlyEnabled() !== previous) trackTelemetry('sherpa.read_only_toggled');
   }
 
   async resolveMarkdownEditor(
@@ -827,6 +857,7 @@ export class MarkdownWebviewProvider implements vscode.CustomEditorProvider<Mark
     }
     this.updateActiveEditorContext();
     if (/(?:^|\/)(?:intent\.md|[^/]+\.intent\.md)$/.test(documentUri.path)) trackTelemetry('sherpa.intent_opened');
+    else trackTelemetry('sherpa.markdown_opened');
   }
 
   private broadcast(message: Record<string, unknown>): void {
@@ -907,6 +938,7 @@ export class MarkdownWebviewProvider implements vscode.CustomEditorProvider<Mark
     }
 
     await this.context.globalState.update(OUTLINE_VISIBLE_KEY, nextVisible);
+    trackTelemetry('sherpa.outline_toggled');
     this.broadcast({ type: 'outlineVisibilityChanged', visible: nextVisible });
   }
 
@@ -983,6 +1015,7 @@ export class MarkdownWebviewProvider implements vscode.CustomEditorProvider<Mark
                 puppeteerRuntimeModulePath,
                 skipHeadlessFinalize: !exportRender.hasMermaid
               });
+              trackTelemetry('sherpa.html_exported');
               return;
             }
 
@@ -992,6 +1025,7 @@ export class MarkdownWebviewProvider implements vscode.CustomEditorProvider<Mark
               browserExecutablePath,
               puppeteerRuntimeModulePath
             });
+            trackTelemetry('sherpa.pdf_exported');
           }
         )
       );

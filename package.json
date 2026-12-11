@@ -408,7 +408,7 @@
             "telemetry",
             "usesOnlineServices"
           ],
-          "markdownDescription": "Send five content-free Sherpa usage events through the Netlify relay to Datadog. Enabled by default, with a first-run notice offering opt-out before collection starts. Also requires the editor's usage telemetry permission. Turning this off discards queued events and removes the local random installation ID. No code, paths, intent IDs, prompts, or errors are collected. See the README's analytics privacy notice."
+          "markdownDescription": "Send content-free Sherpa feature-use events through the Netlify relay to Datadog: intent search and editing, views and sync, diffs and reviews, graphs and blast radius, exports, and editor customization. Enabled by default, with a first-run notice offering opt-out before collection starts. Also requires the editor's usage telemetry permission. Turning this off discards queued events and removes the local random installation ID. No code, paths, search text, filter values, intent IDs, prompts, or errors are collected. See the README's analytics privacy notice."
         },
         "sherpa.telemetry.endpoint": {
           "type": "string",

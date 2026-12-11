@@ -2,6 +2,7 @@ import * as path from 'node:path';
 import { realpath } from 'node:fs/promises';
 import * as vscode from 'vscode';
 import { readIntentMetadata } from '../shared/intentMetadata';
+import { trackTelemetry } from '../telemetry';
 
 const INTENT_FILES = '**/{intent.md,*.intent.md}';
 const EXCLUDED_DIRECTORY = /(?:^|[/\\])(?:\.git|\.atomic|node_modules)(?:[/\\]|$)/;
@@ -113,19 +114,21 @@ class IntentExplorer implements vscode.TreeDataProvider<Node>, vscode.Disposable
           description: option.id === this.sortOption.id ? 'Current sort' : undefined }));
         const option = await vscode.window.showQuickPick(options, { title: 'Sort Workspace Intents',
           placeHolder: this.sortOption.label });
-        if (!option || this.disposed) return;
+        if (!option || this.disposed || option.id === this.sortOption.id) return;
         this.sortOption = option;
         this.sortProjects();
         this.publish();
+        trackTelemetry('sherpa.intent_sorted');
         await this.context.workspaceState.update(SORT_STATE_KEY, option.id);
       }),
       vscode.commands.registerCommand('sherpaIntents.search', async () => {
         const query = await vscode.window.showInputBox({ title: 'Search Workspace Intents',
           prompt: 'Match an intent title or ID. Leave empty to clear the search.', value: this.query });
-        if (query === undefined || this.disposed) return;
+        if (query === undefined || this.disposed || query.trim() === this.query) return;
         this.query = query.trim();
         this.foldedQuery = this.query.toLowerCase();
         this.publish();
+        trackTelemetry(this.query ? 'sherpa.intent_searched' : 'sherpa.intent_filters_cleared');
       }),
       vscode.commands.registerCommand('sherpaIntents.filterStatus', async () => {
         const statuses = new Set<string>();
@@ -134,15 +137,18 @@ class IntentExplorer implements vscode.TreeDataProvider<Node>, vscode.Disposable
           ...[...statuses].sort().map((status) => ({ label: status || 'Unspecified', status }))];
         const option = await vscode.window.showQuickPick(options, { title: 'Filter Workspace Intents by Declared Status',
           placeHolder: this.status === undefined ? 'All statuses' : this.status || 'Unspecified' });
-        if (!option || this.disposed) return;
+        if (!option || this.disposed || option.status === this.status) return;
         this.status = option.status;
         this.publish();
+        trackTelemetry('sherpa.intent_filtered');
       }),
       vscode.commands.registerCommand('sherpaIntents.clearFilters', () => {
+        if (this.disposed || (!this.query && this.status === undefined)) return;
         this.query = '';
         this.foldedQuery = '';
         this.status = undefined;
         this.publish();
+        trackTelemetry('sherpa.intent_filters_cleared');
       })
     );
     this.watchProjects();

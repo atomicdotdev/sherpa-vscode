@@ -19,7 +19,7 @@ export function initializeTelemetry(context: vscode.ExtensionContext): void {
       isEnabled: () => vscode.workspace.getConfiguration('sherpa.telemetry').get<boolean>('enabled', true) &&
         vscode.env.isTelemetryEnabled,
       showNotice: () => vscode.window.showInformationMessage(
-        'Sherpa analytics are enabled by default. Sherpa sends usage events and a random installation ID ' +
+        'Sherpa analytics are enabled by default. Sherpa sends feature-use events and a random installation ID ' +
         'to help improve the extension, never your code, repository details, or document content. ' +
         'You can disable analytics now or anytime in settings. Your editor telemetry preference is always respected.',
         DISABLE_ANALYTICS, KEEP_ANALYTICS_ENABLED,

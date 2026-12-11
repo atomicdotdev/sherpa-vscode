@@ -46,6 +46,146 @@
     "sherpa.change_recorded": {
       "owner": "atomicdotdev",
       "comment": "Sherpa's explicit Record command successfully records a change."
+    },
+    "sherpa.intent_searched": {
+      "owner": "atomicdotdev",
+      "comment": "A non-empty workspace intent title/ID search is applied."
+    },
+    "sherpa.intent_filtered": {
+      "owner": "atomicdotdev",
+      "comment": "A workspace intent status filter is changed."
+    },
+    "sherpa.intent_sorted": {
+      "owner": "atomicdotdev",
+      "comment": "The workspace intent sort order is changed."
+    },
+    "sherpa.intent_filters_cleared": {
+      "owner": "atomicdotdev",
+      "comment": "Active workspace intent search/status filters are cleared."
+    },
+    "sherpa.file_added": {
+      "owner": "atomicdotdev",
+      "comment": "Files are successfully added to Atomic tracking."
+    },
+    "sherpa.view_created": {
+      "owner": "atomicdotdev",
+      "comment": "An Atomic view is successfully created."
+    },
+    "sherpa.view_switched": {
+      "owner": "atomicdotdev",
+      "comment": "The Atomic working-copy view is successfully switched."
+    },
+    "sherpa.view_deleted": {
+      "owner": "atomicdotdev",
+      "comment": "An inactive Atomic view is successfully deleted after confirmation."
+    },
+    "sherpa.view_pushed": {
+      "owner": "atomicdotdev",
+      "comment": "A view push succeeds."
+    },
+    "sherpa.view_pulled": {
+      "owner": "atomicdotdev",
+      "comment": "A view pull succeeds."
+    },
+    "sherpa.view_inserted": {
+      "owner": "atomicdotdev",
+      "comment": "A confirmed view insertion succeeds."
+    },
+    "sherpa.remote_added": {
+      "owner": "atomicdotdev",
+      "comment": "An Atomic remote is successfully added."
+    },
+    "sherpa.history_opened": {
+      "owner": "atomicdotdev",
+      "comment": "A user-requested history/view display successfully loads, excluding refreshes."
+    },
+    "sherpa.file_diff_opened": {
+      "owner": "atomicdotdev",
+      "comment": "A working-copy or recorded-change file diff opens successfully."
+    },
+    "sherpa.review_opened": {
+      "owner": "atomicdotdev",
+      "comment": "A recorded-change review preview or retained review is shown."
+    },
+    "sherpa.review_started": {
+      "owner": "atomicdotdev",
+      "comment": "A confirmed recorded-change review is successfully created."
+    },
+    "sherpa.change_graph_opened": {
+      "owner": "atomicdotdev",
+      "comment": "The user explicitly opens the selected change graph."
+    },
+    "sherpa.blast_radius_used": {
+      "owner": "atomicdotdev",
+      "comment": "The user interacts with blast-radius filtering or drill-down."
+    },
+    "sherpa.attestation_inspected": {
+      "owner": "atomicdotdev",
+      "comment": "A stored intent attestation is successfully loaded and displayed."
+    },
+    "sherpa.signed_document_opened": {
+      "owner": "atomicdotdev",
+      "comment": "The exact stored signed intent is opened read-only."
+    },
+    "sherpa.markdown_opened": {
+      "owner": "atomicdotdev",
+      "comment": "An ordinary Markdown custom editor is opened, excluding intent tickets."
+    },
+    "sherpa.intent_edited": {
+      "owner": "atomicdotdev",
+      "comment": "An explicit ticket-field Save or Enter successfully applies changed fields to the editor; not automatic commits or disk-save confirmation."
+    },
+    "sherpa.editor_mode_changed": {
+      "owner": "atomicdotdev",
+      "comment": "The user changes the active ticket/live/source editor mode."
+    },
+    "sherpa.read_only_toggled": {
+      "owner": "atomicdotdev",
+      "comment": "The user changes the editor read-only setting."
+    },
+    "sherpa.outline_toggled": {
+      "owner": "atomicdotdev",
+      "comment": "The user changes editor outline visibility."
+    },
+    "sherpa.line_numbers_toggled": {
+      "owner": "atomicdotdev",
+      "comment": "The user changes editor line-number visibility."
+    },
+    "sherpa.content_width_toggled": {
+      "owner": "atomicdotdev",
+      "comment": "The user changes constrained editor content width."
+    },
+    "sherpa.default_editor_set": {
+      "owner": "atomicdotdev",
+      "comment": "Sherpa is successfully set as the default Markdown editor."
+    },
+    "sherpa.theme_selected": {
+      "owner": "atomicdotdev",
+      "comment": "A selected editor theme is successfully applied."
+    },
+    "sherpa.theme_reset": {
+      "owner": "atomicdotdev",
+      "comment": "The editor theme is successfully reset to defaults."
+    },
+    "sherpa.theme_imported": {
+      "owner": "atomicdotdev",
+      "comment": "A validated theme is successfully imported."
+    },
+    "sherpa.theme_exported": {
+      "owner": "atomicdotdev",
+      "comment": "The current theme is successfully exported to a file."
+    },
+    "sherpa.theme_deleted": {
+      "owner": "atomicdotdev",
+      "comment": "An imported theme is successfully deleted after confirmation."
+    },
+    "sherpa.html_exported": {
+      "owner": "atomicdotdev",
+      "comment": "An HTML document export successfully writes its output."
+    },
+    "sherpa.pdf_exported": {
+      "owner": "atomicdotdev",
+      "comment": "A PDF document export successfully writes its output."
     }
   }
 }

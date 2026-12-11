@@ -2,7 +2,148 @@ import { describe, expect, test } from 'bun:test';
 import path from 'node:path';
 import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { RepositorySession, resolveRepositoryPath, isRepositoryFilePath, statusLabels } from '../src/atomic/model.ts';
+import { promptSyncIdentity } from '../src/atomic/syncIdentity.ts';
+
+describe('Atomic sync identity selection', () => {
+  function state() {
+    const values = new Map();
+    return { values, get: (key) => values.get(key), update: async (key, value) => {
+      if (value === undefined) values.delete(key);
+      else values.set(key, value);
+    } };
+  }
+
+  test('trims and remembers only an explicit identity per repository across prompt instances', async () => {
+    const storage = state();
+    expect(await promptSyncIdentity('/repo', storage, async (options) => {
+      expect(options.value).toBe('');
+      return '  continuouslee  ';
+    })).toEqual({ identity: 'continuouslee' });
+    const reloaded = { get: storage.get, update: storage.update };
+    expect(await promptSyncIdentity('/repo', reloaded, async (options) => {
+      expect(options.value).toBe('continuouslee');
+      return options.value;
+    })).toEqual({ identity: 'continuouslee' });
+    expect(await promptSyncIdentity('/other', storage, async (options) => {
+      expect(options.value).toBe('');
+      return '';
+    })).toEqual({});
+    expect([...storage.values.values()]).toEqual(['continuouslee']);
+  });
+
+  test('cancelling does not change state and clearing restores native selection', async () => {
+    const storage = state();
+    await promptSyncIdentity('/repo', storage, async () => 'work');
+    expect(await promptSyncIdentity('/repo', storage, async () => undefined)).toBeUndefined();
+    expect([...storage.values.values()]).toEqual(['work']);
+    expect(await promptSyncIdentity('/repo', storage, async () => '  ')).toEqual({});
+    expect(storage.values.size).toBe(0);
+  });
+
+  test('a persistence failure is surfaced rather than proceeding with an unremembered choice', async () => {
+    await expect(promptSyncIdentity('/repo', { get: () => undefined,
+      update: async () => { throw new Error('storage unavailable'); } }, async () => 'work'))
+      .rejects.toThrow('storage unavailable');
+  });
+
+  const ready = (name = 'continuouslee') => ({ identityName: name, source: 'server_identity',
+    sourceDetail: 'atomic.storage', status: 'available', detail: 'Local identity only.', interactiveUser: true });
+
+  test('one input shows server user default, ignores stale reviewer overrides and pins Enter without a second screen', async () => {
+    const storage = state(), requests = [];
+    await promptSyncIdentity('/repo', storage, async () => 'old-reviewer');
+    let prompts = 0;
+    const result = await promptSyncIdentity('/repo', storage, async (options) => {
+      prompts++;
+      expect(options.value).toBe('continuouslee');
+      expect(options.title).toBe('Push to origin');
+      expect(options.prompt).toContain('server default (atomic.storage)');
+      expect(options.prompt).not.toContain('reviewer');
+      expect(await options.validateInput(options.value)).toBeUndefined();
+      return options.value;
+    }, { remote: 'origin', operation: 'Push', preview: async (options) => { requests.push(options); return ready(); } });
+    expect(result).toEqual({ identity: 'continuouslee' });
+    expect(prompts).toBe(1);
+    expect(requests[0]).toEqual({ remote: 'origin', interactiveUser: true });
+    expect(requests.slice(1).every(r => r.identity === 'continuouslee' && r.interactiveUser === true)).toBe(true);
+    expect([...storage.values.values()]).toEqual(['old-reviewer']); // ignored, not silently rewritten
+  });
+
+  test('the same input accepts an edited identity, validates inline and does not remember a per-operation override', async () => {
+    const storage = state();
+    const result = await promptSyncIdentity('/repo', storage, async (options) => {
+      expect(await options.validateInput('missing')).toContain('was not found');
+      expect(await options.validateInput('another-user')).toBeUndefined();
+      return '  another-user  ';
+    }, { remote: 'origin', operation: 'Push', preview: async ({ identity }) =>
+      identity === 'missing' ? { ...ready('missing'), status: 'missing' } : ready(identity ? 'Another-User' : 'continuouslee') });
+    expect(result).toEqual({ identity: 'Another-User' });
+    expect(storage.values.size).toBe(0);
+  });
+
+  test('clearing the input uses the displayed server user default rather than resolving a different principal later', async () => {
+    const result = await promptSyncIdentity('/repo', state(), async (options) => {
+      expect(await options.validateInput(' ')).toBeUndefined();
+      return '';
+    }, { remote: 'origin', operation: 'Pull', preview: async ({ identity }) => ready(identity || 'displayed-default') });
+    expect(result).toEqual({ identity: 'displayed-default' });
+  });
+
+  test('invalid selections remain inline and cancellation performs no state mutation or final submit', async () => {
+    for (const status of ['revoked', 'expired', 'missing', 'delegation_unusable', 'unknown-status']) {
+      const storage = state();
+      expect(await promptSyncIdentity('/repo', storage, async (options) => {
+        expect(await options.validateInput('bad-agent')).toBeTypeOf('string');
+        return undefined;
+      }, { remote: 'origin', operation: 'Push', preview: async ({ identity }) =>
+        identity ? { ...ready(identity), status } : ready() })).toBeUndefined();
+      expect(storage.values.size).toBe(0);
+    }
+  });
+
+  test('unavailable user-policy receipt never prefills an old SDK reviewer default', async () => {
+    const result = await promptSyncIdentity('/repo', state(), async (options) => {
+      expect(options.value).toBe('');
+      expect(options.prompt).toContain('default unavailable');
+      expect(await options.validateInput('')).toContain('Enter an identity name');
+      return 'continuouslee';
+    }, { remote: 'origin', operation: 'Push', preview: async ({ identity }) =>
+      ({ ...ready(identity || 'old-reviewer'), interactiveUser: false }) });
+    expect(result).toEqual({ identity: 'continuouslee' });
+  });
+
+  test('native failures and a different returned principal block submission without a fallback or another screen', async () => {
+    await expect(promptSyncIdentity('/repo', state(), async () => 'typed-user', {
+      remote: 'origin', operation: 'Push', preview: async () => ready('other-user')
+    })).rejects.toThrow('different identity');
+    expect(await promptSyncIdentity('/repo', state(), async (options) => {
+      expect(options.value).toBe('');
+      expect(await options.validateInput('continuouslee')).toContain('Native resolver failed');
+      return undefined;
+    }, { remote: 'origin', operation: 'Push', preview: async () => { throw new Error('Native resolver failed'); } }))
+      .toBeUndefined();
+  });
+
+  test('an older SDK explicitly reports unavailable preview without guessing the effective identity', async () => {
+    expect(await promptSyncIdentity('/repo', state(), async (options) => {
+      expect(options.prompt).toContain('preview unavailable');
+      expect(options.value).toBe('');
+      return 'work';
+    }, { remote: 'origin', operation: 'Push' }))
+      .toEqual({ identity: 'work' });
+  });
+
+  test('SCM commands forward identity, honor cancellation and never retry under another identity', () => {
+    const result = spawnSync(process.execPath, [fileURLToPath(new URL('./atomicSyncIdentityHostSmoke.mjs', import.meta.url))], {
+      encoding: 'utf8', timeout: 15_000,
+    });
+    expect(result.error).toBeUndefined();
+    expect(result.status, result.stderr || result.stdout).toBe(0);
+  }, 20_000);
+});
 
 function fixture() {
   const calls = [];

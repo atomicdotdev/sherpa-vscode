@@ -305,6 +305,8 @@ The relay is independent of Atomic's backend and has no database. `netlify.toml`
 
 The **Engineering** team's dedicated project is [atomic-sherpa-telemetry](https://app.netlify.com/projects/atomic-sherpa-telemetry), with ingestion at `https://atomic-sherpa-telemetry.netlify.app/api/sherpa-telemetry`. It is separate from the `atomic.dev` website and is the extension's default endpoint. Verify intake and dashboard visibility as described below after relay changes.
 
+Browser visits to the relay's root (`GET /`) return a temporary redirect to the [Atomic Sherpa Quickstart](https://docs.atomic.dev/getting-started/sherpa-quickstart). The redirect does not apply to the telemetry route: `GET /api/sherpa-telemetry` still returns `405` with `Allow: POST`. Verify that the quickstart is live before deploying the root redirect.
+
 1. Revoke any Datadog API key previously exposed in chat or other shared material. Create a replacement API key specifically for this relay. Never paste it into chat, editor settings, a source file, a CLI argument, or the VSIX. Do not use the public client token or an application key.
 2. Authenticate to Netlify, create/select a dedicated project in the intended team, and link this checkout. These commands use a pinned CLI without adding it to production dependencies:
 

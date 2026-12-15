@@ -1,5 +1,8 @@
 # Atomic Sherpa
 
+## Unreleased
+- Redirect browser visits to the telemetry site's root to the Atomic Sherpa Quickstart without changing the POST-only ingestion route.
+
 ## 0.2.0 - 2026-12-11
 - Add content-free adoption analytics for activation, repository connection, intent opening, recorded-change inspection, and successful recording. Enable analytics by default through the production relay, with a one-time pre-collection notice offering Disable Analytics and Keep Enabled. Preserve explicit opt-outs, respect editor and native usage-telemetry permissions, and discard queued work/delete the random installation ID on revocation. No browser tracking, error forwarding, or embedded credentials.
 - Add a separately deployed Netlify Function with strict shared payload validation, streamed size bounds, fixed Datadog US1 application forwarding, per-IP rate-limit configuration, timeouts, and no retries or body logging. Document deployment, privacy, request-identity limitations, retention/billing caveats, and adoption dashboards.

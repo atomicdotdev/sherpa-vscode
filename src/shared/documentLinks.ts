@@ -27,6 +27,11 @@ export async function openLink(rawHref: string, documentUri: vscode.Uri): Promis
     await vscode.commands.executeCommand('sherpaAtomic.openReviewForIntent', documentUri);
     return;
   }
+  if (rawHref.startsWith('atomic-open-intent-graph:')) {
+    const id = safeDecodeURIComponent(rawHref.slice('atomic-open-intent-graph:'.length));
+    await vscode.commands.executeCommand('sherpaAtomic.openIntentGraph', documentUri, id);
+    return;
+  }
   if (rawHref.startsWith('atomic-file-ref:')) {
     const workspaceRoot = vscode.workspace.getWorkspaceFolder(documentUri)?.uri;
     let relativePath: string | null = null;

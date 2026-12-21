@@ -7,6 +7,7 @@ import { computeFileDiff } from './diffLines';
 import { displayChangeHash } from '../shared/atomicHash';
 import { sourceReviewAnalysis } from './sourceReviewAnalysis';
 import { intentReferences } from '../shared/changeIntentContext';
+import { readIntentGraph } from './intentGraph';
 
 type Client = Pick<AtomicRepository, 'status' | 'log' | 'change' | 'views' | 'vault'> & Partial<Pick<AtomicRepository, 'generateReview' | 'getReview' | 'inspectReviews'>>;
 type Run = <T>(operation: () => Promise<T>) => Promise<T>;
@@ -39,6 +40,9 @@ export class EvidenceExplorer {
   private clearDiffs(): void { this.diffs.clear(); this.diffSize = 0; this.diffCount = 0; this.selectedChange = undefined; }
   fileDiff(hash: string, file: string): RecordedFileDiff | undefined {
     return !this.stale && this.selectedChange === hash ? this.diffs.get(hash)?.get(file) : undefined;
+  }
+  intentGraph(hash: string): ChangeEvidence['intentGraph'] {
+    return !this.stale ? this.changes.get(hash)?.intentGraph : undefined;
   }
 
   private rememberDiffs(detail: Awaited<ReturnType<Client['change']>>, change: ChangeEvidence): void {
@@ -88,8 +92,22 @@ export class EvidenceExplorer {
           if (diffs.length) change.fileDiffs = diffs;
         }
       }
-      await this.enrichTrustSummary(base32, report, change, token);
+      await Promise.all([
+        this.enrichTrustSummary(base32, report, change, token),
+        this.enrichIntentGraph(change, token),
+      ]);
     } catch { /* Read-only analysis enrichment is optional; omit cleanly when unavailable. */ }
+  }
+
+  private async enrichIntentGraph(change: ChangeEvidence, token: number): Promise<void> {
+    const refs = intentReferences(change);
+    const primary = refs.find((r) => r.governing) || refs[0];
+    if (!primary) return;
+    try {
+      const graph = await readIntentGraph(this.repository, primary.id);
+      if (token !== this.generation || !graph) return;
+      change.intentGraph = graph;
+    } catch { /* Intent graph enrichment is optional; omit cleanly when unavailable. */ }
   }
 
   private async enrichTrustSummary(base32: string, report: Record<string, unknown>, change: ChangeEvidence, token: number): Promise<void> {

@@ -196,4 +196,40 @@ describe('Reference-led selected-change dashboard', () => {
     expect(vaultOnly.root.querySelector('[data-viz="wc-file-diff"]').textContent).toContain('kind: review');
     vaultOnly.close();
   });
+  test('opens full-screen semantic lineage graph from Open change graph without adding a Graph tab', () => {
+    const sampleGraph = {
+      intentId: 'DEMO::lee::1',
+      root: 'urn:atomic:intent:root',
+      scope: 'intent_lineage',
+      summaryTitle: 'Intent DEMO::lee::1 — 1 implementing',
+      truncated: false,
+      counts: { implementing: 1, recording: 0, dependency: 0, reviewed: 0 },
+      notes: ['Stored semantic graph facts.'],
+      nodes: [
+        { id: 'urn:atomic:intent:root', type: 'atomic:FeatureIntent', types: ['atomic:FeatureIntent'], label: 'DEMO::lee::1', summary: 'Add unit tests' },
+        { id: 'urn:atomic:change:1', type: 'atomic:Change', types: ['atomic:Change'], label: 'IYOGPUMGY5TC', summary: 'Recorded change', aiUsage: { costUsd: '0.93', model: 'gemini-4-neon', inputTokens: 1000, outputTokens: 200 } },
+      ],
+      edges: [
+        { from: 'urn:atomic:change:1', to: 'urn:atomic:intent:root', kind: 'implementsIntent' },
+      ],
+    };
+    const withGraph = setup(change({ intentGraph: sampleGraph }));
+    expect(withGraph.root.querySelectorAll('.provenance-tab')).toHaveLength(3);
+    expect(withGraph.root.querySelector('[data-tab="graph"]')).toBeNull();
+    withGraph.root.querySelector('[data-action="openIntentGraph"]').click();
+    expect(withGraph.sent).toContainEqual({ action: 'openIntentGraph', id: '01'.repeat(32), intentId: 'DEMO::lee::1' });
+
+    // Standalone full-screen panel receives the intentGraph event directly
+    withGraph.ui.receive({ type: 'intentGraph', graph: sampleGraph });
+    expect(withGraph.root.querySelector('[data-viz="intent-lineage-graph"]')).not.toBeNull();
+    expect(withGraph.root.querySelector('.ig-stats').textContent).toBe('2 nodes · 1 edges');
+    const select = withGraph.root.querySelector('#ig-node-select');
+    select.value = 'urn:atomic:change:1';
+    select.dispatchEvent(new select.ownerDocument.defaultView.Event('change'));
+    expect(withGraph.root.querySelector('.ig-det-label').textContent).toBe('IYOGPUMGY5TC');
+    expect(withGraph.root.querySelector('.ig-usage-card').textContent).toContain('$0.93 USD');
+    withGraph.root.querySelector('.ig-rel-btn').click();
+    expect(withGraph.root.querySelector('.ig-det-label').textContent).toBe('DEMO::lee::1');
+    withGraph.close();
+  });
 });

@@ -6,6 +6,7 @@ import { EvidenceExplorer } from './evidenceExplorer';
 import { resolveRepositoryPath, type RepositorySession } from './model';
 import { signedSnapshotHtml } from './evidenceHtml';
 import { displayChangeHash } from '../shared/atomicHash';
+import type { IntentGraphData } from '../shared/atomicEvidence';
 import type { AtomicDiffEditor } from './diffEditor';
 import { trackTelemetry } from '../telemetry';
 
@@ -27,7 +28,8 @@ export class AtomicGraphPanel implements vscode.Disposable {
 
   constructor(context: vscode.ExtensionContext, session: RepositorySession,
     private readonly isValid: () => boolean, onClosed: () => void, diffs: AtomicDiffEditor,
-    onRunReview?: (changeHex: string, viewName?: string) => Promise<void>) {
+    onRunReview?: (changeHex: string, viewName?: string) => Promise<void>,
+    onOpenIntentGraph?: (intentId: string, preloaded?: IntentGraphData) => Promise<void>) {
     const resources = vscode.Uri.joinPath(context.extensionUri, 'dist');
     this.panel = vscode.window.createWebviewPanel('sherpaAtomic.graph', `Atomic Changes: ${path.basename(session.root)}`,
       vscode.ViewColumn.Active, { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [resources] });
@@ -84,6 +86,9 @@ export class AtomicGraphPanel implements vscode.Disposable {
           else if (message.interaction === 'blastRadiusUsed') trackTelemetry('sherpa.blast_radius_used');
         } else if (message?.action === 'runReview' && typeof message.id === 'string' && /^[a-f0-9]{64}$/.test(message.id)) {
           if (onRunReview) void onRunReview(message.id, this.currentView).catch((error) => vscode.window.showErrorMessage(`Atomic: ${String(error)}`));
+        } else if (message?.action === 'openIntentGraph' && typeof message.intentId === 'string' && message.intentId.trim()) {
+          const preloaded = typeof message.id === 'string' ? this.explorer.intentGraph(message.id) : undefined;
+          if (onOpenIntentGraph) void onOpenIntentGraph(message.intentId.trim(), preloaded).catch((error) => vscode.window.showErrorMessage(`Atomic: ${String(error)}`));
         } else if (message?.action === 'openIntent' && typeof message.id === 'string') {
           const file = this.explorer.intentFile(message.id);
           if (file) void vscode.commands.executeCommand('sherpaIntent.open', vscode.Uri.file(file));

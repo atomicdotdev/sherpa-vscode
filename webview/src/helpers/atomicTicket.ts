@@ -527,6 +527,11 @@ export function createAtomicTicketPanel(
       onOpenLink(`atomic-open-review:${encodeURIComponent(intent.id || intent.metadata.uid || 'current')}`);
     }, 'atomic-ticket-hero-review-btn');
     heroActions.append(openReviewBtn);
+
+    const openGraphBtn = action('Intent graph', () => {
+      onOpenLink(`atomic-open-intent-graph:${encodeURIComponent(intent.id || intent.metadata.uid || 'current')}`);
+    }, 'atomic-ticket-hero-review-btn');
+    heroActions.append(openGraphBtn);
     heroRight.append(heroActions);
 
     hero.append(heroLeft, heroRight);

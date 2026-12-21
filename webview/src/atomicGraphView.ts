@@ -7,6 +7,7 @@ import { plural } from './blastRadiusModel';
 import { intentReferences } from '../../src/shared/changeIntentContext';
 import { activityGroups, isVaultPath, recordedActivityCount, recordedRequest } from './changeNarrative';
 import { renderWhatChangedWorkspace } from './whatChangedWorkspace';
+import { mountIntentGraph, type IntentGraphController } from './atomicIntentGraph';
 
 type DashboardTab = 'provenance' | 'changed' | 'trust';
 
@@ -114,6 +115,7 @@ export function mountAtomicGraph(root: HTMLElement, send: (message: unknown) => 
   };
   let state: ExplorerState | undefined, selected: ChangeEvidence | undefined, interactive = false;
   let blast: ReturnType<typeof mountBlastRadius> | undefined;
+  let intentGraphCtrl: IntentGraphController | undefined;
   let interactionRevision: number | undefined;
 
   function interactionUsed(interaction: GraphInteractionRequest['interaction']) {
@@ -854,7 +856,8 @@ export function mountAtomicGraph(root: HTMLElement, send: (message: unknown) => 
   }
 
   function renderChange(change: ChangeEvidence) {
-    blast?.dispose(); main.replaceChildren(); status.hidden = true;
+    blast?.dispose(); intentGraphCtrl?.destroy(); intentGraphCtrl = undefined; main.replaceChildren(); status.hidden = true;
+    header.hidden = false;
     const owner = state;
     renderHeading(change);
     const report = el('article', undefined, 'change-detail'); main.append(report);
@@ -874,6 +877,7 @@ export function mountAtomicGraph(root: HTMLElement, send: (message: unknown) => 
 
     // 3. Horizontal Tabs: Provenance | What changed <N> | Trust
     const fileCount = change.metadata?.graphSummary?.filesChanged ?? String(change.affectedPaths?.length ?? 0);
+    const graphIntentId = change.intentGraph?.nodes.length ? change.intentGraph.intentId : undefined;
     const tabBar = el('nav', undefined, 'provenance-tabs');
     tabBar.setAttribute('role', 'tablist');
     tabBar.setAttribute('aria-label', 'Change detail views');
@@ -884,9 +888,10 @@ export function mountAtomicGraph(root: HTMLElement, send: (message: unknown) => 
       trust: el('section', undefined, 'tab-panel'),
     };
     const tabBtns: Partial<Record<DashboardTab, HTMLButtonElement>> = {};
+    const activeTabs: DashboardTab[] = ['provenance', 'changed', 'trust'];
 
     const activateTab = (tab: DashboardTab) => {
-      for (const key of ['provenance', 'changed', 'trust'] as DashboardTab[]) {
+      for (const key of activeTabs) {
         const active = key === tab;
         panels[key].hidden = !active;
         tabBtns[key]?.setAttribute('aria-selected', String(active));
@@ -967,12 +972,17 @@ export function mountAtomicGraph(root: HTMLElement, send: (message: unknown) => 
     });
 
     const graphButton = button('Open change graph', () => {
+      if (graphIntentId) {
+        send({ action: 'openIntentGraph', id: change.id, intentId: graphIntentId });
+        return;
+      }
       activateTab('changed');
       changed.hidden = false;
       const toggle = changed.querySelector<HTMLButtonElement>('.blast-graph-toggle');
       if (toggle?.getAttribute('aria-expanded') !== 'true') toggle?.click();
       changed.querySelector('.blast-graph')?.scrollIntoView?.({ block: 'start' });
     }, 'toolbar-button primary-action');
+    graphButton.dataset.action = 'openIntentGraph';
 
     const reviewButton = button('Run review', () => send({ action: 'runReview', id: change.id }), 'toolbar-button review-action');
     reviewButton.dataset.action = 'runReview';
@@ -993,10 +1003,15 @@ export function mountAtomicGraph(root: HTMLElement, send: (message: unknown) => 
   }
 
   return {
-    dispose() { blast?.dispose(); interactive = false; state = undefined; selected = undefined; },
+    dispose() { blast?.dispose(); intentGraphCtrl?.destroy(); intentGraphCtrl = undefined; interactive = false; state = undefined; selected = undefined; },
     receive(event) {
       interactionRevision = event.interactionRevision;
-      if (event.type === 'state') {
+      if (event.type === 'intentGraph') {
+        blast?.dispose(); intentGraphCtrl?.destroy(); intentGraphCtrl = undefined;
+        header.hidden = true; status.hidden = true; main.inert = false;
+        intentGraphCtrl = mountIntentGraph(main, event.graph, { standalone: true });
+      } else if (event.type === 'state') {
+        header.hidden = false;
         state = event.state; selected = undefined; interactive = true; main.inert = false;
         resetActions(); heading.replaceChildren(el('strong', state.view, 'view-name'), el('span', ' · no change selected', 'muted'));
         status.textContent = `Inspecting only · working copy: ${state.workingCopyView}`;

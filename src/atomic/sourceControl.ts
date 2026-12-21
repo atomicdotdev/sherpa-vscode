@@ -16,6 +16,8 @@ import type { Status } from './model';
 import type { ReviewRuntime } from './review';
 import { SourceReviewOpening, reviewSources, sourcePair, findSourceReviews, inspectSourceReview, type SourceReviewRecord } from './sourceReview';
 import { AtomicReviewPanel } from './reviewPanel';
+import { AtomicIntentGraphPanel } from './intentGraphPanel';
+import { readIntentGraph } from './intentGraph';
 import { trackTelemetry } from '../telemetry';
 
 type Consumer = { openRepository(root: string): Promise<AtomicRepository>; resolveRuntime(): unknown };
@@ -48,11 +50,13 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
   private readonly diffs = new AtomicDiffEditor();
   private readonly installGuide = new AtomicInstallGuide();
   private readonly reviews: AtomicReviewPanel;
+  private readonly intentGraphs: AtomicIntentGraphPanel;
   private readonly reviewOpening = new SourceReviewOpening();
 
   constructor(private readonly context: vscode.ExtensionContext) {
     this.reviews = new AtomicReviewPanel(context.extensionUri);
-    this.disposables.push(this.output, this.diffs, this.installGuide, this.reviews, this.reviewOpening,
+    this.intentGraphs = new AtomicIntentGraphPanel(context.extensionUri);
+    this.disposables.push(this.output, this.diffs, this.installGuide, this.reviews, this.intentGraphs, this.reviewOpening,
       vscode.window.registerTreeDataProvider('sherpaAtomic.repository', this),
       vscode.workspace.onDidChangeWorkspaceFolders(() => { void this.discover(); }),
       vscode.workspace.onDidGrantWorkspaceTrust(() => { void this.discover(); })
@@ -208,6 +212,30 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
         }
         void vscode.window.showInformationMessage('Atomic: no review found for this intent yet. Run a review from Atomic History & Views on the recorded change.');
       });
+    });
+    command('openIntentGraph', async (documentUri?: vscode.Uri, intentId?: string) => {
+      this.requireTrusted();
+      if (!documentUri) return;
+      const fsPath = documentUri.fsPath;
+      const owner = [...this.repositories.values()].find((repo) => fsPath.startsWith(repo.session.root + path.sep) || fsPath === repo.session.root);
+      if (!owner || !this.isOwner(owner)) {
+        void vscode.window.showWarningMessage('Atomic: open this intent inside a discovered Atomic repository to view its semantic lineage graph.');
+        return;
+      }
+      const match = /[\\/]\.vault[\\/]intents[\\/]([0-9A-HJKMNP-TV-Z]{26})[\\/]intent\.md$/i.exec(fsPath);
+      const uid = match?.[1];
+      let targetId = typeof intentId === 'string' && intentId && intentId !== 'current' ? intentId : '';
+      if (!targetId && uid) {
+        const listing = await owner.session.client.vault.listIntents();
+        targetId = listing.entries.find((e) => e.vaultPath?.includes(uid))?.id || uid;
+      }
+      if (!targetId) return;
+      const graph = await readIntentGraph(owner.session.root, targetId);
+      if (!graph) {
+        void vscode.window.showWarningMessage(`Atomic: could not load intent graph for ${targetId}. Ensure the atomic CLI is on PATH and the repository graph is indexed.`);
+        return;
+      }
+      this.intentGraphs.show(owner.session.root, graph);
     });
     command('showChange', async (owner: RepositoryUI, hash: Uint8Array, viewName?: string) => {
       if (this.isOwner(owner)) this.openGraph(owner, hash, viewName);
@@ -440,6 +468,15 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
       async (changeHex, currentView) => {
         if (!this.isOwner(owner) || !vscode.workspace.isTrusted) return;
         await this.openReviewForChange(owner, Uint8Array.from(Buffer.from(changeHex, 'hex')), currentView ?? viewName);
+      },
+      async (intentId, preloaded) => {
+        if (!this.isOwner(owner) || !vscode.workspace.isTrusted) return;
+        const graph = preloaded ?? await readIntentGraph(owner.session.root, intentId);
+        if (!graph) {
+          void vscode.window.showWarningMessage(`Atomic: could not load intent graph for ${intentId}. Ensure the atomic CLI is on PATH and the repository graph is indexed.`);
+          return;
+        }
+        this.intentGraphs.show(owner.session.root, graph);
       },
     );
     owner.graph.reveal(hash, viewName ?? owner.session.status?.view);

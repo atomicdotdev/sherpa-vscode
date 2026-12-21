@@ -1,3 +1,5 @@
+import type { ReviewComparison, ReviewFileDiff, ReviewFinding, SourceAnalysis } from './review';
+
 // Presentation-only DTOs. No native objects, byte buffers, service methods, or filesystem access cross this boundary.
 export type EvidenceNode = { id: string; label: string; kind: string; loaded: boolean;
   timestamp?: number; toolName?: string; durationMs?: number; detail?: string };
@@ -51,6 +53,16 @@ export type ProvenanceEvidence = {
   edges: EvidenceEdge[];
   raw?: string;
 };
+export type ChangeTrustSummary = {
+  intentId: string;
+  intentTitle?: string;
+  intentStatus?: string;
+  signatureValid: boolean;
+  sourceFresh: boolean;
+  signerDid?: string;
+  reviewStatus: 'none' | 'in_progress' | 'approved';
+  reviewId?: string;
+};
 export type ChangeEvidence = {
   kind: 'change';
   id: string;
@@ -65,6 +77,13 @@ export type ChangeEvidence = {
   metadata?: ChangeMetadataEvidence;
   blastRadius?: BlastRadius;
   diffPaths?: string[]; // allowlisted, reconstructable text files; no content bytes
+  fileDiffs?: ReviewFileDiff[];
+  fileAnalysis?: {
+    findings: ReviewFinding[];
+    comparisons: ReviewComparison[];
+    metricDefinitions?: NonNullable<SourceAnalysis['metricDefinitions']>;
+  };
+  trustSummary?: ChangeTrustSummary;
   intentContext?: ChangeIntentContext;
 };
 export type IntentEvidence = {

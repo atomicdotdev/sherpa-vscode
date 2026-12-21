@@ -3,7 +3,7 @@ import { EditorView, keymap, type Panel } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { markdown } from '@codemirror/lang-markdown';
 import MarkdownIt from 'markdown-it';
-import { ArrowUpRight, Check, ExternalLink, FileText, Pencil, createElement } from 'lucide';
+import { ArrowUpRight, Check, FileText, Pencil, createElement } from 'lucide';
 import {
   atomicStatusOptions, canEditAtomicStatus, createAtomicAttributeEdit,
   createAtomicBodyEdit, createAtomicMetadataEdit, createAtomicStatusEdit,
@@ -72,10 +72,41 @@ function separator(): HTMLSpanElement {
   return element('span', 'atomic-ticket-breadcrumb-separator', '/');
 }
 
-function metaItem(label: string, value: string | Node): HTMLSpanElement {
-  const item = element('span', 'atomic-ticket-meta-item');
-  item.append(element('span', 'atomic-ticket-meta-label', label), typeof value === 'string' ? document.createTextNode(value) : value);
-  return item;
+function formatCardId(rawId: string | undefined, uid: string | undefined): string {
+  const short = shortTicketId(rawId, uid);
+  if (!short) return '';
+  const blakeMatch = /(blake3:[a-f0-9]{14,})/i.exec(short);
+  if (blakeMatch) {
+    const token = blakeMatch[1];
+    return `${token.slice(0, 15)}…${token.slice(-6)}`;
+  }
+  return `#${short}`;
+}
+
+type PinnedEvidence = {
+  proseText: string;
+  anchors: string[];
+  rawJson: string;
+};
+
+function extractPinnedEvidence(rawText: string): PinnedEvidence | null {
+  const match = /\r?\n+Pinned criterion evidence:\s*\r?\n```json\s*\r?\n([\s\S]*?)\r?\n```\s*$/i.exec(rawText);
+  if (!match) return null;
+  const proseText = rawText.slice(0, match.index).trimEnd();
+  const rawJson = match[1].trim();
+  const anchors: string[] = [];
+  let prettyJson = rawJson;
+  try {
+    const parsed = JSON.parse(rawJson) as Record<string, unknown>;
+    prettyJson = JSON.stringify(parsed, null, 2);
+    const crit = parsed?.criterion as Record<string, unknown> | undefined;
+    if (Array.isArray(crit?.anchors)) {
+      for (const a of crit.anchors) {
+        if (typeof a === 'string' && a.trim()) anchors.push(a.trim());
+      }
+    }
+  } catch { /* Preserve raw JSON text cleanly if unparseable. */ }
+  return { proseText, anchors, rawJson: prettyJson };
 }
 
 export function createAtomicTicketPanel(
@@ -206,9 +237,12 @@ export function createAtomicTicketPanel(
   }
 
   function markdownBody(directive: AtomicDirective): HTMLElement {
+    const wrapper = element('div', 'atomic-ticket-body-stack');
+    const rawText = view.state.doc.sliceString(directive.contentFrom ?? directive.headerTo, directive.contentTo ?? directive.headerTo);
+    const pinned = directive.name === 'task' ? extractPinnedEvidence(rawText) : null;
+
     const content = element('div', 'atomic-ticket-prose');
-    const text = view.state.doc.sliceString(directive.contentFrom ?? directive.headerTo, directive.contentTo ?? directive.headerTo);
-    content.innerHTML = renderer.render(text);
+    content.innerHTML = renderer.render(pinned ? pinned.proseText : rawText);
     content.addEventListener('click', (event) => {
       const link = (event.target as Element)?.closest('a');
       if (link) {
@@ -219,7 +253,30 @@ export function createAtomicTicketPanel(
         } else if (href) onOpenLink(href);
       }
     });
-    return content;
+    wrapper.append(content);
+
+    if (pinned) {
+      const block = element('div', 'atomic-ticket-pinned');
+      block.append(element('div', 'atomic-ticket-kicker', 'Pinned evidence'));
+      if (pinned.anchors.length) {
+        for (const anchor of pinned.anchors) {
+          const box = element('div', 'atomic-ticket-pinned-box');
+          box.append(icon(Check, 13), element('span', 'atomic-ticket-pinned-text', anchor));
+          block.append(box);
+        }
+      } else {
+        const box = element('div', 'atomic-ticket-pinned-box');
+        box.append(element('span', 'atomic-ticket-muted', 'Pinned criterion evidence snapshot attached (expand JSON below).'));
+        block.append(box);
+      }
+      const rawDetails = element('details', 'atomic-ticket-raw-json');
+      rawDetails.append(element('summary', '', 'Raw evidence JSON'));
+      rawDetails.append(element('pre', 'atomic-ticket-raw-pre', pinned.rawJson));
+      block.append(rawDetails);
+      wrapper.append(block);
+    }
+
+    return wrapper;
   }
 
   function statusSelect(directive: AtomicDirective): HTMLSelectElement {
@@ -278,8 +335,8 @@ export function createAtomicTicketPanel(
       const target = id && targets.length === 1 ? targets[0] : undefined;
       const explicit = intent.directives.some(item => item.name === 'review-card' && item.parentFrom === directive.from && criterionId(item.attributes.criterion) === id && /^urn:atomic:intent:[0-9A-HJKMNP-TV-Z]{26}$/.test(item.attributes.intent || ''));
       const cross = id && !targets.length && (explicit || criterionSourceUid(id));
-      const link = element('a', 'atomic-ticket-link');
-      link.append(icon(ArrowUpRight, 13), document.createTextNode(target ? `Criterion ${shortTicketId(id, intent.metadata.uid)}` : cross ? 'Open original criterion' : `Criterion ${reference}`));
+      const link = element('a', cross ? 'atomic-ticket-link atomic-ticket-link-cross' : 'atomic-ticket-link');
+      link.append(document.createTextNode(target ? `Criterion ${shortTicketId(id, intent.metadata.uid)}` : cross ? 'Open original criterion' : `Criterion ${reference}`), icon(ArrowUpRight, 13));
       if (target?.attributes.status) link.append(pill(humanize(target.attributes.status), statusTone(target.attributes.status), 'atomic-ticket-pill atomic-ticket-pill-small'));
       link.title = target || cross ? `Go to the original acceptance criterion: ${reference}` : `Acceptance criterion ${reference} is missing, ambiguous or not resolvable`;
       if (target || cross) link.setAttribute('href', target ? `#${criterionAnchor(id)}` : criterionHref(id)!);
@@ -333,19 +390,48 @@ export function createAtomicTicketPanel(
     const head = element('div', 'atomic-ticket-card-head');
     const title = element('div', 'atomic-ticket-card-title');
     title.append(element('h3', '', directive.name === 'task' ? `Task ${number}` : `Criterion ${number}`));
-    const short = shortTicketId(directive.attributes.id, intent.metadata.uid);
-    if (short) {
-      const id = element('code', 'atomic-ticket-card-id', `#${short}`);
-      id.title = directive.attributes.id;
-      title.append(id);
+    const displayId = formatCardId(directive.attributes.id, intent.metadata.uid);
+    if (displayId) {
+      const idChip = element('code', 'atomic-ticket-card-id', displayId);
+      idChip.title = directive.attributes.id || displayId;
+      title.append(idChip);
+      const fullId = directive.attributes.id || displayId;
+      const copyBtn = action('Copy ID', () => {
+        void navigator.clipboard?.writeText(fullId).catch(() => {});
+        copyBtn.textContent = 'Copied';
+        setTimeout(() => { copyBtn.textContent = 'Copy ID'; }, 1400);
+      }, 'atomic-ticket-copy-btn');
+      title.append(copyBtn);
     }
-    head.append(title, selectField(statusSelect(directive), statusTone(directive.attributes.status)));
+    const headRight = element('div', 'atomic-ticket-card-actions');
+    headRight.append(selectField(statusSelect(directive), statusTone(directive.attributes.status)));
     const body = element('div', 'atomic-ticket-card-body');
     body.append(markdownBody(directive));
-    const edit = action('Edit', () => prose(body, directive), 'atomic-ticket-button atomic-ticket-subtle', Pencil);
+    const edit = action('Edit', () => prose(body, directive), 'atomic-ticket-button atomic-ticket-subtle');
     edit.disabled = view.state.readOnly;
-    head.append(edit);
+    headRight.append(edit);
+    head.append(title, headRight);
     section.append(head, body);
+
+    const reviewCards = intent.directives.filter((item) => item.name === 'review-card' && item.parentFrom === directive.from);
+    if (reviewCards.length) {
+      const rc = reviewCards[0];
+      if (rc.attributes.rationale || rc.attributes.evidence) {
+        const judgment = element('details', 'atomic-ticket-judgment-disclosure');
+        const outcome = rc.attributes.outcome ? ` (${rc.attributes.outcome})` : '';
+        judgment.append(element('summary', '', `Review judgment${outcome}`));
+        const jBody = element('div', 'atomic-ticket-judgment-body');
+        if (rc.attributes.rationale) {
+          jBody.append(element('div', 'atomic-ticket-kicker', 'Rationale'), element('p', 'atomic-ticket-judgment-text', rc.attributes.rationale));
+        }
+        if (rc.attributes.evidence) {
+          jBody.append(element('div', 'atomic-ticket-kicker', 'Evidence'), element('p', 'atomic-ticket-judgment-text', rc.attributes.evidence));
+        }
+        judgment.append(jBody);
+        body.append(judgment);
+      }
+    }
+
     if (directive.name === 'task' && taskCriteria(directive.attributes).length) section.append(criterionLink(directive, intent));
     const references = intent.directives.filter((item) => item.name === 'file-ref' && item.parentFrom === directive.from);
     if (references.length) {
@@ -364,40 +450,95 @@ export function createAtomicTicketPanel(
     return section;
   }
 
-  function header(intent: AtomicIntentDocument): HTMLElement {
-    const header = element('header', 'atomic-ticket-header');
+  function header(intent: AtomicIntentDocument, rootSections: AtomicDirective[]): HTMLElement {
+    const headerWrap = element('header', 'atomic-ticket-header');
+
+    // 1. Flush Top Breadcrumb Bar
+    const topbar = element('div', 'atomic-ticket-topbar');
     const breadcrumb = element('div', 'atomic-ticket-breadcrumb');
-    breadcrumb.append(element('span', '', 'Atomic'), separator(), element('span', '', intent.metadata.project || 'Intents'), separator(),
-      element('code', 'atomic-ticket-code', intent.id || 'Intent'));
+    breadcrumb.append(
+      element('span', 'atomic-ticket-brand', 'Atomic'),
+      separator(),
+      element('span', '', intent.metadata.project || 'Intents'),
+      separator(),
+      element('code', 'atomic-ticket-code', intent.id || 'Intent'),
+    );
     const topActions = element('div', 'atomic-ticket-top-actions');
-    topActions.append(action('Source', onSource, 'atomic-ticket-button', ExternalLink));
-    const titleRow = element('div', 'atomic-ticket-title-row');
-    const title = element('div', 'atomic-ticket-title-container');
-    title.append(element('h1', 'atomic-ticket-title', intent.title || 'Untitled intent'));
-    const editTitle = action('', () => editMetadata(title, 'title', intent), 'atomic-ticket-button atomic-ticket-subtle atomic-ticket-icon-button', Pencil);
-    editTitle.setAttribute('aria-label', 'Edit title');
-    editTitle.title = 'Edit title';
-    editTitle.disabled = view.state.readOnly;
-    titleRow.append(title, editTitle);
+    const sourceBtn = action('View source', onSource, 'atomic-ticket-source-btn');
+    sourceBtn.append(icon(ArrowUpRight, 13));
+    topActions.append(sourceBtn);
+    topbar.append(breadcrumb, topActions);
+
+    // 2. Framed Dark-Gradient Hero Banner (.atomic-ticket-title-row keeps first button = Edit title for tests)
+    const hero = element('div', 'atomic-ticket-hero atomic-ticket-title-row');
+    const heroLeft = element('div', 'atomic-ticket-hero-left');
+
     const meta = element('div', 'atomic-ticket-meta-row');
     meta.append(pill(humanize(intent.status) || 'No status', statusTone(intent.status), 'atomic-ticket-pill atomic-ticket-badge'));
     const priority = intent.metadata.priority;
-    if (priority) meta.append(metaItem('Priority', pill(humanize(priority), priorityTone(priority), 'atomic-ticket-pill atomic-ticket-pill-small')));
-    if (intent.metadata.author) meta.append(metaItem('Author', intent.metadata.author));
-    const updated = formatRelativeTime(intent.metadata.updated_at);
-    if (updated) {
-      const item = metaItem('Updated', updated);
-      item.title = formatAbsoluteTime(intent.metadata.updated_at);
-      meta.append(item);
+    if (priority) {
+      meta.append(pill(`Priority ${humanize(priority)}`, priorityTone(priority), 'atomic-ticket-pill'));
     }
-    header.append(breadcrumb, topActions, titleRow, meta);
-    return header;
+    const subParts: string[] = [];
+    if (intent.metadata.author) subParts.push(intent.metadata.author);
+    const updated = formatRelativeTime(intent.metadata.updated_at);
+    if (updated) subParts.push(`updated ${updated}`);
+    if (subParts.length) {
+      const subSpan = element('span', 'atomic-ticket-hero-meta', subParts.join(' · '));
+      if (updated) subSpan.title = formatAbsoluteTime(intent.metadata.updated_at);
+      meta.append(subSpan);
+    }
+
+    const titleContainer = element('div', 'atomic-ticket-title-container');
+    titleContainer.append(element('h1', 'atomic-ticket-title', intent.title || 'Untitled intent'));
+    heroLeft.append(meta, titleContainer);
+
+    // Right column: TASKS DONE / CRITERIA MET progress + Edit intent + Open review
+    const heroRight = element('div', 'atomic-ticket-hero-right');
+    const tasks = rootSections.filter(d => d.name === 'task');
+    const criteria = rootSections.filter(d => d.name === 'acceptance-criterion');
+    const progressGroup = tasks.length ? { label: 'Tasks done', done: tasks.filter(d => d.attributes.status === 'done').length, total: tasks.length }
+      : criteria.length ? { label: 'Criteria met', done: criteria.filter(d => d.attributes.status === 'met').length, total: criteria.length }
+      : null;
+
+    if (progressGroup) {
+      const prog = element('div', 'atomic-ticket-hero-progress');
+      const progHead = element('div', 'atomic-ticket-hero-prog-head');
+      progHead.append(
+        element('span', 'atomic-ticket-kicker', progressGroup.label),
+        element('strong', progressGroup.done === progressGroup.total ? 'atomic-ticket-hero-count is-done' : 'atomic-ticket-hero-count', `${progressGroup.done} of ${progressGroup.total}`),
+      );
+      const track = element('div', 'atomic-ticket-hero-track');
+      const fill = element('div', progressGroup.done === progressGroup.total ? 'atomic-ticket-hero-fill is-done' : 'atomic-ticket-hero-fill');
+      fill.style.width = `${progressGroup.total > 0 ? Math.round((progressGroup.done / progressGroup.total) * 100) : 0}%`;
+      track.append(fill);
+      prog.append(progHead, track);
+      heroRight.append(prog);
+    }
+
+    const heroActions = element('div', 'atomic-ticket-hero-actions');
+    const editTitle = action('Edit intent', () => editMetadata(titleContainer, 'title', intent), 'atomic-ticket-hero-edit-btn');
+    editTitle.setAttribute('aria-label', 'Edit title');
+    editTitle.title = 'Edit title';
+    editTitle.disabled = view.state.readOnly;
+    heroActions.append(editTitle);
+
+    const openReviewBtn = action('Open review', () => {
+      onOpenLink(`atomic-open-review:${encodeURIComponent(intent.id || intent.metadata.uid || 'current')}`);
+    }, 'atomic-ticket-hero-review-btn');
+    heroActions.append(openReviewBtn);
+    heroRight.append(heroActions);
+
+    hero.append(heroLeft, heroRight);
+    headerWrap.append(topbar, hero);
+    return headerWrap;
   }
 
-  function sectionHeading(name: string, label: string, directives: AtomicDirective[]): HTMLElement {
+  function sectionHeading(name: string, label: string, directives: AtomicDirective[], isReviewIntent: boolean): HTMLElement {
     const heading = element('div', 'atomic-ticket-section-heading');
-    heading.append(element('h2', '', label));
-    if (name === 'task' || name === 'acceptance-criterion') {
+    const displayLabel = name === 'task' && isReviewIntent ? 'Tasks · acceptance criteria' : label;
+    heading.append(element('h2', '', displayLabel));
+    if ((name === 'task' && !isReviewIntent) || name === 'acceptance-criterion') {
       const complete = directives.filter((item) => item.attributes.status === (name === 'task' ? 'done' : 'met')).length;
       heading.append(element('span', 'atomic-ticket-count', `${complete} / ${directives.length}`));
       const bar = element('progress', 'atomic-ticket-progress');
@@ -412,12 +553,14 @@ export function createAtomicTicketPanel(
 
   function sidebar(intent: AtomicIntentDocument): HTMLElement {
     const aside = element('aside', 'atomic-ticket-sidebar');
+
+    // Card 1: DETAILS
     const details = element('section', 'atomic-ticket-details');
     details.append(element('h2', '', 'Details'));
     const fields = element('dl', 'atomic-ticket-fields');
     for (const [key, label] of DETAIL_FIELDS) {
       fields.append(element('dt', '', label));
-      const value = element('dd', '', intent.metadata[key] || '—');
+      const value = element('dd', key === 'view' ? 'atomic-ticket-view-val' : 'atomic-ticket-detail-val', intent.metadata[key] || '—');
       if (key === 'status' || key === 'priority') {
         const select = element('select', 'atomic-ticket-detail-select');
         select.setAttribute('aria-label', `Intent ${key}`);
@@ -440,24 +583,33 @@ export function createAtomicTicketPanel(
     }
     details.append(fields);
     aside.append(details);
+
+    // Card 2: ACTIVITY
     const activity = element('section', 'atomic-ticket-details');
     activity.append(element('h2', '', 'Activity'));
+    const actGrid = element('dl', 'atomic-ticket-activity-grid');
     for (const [key, label] of [['created_at', 'Created'], ['updated_at', 'Updated']]) {
       const date = intent.metadata[key];
       const relative = formatRelativeTime(date);
-      const line = element('p', '');
-      if (relative) line.append(element('span', 'atomic-ticket-relative', relative), element('span', 'atomic-ticket-muted', ` · ${formatAbsoluteTime(date)}`));
-      else line.textContent = formatAbsoluteTime(date);
-      activity.append(element('div', 'atomic-ticket-muted', label), line);
+      actGrid.append(element('dt', '', label));
+      const dd = element('dd', '');
+      dd.append(element('div', 'atomic-ticket-abs-time', formatAbsoluteTime(date)));
+      if (relative) dd.append(element('div', 'atomic-ticket-rel-time', relative));
+      actGrid.append(dd);
     }
+    activity.append(actGrid);
     aside.append(activity);
+
+    // Card 3: VALIDATION AND ATTESTATION
     const trust = element('section', 'atomic-ticket-details atomic-ticket-trust');
-    trust.append(element('h2', '', 'Validation & attestation'));
+    trust.append(element('h2', '', 'Validation and attestation'));
     const trustRow = element('p', 'atomic-ticket-trust-row');
-    trustRow.append(element('span', 'atomic-ticket-trust-dot'), document.createTextNode('Not checked in this editor'));
-    trust.append(trustRow, element('p', 'atomic-ticket-muted', 'Atomic CLI remains authoritative.'));
+    trustRow.append(element('span', 'atomic-ticket-trust-dot'), element('strong', '', 'Not checked in this editor'));
+    trust.append(trustRow, element('p', 'atomic-ticket-muted', 'The Atomic CLI remains authoritative.'));
     aside.append(trust);
-    const technical = element('details', 'atomic-ticket-technical');
+
+    // Card 4: TECHNICAL METADATA
+    const technical = element('details', 'atomic-ticket-details atomic-ticket-technical');
     technical.append(element('summary', '', 'Technical metadata'));
     for (const key of TECHNICAL_FIELDS) {
       const value = element('p', '');
@@ -472,24 +624,27 @@ export function createAtomicTicketPanel(
     clearHighlight();
     const intent = getIntent();
     const fragment = document.createDocumentFragment();
-    fragment.append(header(intent));
+    const rootSections = intent.directives.filter((item) => item.parentFrom === undefined && item.name !== 'file-ref');
+    const isReviewIntent = intent.metadata.kind === 'review'
+      || (rootSections.some(d => d.name === 'task' && taskCriteria(d.attributes).length > 0) && !rootSections.some(d => d.name === 'acceptance-criterion'));
+
+    fragment.append(header(intent, rootSections));
     const layout = element('div', 'atomic-ticket-layout');
     const main = element('main', 'atomic-ticket-main');
-    const rootSections = intent.directives.filter((item) => item.parentFrom === undefined && item.name !== 'file-ref');
     for (const [name, label] of SECTIONS) {
       const directives = rootSections.filter((item) => item.name === name);
       if (!directives.length) continue;
       const section = element('section', `atomic-ticket-section atomic-ticket-section-${name}`);
-      const heading = sectionHeading(name, label, directives);
+      const heading = sectionHeading(name, label, directives, isReviewIntent);
       section.append(heading);
       directives.forEach((directive, index) => {
         if (name === 'task' || name === 'acceptance-criterion') {
           section.append(card(directive, index + 1, intent));
         } else {
-          const body = element('div', 'atomic-ticket-section-body');
+          const body = element('div', 'atomic-ticket-section-body atomic-ticket-prose-card');
           body.dataset.directive = name;
           body.append(markdownBody(directive));
-          const edit = action('Edit', () => prose(body, directive), 'atomic-ticket-button atomic-ticket-subtle', Pencil);
+          const edit = action('Edit', () => prose(body, directive), 'atomic-ticket-button atomic-ticket-subtle');
           edit.disabled = view.state.readOnly;
           heading.append(edit);
           section.append(body);
@@ -499,7 +654,7 @@ export function createAtomicTicketPanel(
     }
     layout.append(main, sidebar(intent));
     fragment.append(layout);
-    fragment.append(element('footer', 'atomic-ticket-footer', 'Markdown is the source of truth. Unrecognized content is preserved and available in Source.'));
+    fragment.append(element('footer', 'atomic-ticket-footer', 'Markdown is the source of truth. Unrecognised content is kept and shown in the source view.'));
     dom.replaceChildren(fragment);
     lastDocument = view.state.doc;
     lastReadOnly = view.state.readOnly;

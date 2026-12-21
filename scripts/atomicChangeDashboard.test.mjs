@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { Window } from 'happy-dom';
-import { mountAtomicGraph } from '../webview/src/atomicGraphView.ts';
+import { actionDetail, mountAtomicGraph } from '../webview/src/atomicGraphView.ts';
 import { activityGroups, isVaultPath, recordedActivityCount, recordedRequest } from '../webview/src/changeNarrative.ts';
 
 const node = (id, kind, label = id, extra = {}) => ({ id, kind, label, loaded: true, ...extra });
@@ -29,13 +29,26 @@ describe('Reference-led selected-change dashboard', () => {
     const f = setup();
     expect(f.root.querySelector('.request-title').textContent).toBe('Add unit tests');
     expect(f.root.querySelector('.request-card .change-message').textContent).toBe('Recorded change message');
-    expect(f.root.querySelectorAll('.change-top-grid > .dashboard-card')).toHaveLength(2);
-    expect(f.root.querySelectorAll('.change-evidence-grid > .dashboard-card')).toHaveLength(3);
-    expect(f.root.querySelectorAll('.provenance-chain li')).toHaveLength(5);
+    expect(f.root.querySelectorAll('.hero-kpi')).toHaveLength(4);
+    expect(f.root.querySelectorAll('.telemetry-cell')).toHaveLength(5);
+    expect(f.root.querySelectorAll('.provenance-tab')).toHaveLength(3);
+    expect(f.root.querySelector('[data-viz="journey-history"] svg')).not.toBeNull();
+    // Vertical duration bar chart + History/Step Detail master-detail split
+    expect(f.root.querySelectorAll('[data-viz="journey-history"] g.duration-bar')).toHaveLength(5);
+    expect(f.root.querySelector('.history-item.is-active')).not.toBeNull();
+    expect(f.root.querySelector('.step-inspector .step-title')).not.toBeNull();
+    // Clicking Next group advances the selected group bar and updates History + Step Detail
+    const nextBtn = [...f.root.querySelectorAll('.group-nav-btn')].find((b) => b.textContent === 'Next group');
+    nextBtn.click();
+    expect(f.root.querySelector('.group-kicker').textContent).toContain('GROUP 3 OF 5');
+    const runReviewBtn = f.root.querySelector('header button[data-action="runReview"]');
+    expect(runReviewBtn.textContent).toBe('Run review');
+    runReviewBtn.click();
+    expect(f.sent).toEqual([{ action: 'runReview', id: '01'.repeat(32) }]);
     expect(f.root.querySelector('.trust-card').textContent).toContain('Signature present; not verified');
     expect(f.root.querySelector('.trust-card').textContent).toContain('Not run by this query');
     expect(f.root.querySelector('.trust-card').textContent).not.toContain('ready for review');
-    expect(f.root.querySelector('.usage-cost').textContent).toBe('Not recorded');
+    expect(f.root.querySelector('.usage-cost .telemetry-value').textContent).toBe('Not recorded');
     expect(f.root.querySelector('.usage-scope').textContent).toContain('5 recorded activities');
     expect(f.root.querySelector('.recorded-decision').textContent).toContain('Keep each test focused');
     expect(f.root.querySelector('.recorded-decision').textContent).toContain('ledger step 5');
@@ -51,14 +64,13 @@ describe('Reference-led selected-change dashboard', () => {
     expect(recordedActivityCount(value)).toBe(5);
     expect(activityGroups(change({ provenance: [ledger([], { available: false })] }))).toEqual([]);
   });
-  test('raw ledger retains every node in original order and expands locally without host calls', () => {
+  test('raw ledger retains every node in original order and toggles locally without host calls', () => {
     const f = setup();
     const raw = f.root.querySelector('.raw-ledger');
-    expect(raw.open).toBe(false);
     const toggle = [...f.root.querySelectorAll('header button')].find((button) => button.textContent === 'Raw ledger');
-    toggle.click(); expect(raw.open).toBe(true);
+    toggle.click();
+    expect(raw.open).toBe(true);
     expect([...raw.querySelectorAll('.activity-row')].map((item) => item.dataset.nodeId)).toEqual(['goal', 'read', 'edit', 'check', 'decision']);
-    expect(f.root.querySelector('.journey-group[data-kind="verification"]').open).toBe(true);
     expect(raw.textContent).toContain('422 ms');
     expect(f.sent).toEqual([]);
     toggle.click(); expect(raw.open).toBe(false);
@@ -66,6 +78,7 @@ describe('Reference-led selected-change dashboard', () => {
   });
   test('file filters show only native returned paths and retain safe diff links', () => {
     const f = setup();
+    f.root.querySelector('[data-tab="changed"]').click();
     f.root.querySelector('[data-filter="vault"]').click();
     expect(f.root.querySelectorAll('.changed-file-list .file-summary')).toHaveLength(1);
     expect(f.root.querySelector('.changed-file-list').textContent).toContain('.vault/intents/work/intent.md');
@@ -83,7 +96,7 @@ describe('Reference-led selected-change dashboard', () => {
     const f = setup(value);
     expect(f.root.querySelector('.request-card h2').textContent).toContain('request unavailable');
     expect(f.root.querySelector('.request-title').textContent).toBe('Recorded change message');
-    expect(f.root.querySelector('.journey-card').textContent).toContain('No agent phases inferred');
+    expect(f.root.querySelector('.provenance-frame').textContent).toContain('No agent phases inferred');
     expect(f.root.querySelector('.recorded-decision')).toBeNull();
     expect(recordedActivityCount(value)).toBeUndefined();
     expect(recordedRequest(value).primary).toBeUndefined();
@@ -114,5 +127,73 @@ describe('Reference-led selected-change dashboard', () => {
     f.ui.receive({ type: 'invalidated' }); newDiff.click();
     expect(f.sent).toEqual([]); expect(f.root.querySelector('.dashboard-card')).toBeNull();
     f.close();
+  });
+  test('renders structured JSON provenance details as clean unescaped plain text', () => {
+    const skillJson = JSON.stringify({ output_summary: '<skill_content name="code-intelligence">\n# Skill: code-intelligence\nUse atomic vault query code "pattern"' });
+    const renderedSkill = actionDetail(skillJson);
+    expect(renderedSkill).toContain('# Skill: code-intelligence');
+    expect(renderedSkill).toContain('Use atomic vault query code "pattern"');
+    expect(renderedSkill).not.toContain('{"output_summary"');
+    expect(renderedSkill).not.toContain('\\n');
+    expect(actionDetail(JSON.stringify({ reasoning_duration_ms: 8948, reasoning_text: 'Focus on durable memories.\n\nKeep them crisp.', text_length: 45 }))).toBe('Focus on durable memories.\n\nKeep them crisp.');
+    expect(actionDetail(JSON.stringify({ target: 'src/App.tsx', tool: 'read' }))).toBe('read: src/App.tsx');
+    expect(actionDetail(JSON.stringify({ status: 'ok', count: 3 }))).toBe('status: ok\ncount: 3');
+  });
+  test('surfaces verified intent attestation alongside an explicit Run/Continue review CTA', () => {
+    const attested = setup(change({
+      trustSummary: {
+        intentId: 'DEMO::lee::1',
+        intentTitle: 'Work',
+        intentStatus: 'needs-review',
+        signatureValid: true,
+        sourceFresh: true,
+        signerDid: 'did:atomic:TESTSIGNER',
+        reviewStatus: 'none',
+      },
+    }));
+    expect(attested.root.querySelector('.hero-badge-green').textContent).toBe('Intent attested');
+    expect(attested.root.querySelector('.hero-badge-amber').textContent).toBe('Needs review');
+    expect(attested.root.querySelector('.trust-cta-title').textContent).toContain('run a review to complete');
+    expect(attested.root.querySelector('.trust-review-button').textContent).toBe('Run review to complete intent');
+    expect(attested.root.querySelector('.trust-card').textContent).toContain('did:atomic:TESTSIGNER');
+    expect(attested.root.querySelector('.trust-card').textContent).not.toContain('ready for review');
+    attested.root.querySelector('.trust-review-button').click();
+    expect(attested.sent).toEqual([{ action: 'runReview', id: '01'.repeat(32) }]);
+    attested.close();
+
+    const inProgress = setup(change({
+      trustSummary: {
+        intentId: 'DEMO::lee::1',
+        signatureValid: true,
+        sourceFresh: true,
+        signerDid: 'did:atomic:TESTSIGNER',
+        reviewStatus: 'in_progress',
+        reviewId: 'DEMO::lee::2',
+      },
+    }));
+    expect(inProgress.root.querySelector('.hero-badge-amber').textContent).toBe('Review in progress');
+    expect(inProgress.root.querySelector('.trust-review-button').textContent).toBe('Continue review');
+    inProgress.close();
+  });
+  test('renders vault-only changes inside the 2-column What changed workspace instead of legacy fallback', () => {
+    const vaultOnly = setup(change({
+      affectedPaths: ['.vault/intents/01M9XXZED22Z122VBV5YDPQJJH', '.vault/intents/01M9XXZED22Z122VBV5YDPQJJH/intent.md'],
+      diffPaths: ['.vault/intents/01M9XXZED22Z122VBV5YDPQJJH/intent.md'],
+      fileAnalysis: { findings: [], comparisons: [] },
+      fileDiffs: [{
+        path: '.vault/intents/01M9XXZED22Z122VBV5YDPQJJH/intent.md',
+        added: 2,
+        removed: 0,
+        hunks: [{ header: '@@ -0,0 +1,2 @@', lines: [{ type: 'add', newLine: 1, text: '---' }, { type: 'add', newLine: 2, text: 'kind: review' }] }],
+      }],
+    }));
+    vaultOnly.root.querySelector('[data-tab="changed"]').click();
+    expect(vaultOnly.root.querySelector('[data-viz="what-changed-workspace"]')).not.toBeNull();
+    expect(vaultOnly.root.querySelector('.changed-card').hidden).toBe(true);
+    expect(vaultOnly.root.querySelectorAll('.wc-file-item')).toHaveLength(1);
+    expect(vaultOnly.root.querySelector('.wc-file-name').textContent).toBe('.vault/intents/01M9XXZED22Z122VBV5YDPQJJH/intent.md');
+    expect(vaultOnly.root.querySelector('[data-viz="wc-slop-triage"]')).toBeNull();
+    expect(vaultOnly.root.querySelector('[data-viz="wc-file-diff"]').textContent).toContain('kind: review');
+    vaultOnly.close();
   });
 });

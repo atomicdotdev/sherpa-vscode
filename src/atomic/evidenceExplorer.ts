@@ -3,9 +3,12 @@ import type { ChangeEvidence, DraftIntent, ExplorerEvent, ExplorerState, SignedS
 import { resolveRepositoryPath, summarizeView, type History } from './model';
 import { changeEvidence, hashHex, intentEvidence } from './evidence';
 import { recordedFileDiff, diffBytes, MAX_DIFF_CACHE_BYTES, type RecordedFileDiff } from './fileDiff';
+import { computeFileDiff } from './diffLines';
+import { displayChangeHash } from '../shared/atomicHash';
+import { sourceReviewAnalysis } from './sourceReviewAnalysis';
 import { intentReferences } from '../shared/changeIntentContext';
 
-type Client = Pick<AtomicRepository, 'status' | 'log' | 'change' | 'views' | 'vault'>;
+type Client = Pick<AtomicRepository, 'status' | 'log' | 'change' | 'views' | 'vault'> & Partial<Pick<AtomicRepository, 'generateReview' | 'getReview' | 'inspectReviews'>>;
 type Run = <T>(operation: () => Promise<T>) => Promise<T>;
 const PAGE_SIZE = 30;
 const MAX_HISTORY = 300;
@@ -54,6 +57,123 @@ export class EvidenceExplorer {
     this.diffs.set(change.id, files); change.diffPaths = [...files.keys()];
   }
 
+  private async enrichFileAnalysis(hash: string, change: ChangeEvidence, token: number): Promise<void> {
+    if (typeof this.client.generateReview !== 'function') return;
+    try {
+      const base32 = displayChangeHash(hash);
+      const response = await this.client.generateReview({ change: base32 });
+      if (token !== this.generation || !response?.report?.payload) return;
+      const report = JSON.parse(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(response.report.payload)) as Record<string, unknown>;
+      const changesList = Array.isArray(report.changes) ? report.changes : [];
+      const selected = changesList.find((c): c is Record<string, unknown> => !!c && typeof c === 'object' && (c as Record<string, unknown>).hash === base32 && (c as Record<string, unknown>).selected_root === true);
+      if (!selected || !Array.isArray(selected.paths)) return;
+      const paths = selected.paths.filter((p): p is string => typeof p === 'string');
+      const projected = sourceReviewAnalysis(report, selected, base32, paths);
+      if (token !== this.generation) return;
+      change.fileAnalysis = {
+        findings: projected.findings,
+        comparisons: projected.analysis.comparisons,
+        ...(projected.analysis.metricDefinitions ? { metricDefinitions: projected.analysis.metricDefinitions } : {}),
+      };
+      if (projected.analysis.fileDiffs?.length) {
+        change.fileDiffs = projected.analysis.fileDiffs;
+      } else {
+        const cached = this.diffs.get(hash);
+        if (cached?.size) {
+          const diffs = [];
+          for (const diff of cached.values()) {
+            if (diffs.length >= 100) break;
+            try { diffs.push(computeFileDiff(diff)); } catch { /* Skip uncomputable diffs safely. */ }
+          }
+          if (diffs.length) change.fileDiffs = diffs;
+        }
+      }
+      await this.enrichTrustSummary(base32, report, change, token);
+    } catch { /* Read-only analysis enrichment is optional; omit cleanly when unavailable. */ }
+  }
+
+  private async enrichTrustSummary(base32: string, report: Record<string, unknown>, change: ChangeEvidence, token: number): Promise<void> {
+    const refs = intentReferences(change);
+    const primary = refs.find((r) => r.governing) || refs[0];
+    if (!primary) return;
+    try {
+      const signed = await this.client.vault.getSignedIntent(primary.id);
+      if (token !== this.generation) return;
+      const reportIntents = Array.isArray(report.intents) ? report.intents : [];
+      const matchedDoc = reportIntents.find((v): v is Record<string, unknown> => {
+        if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
+        const fm = (v as Record<string, unknown>).frontmatter as Record<string, unknown> | undefined;
+        return fm?.id === primary.id || (primary.identity?.uid !== undefined && fm?.uid === primary.identity.uid);
+      });
+      const fm = matchedDoc?.frontmatter as Record<string, unknown> | undefined;
+      const intentStatus = typeof fm?.status === 'string' ? fm.status : undefined;
+      const intentTitle = typeof fm?.title === 'string' ? fm.title : primary.identity?.title;
+
+      let reviewStatus: 'none' | 'in_progress' | 'approved' = 'none';
+      let reviewId: string | undefined;
+      if (typeof this.client.vault.listIntents === 'function' && typeof this.client.getReview === 'function') {
+        try {
+          const listing = await this.client.vault.listIntents();
+          if (token !== this.generation) return;
+          const reviewCandidates = listing.entries.filter((e) => e.manifestKind === 'review').slice(0, 50);
+          let approvedReviewUid: string | undefined;
+          for (const candidate of reviewCandidates) {
+            if (!candidate.id) continue;
+            try {
+              const rev = await this.client.getReview(candidate.id);
+              if (token !== this.generation) return;
+              if (!rev.detail?.payload) continue;
+              const det = JSON.parse(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(rev.detail.payload)) as Record<string, unknown>;
+              const subj = det.subject as Record<string, unknown> | undefined;
+              const rep = subj?.report as Record<string, unknown> | undefined;
+              const sel = rep?.selection as Record<string, unknown> | undefined;
+              const work = Array.isArray(subj?.work) ? subj.work[0] as Record<string, unknown> | undefined : undefined;
+              const revFm = det.frontmatter as Record<string, unknown> | undefined;
+              const matchesChange = sel?.kind === 'change' && sel?.value === base32;
+              const matchesIntent = work?.key === primary.id || (primary.identity?.uid && work?.intent === `urn:atomic:intent:${primary.identity.uid}`);
+              if (!matchesChange || !matchesIntent) continue;
+              reviewId = candidate.id;
+              if (revFm?.status === 'done' && typeof revFm?.uid === 'string') {
+                approvedReviewUid = revFm.uid;
+              } else {
+                reviewStatus = 'in_progress';
+              }
+            } catch { /* Skip unreadable review candidate. */ }
+          }
+          if (approvedReviewUid && typeof this.client.inspectReviews === 'function') {
+            try {
+              const inv = await this.client.inspectReviews();
+              if (token !== this.generation) return;
+              if (inv.inventory?.payload) {
+                const entries = JSON.parse(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(inv.inventory.payload));
+                if (Array.isArray(entries) && entries.some((entry: Record<string, unknown>) => {
+                  const doc = entry?.document as Record<string, unknown> | undefined;
+                  return entry?.kind === 'review_intent_approval' && entry?.signature_verified === true &&
+                    doc?.outcome === 'approved' && doc?.review === `urn:atomic:intent:${approvedReviewUid}`;
+                })) {
+                  reviewStatus = 'approved';
+                } else {
+                  reviewStatus = 'in_progress';
+                }
+              }
+            } catch { reviewStatus = 'in_progress'; }
+          }
+        } catch { /* Review lookup optional. */ }
+      }
+
+      change.trustSummary = {
+        intentId: primary.id,
+        ...(intentTitle ? { intentTitle } : {}),
+        ...(intentStatus ? { intentStatus } : {}),
+        signatureValid: signed.signatureValid === true,
+        sourceFresh: signed.sourceFresh === true,
+        ...(signed.signerDid ? { signerDid: signed.signerDid } : {}),
+        reviewStatus,
+        ...(reviewId ? { reviewId } : {}),
+      };
+    } catch { /* Omit trustSummary when signed intent verification is unavailable. */ }
+  }
+
   /** Host tree navigation is inspected, never a working-copy switch. */
   async inspectView(name: string, detailOnly = false): Promise<void> { this.detailOnly = detailOnly; this.requestedView = name; await this.handle({ action: 'refresh', keepDetailOnly: detailOnly }); }
   intentFile(id: string): string | undefined { return !this.stale ? this.intentPaths.get(id) : undefined; }
@@ -72,7 +192,7 @@ export class EvidenceExplorer {
         const change = changeEvidence(detail, hash); this.rememberDiffs(detail, change);
         this.changes = new Map([[hash, change]]);
         this.intents = new Map(); this.intentPaths = new Map();
-        await this.readIntents(token);
+        await Promise.all([this.readIntents(token), this.enrichFileAnalysis(hash, change, token)]);
         if (token !== this.generation) return;
         this.publish({ type: 'state', state: this.publishedState() });
         this.selectedChange = hash;

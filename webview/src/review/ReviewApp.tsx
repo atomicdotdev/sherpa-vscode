@@ -146,8 +146,18 @@ function Reuse({ data, act }: { data: ReviewData; act: (action: ReviewAction) =>
     <div className="reuse-actions">{data.actions.openReview && <Button id="open-review" onClick={() => act('openReview')}>Open existing checklist</Button>}{data.actions.chooseReview && <Button id="choose-review" onClick={() => act('chooseReview')}>Choose another existing review</Button>}</div>
   </section>;
 }
-export function ReviewApp({ data }: { data: ReviewData }) {
-  const s = data.snapshot, [ui, setUi] = useState(() => restoreUi(bridge.read(), data.scope, data.revision));
+export function ReviewApp({ data, preserveTab = false }: { data: ReviewData; preserveTab?: boolean }) {
+  const s = data.snapshot, [ui, setUi] = useState(() => {
+    const saved = bridge.read();
+    const restored = restoreUi(saved, data.scope, data.revision);
+    if (preserveTab && saved && typeof saved === 'object' && !Array.isArray(saved)) {
+      const prev = saved as Partial<ReviewUi>;
+      if (prev.scope === data.scope && prev.tab && [...tabs, 'metrics'].includes(prev.tab)) {
+        return { ...restored, tab: prev.tab };
+      }
+    }
+    return restored;
+  });
   const current = useRef(ui), [status, setStatus] = useState('');
   const scopePanel = useRef<HTMLElement>(null);
   const update = (f: (state: ReviewUi) => ReviewUi) => { const next = f(current.current); if (next !== current.current) { current.current = next; bridge.write(next); setUi(next); } };
@@ -165,7 +175,12 @@ export function ReviewApp({ data }: { data: ReviewData }) {
     bridge.post({ type: 'review/action', revision: data.revision, action });
     if (action === 'exportJson') setStatus(`Choose where to save the exact ${s.sourceReview ? 'native source review evidence' : s.exportKind === 'stored-review-evidence' ? 'stored review evidence' : 'native snapshot'} JSON.`);
   };
-  if (s.sourceReview) return <><SourceReviewSurface data={data} ui={ui} update={update} act={act} /><p role="status" className="export-status">{status}</p></>;
+  const openLocation = (path: string, line: number, endLine?: number) => {
+    const start = Math.max(1, Math.trunc(line || 1));
+    const end = endLine !== undefined ? Math.max(start, Math.trunc(endLine)) : undefined;
+    bridge.post({ type: 'review/openLocation', path, line: start, ...(end !== undefined ? { endLine: end } : {}), revision: data.revision });
+  };
+  if (s.sourceReview) return <><SourceReviewSurface data={data} ui={ui} update={update} act={act} openLocation={openLocation} /><p role="status" className="export-status">{status}</p></>;
   const completed = s.checks.filter(c => c.status === 'completed').length, skipped = s.checks.filter(c => c.status === 'skipped').length, errors = s.checks.filter(c => c.status === 'error').length;
   const scores: [string, string, string | number, string, string, ReviewTab][] = [
     [s.findings.length ? 'danger' : 'success', 'shield', s.findings.length, 'Reported findings', 'From returned local evidence', 'audits'],

@@ -1,11 +1,11 @@
-import type { ChangeEvidence, ExplorerEvent, ExplorerState, EvidenceSelection, EvidenceNode, ProvenanceEvidence, GraphInteractionRequest } from '../../src/shared/atomicEvidence';
+import type { ChangeEvidence, ExplorerEvent, ExplorerState, EvidenceSelection, EvidenceNode, ProvenanceEvidence, GraphInteractionRequest, RecordedTokens } from '../../src/shared/atomicEvidence';
 import { readAtomicWhy } from './helpers/atomicIntentDocument';
 import { formatRecordedCost, formatTokens, summarizeRecordedUsage } from './recordedUsage';
 import { displayChangeHash } from '../../src/shared/atomicHash';
 import { mountBlastRadius } from './blastRadius';
 import { plural } from './blastRadiusModel';
 import { intentReferences } from '../../src/shared/changeIntentContext';
-import { activityGroups, isVaultPath, recordedActivityCount, recordedRequest } from './changeNarrative';
+import { activityGroups, isVaultPath, recordedActivityCount, recordedElapsedMs, recordedRequest, recordedTestRuns, recordedWork } from './changeNarrative';
 import { renderWhatChangedWorkspace } from './whatChangedWorkspace';
 import { mountIntentGraph, type IntentGraphController } from './atomicIntentGraph';
 
@@ -36,6 +36,16 @@ function formatShortCost(microUsd: string): string {
   const exact = formatRecordedCost(microUsd);
   const num = Number(exact.replace(/[^0-9.]/g, ''));
   return Number.isFinite(num) ? `$${num.toFixed(2)}` : exact;
+}
+
+/** Tokens processed and the share read from cache, from the recorded counters (BigInt: no precision loss). */
+function formatTokenSummary(tokens: RecordedTokens): string {
+  const cacheRead = BigInt(tokens.cacheRead);
+  const processed = BigInt(tokens.input) + BigInt(tokens.output) + cacheRead + BigInt(tokens.cacheWrite);
+  const compact = processed >= 1000000n ? `${(Number(processed / 100000n) / 10).toFixed(1)}M`
+    : processed >= 10000n ? `${(processed + 500n) / 1000n}k` : processed.toLocaleString('en-US');
+  const share = processed > 0n ? (cacheRead * 200n + processed) / (processed * 2n) : 0n;
+  return `${compact} tokens${cacheRead > 0n ? `, ${share}% read from cache` : ''}`;
 }
 
 type KindStyle = { fill: string; stroke: string; text: string; label: string; outline?: boolean };
@@ -284,13 +294,30 @@ export function mountAtomicGraph(root: HTMLElement, send: (message: unknown) => 
     const primaryIntent = intentReferences(change)[0];
     const intentRecord = primaryIntent ? state?.draft?.intents.find((entry) => entry.id === primaryIntent.id) : undefined;
     const intentDisplay = intentRecord?.id || primaryIntent?.identity?.id || planId;
+    const intentTitle = (intentRecord?.title || primaryIntent?.identity?.title || '').trim();
+    const messageTitle = change.message.split(/\r?\n/)[0];
 
     const hero = el('section', undefined, 'provenance-hero request-card dashboard-card');
+    const heroMain = el('div', undefined, 'hero-main');
     const heroLeft = el('div', undefined, 'hero-left');
     const eyebrow = el('div', undefined, 'hero-eyebrow');
-    eyebrow.append(
-      el('h2', primary ? 'Request · Recorded goal' : 'Change message · request unavailable', 'hero-kicker'),
-    );
+    // The title is the governing intent when one is recorded. A change message is never presented as the request.
+    eyebrow.append(el('h2', intentTitle ? (primary ? 'Intent' : 'Intent · request unavailable')
+      : primary ? 'Change message · intent not recorded' : 'Change message · request unavailable', 'hero-kicker'));
+    if (intentDisplay) {
+      eyebrow.append(intentRecord?.canOpenSource && primaryIntent
+        ? button(intentDisplay, () => send({ action: 'openIntent', id: primaryIntent.id }), 'hero-intent')
+        : el('span', intentDisplay, 'hero-intent'));
+    }
+    const tests = recordedTestRuns(change);
+    if (tests) {
+      const runs = plural(tests.runs, 'run');
+      const badge = tests.lastPassed
+        ? el('span', `Tests passed in session · ${runs}${tests.failed ? `, ${tests.failed} failed earlier` : ''}`, 'hero-tests hero-badge-green')
+        : el('span', `Last test run failed · ${runs}`, 'hero-tests hero-badge-amber');
+      badge.title = 'Recorded by the session. Not re-run or independently verified by this view.';
+      eyebrow.append(badge);
+    }
     const ts = change.trustSummary;
     if (ts) {
       if (ts.signatureValid && ts.sourceFresh) {
@@ -301,84 +328,99 @@ export function mountAtomicGraph(root: HTMLElement, send: (message: unknown) => 
         eyebrow.append(el('span', 'Intent unattested', 'hero-badge-amber'));
       }
       if (ts.reviewStatus === 'approved') {
-        eyebrow.append(el('span', 'Review approved', 'hero-badge-green'));
+        eyebrow.append(el('span', 'Review approved', 'hero-review hero-badge-green'));
       } else if (ts.reviewStatus === 'in_progress') {
-        eyebrow.append(el('span', 'Review in progress', 'hero-badge-amber'));
+        eyebrow.append(el('span', 'Review in progress', 'hero-review hero-badge-amber'));
       } else {
-        eyebrow.append(el('span', 'Needs review', 'hero-badge-amber'));
+        eyebrow.append(el('span', 'Needs review', 'hero-review hero-badge-amber'));
       }
     } else {
-      eyebrow.append(el('span', 'Verification incomplete', 'hero-badge-amber'));
+      eyebrow.append(el('span', 'Not reviewed yet', 'hero-review hero-badge-amber'));
     }
     heroLeft.append(eyebrow);
-    heroLeft.append(el('h1', primary?.node.label || change.message.split(/\r?\n/)[0], 'request-title'));
+    heroLeft.append(el('h1', intentTitle || messageTitle, 'request-title'));
 
-    const subMeta = el('p', undefined, 'hero-meta-line');
-    const metaParts: (HTMLElement | Text)[] = [];
-    if (intentDisplay) {
-      if (intentRecord?.canOpenSource && primaryIntent) {
-        const link = button(intentDisplay, () => send({ action: 'openIntent', id: primaryIntent.id }), 'hero-meta-link');
-        metaParts.push(link);
-      } else {
-        metaParts.push(el('span', intentDisplay, 'hero-meta-id'));
-      }
-    }
-    if (primary?.session) {
-      if (metaParts.length) metaParts.push(doc.createTextNode('  ·  '));
-      metaParts.push(el('span', primary.session, 'request-session'));
-    }
-    if (primary && count > 1) {
-      if (metaParts.length) metaParts.push(doc.createTextNode('  ·  '));
-      metaParts.push(el('span', `${count} recorded goals`, 'request-source'));
-    }
-    if (metaParts.length) {
-      subMeta.append(...metaParts);
-      heroLeft.append(subMeta);
-    }
+    const work = recordedWork(change);
+    const names = (verb: string, list: string[]) => !list.length ? undefined
+      : list.length > 3 ? `${verb} ${list.length} files`
+      : `${verb} ${list.length === 1 ? list[0] : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`}`;
+    const recorded = [names('edited', work.edited), names('wrote', work.wrote), work.intent ? 'updated the intent' : undefined,
+      tests ? `ran tests ${tests.runs === 1 ? 'once' : `${tests.runs} times`} (last run ${tests.lastPassed ? 'passed' : 'failed'})` : undefined]
+      .filter((part): part is string => !!part);
+    if (recorded.length) heroLeft.append(el('p', `Recorded: ${recorded.join(', ')}.`, 'hero-outcome'));
+
     const trimmedMsg = change.message.trim();
-    const isRedundantPrefix = primary && (
-      trimmedMsg === primary.node.label.trim()
-      || (trimmedMsg.endsWith('...') && primary.node.label.trim().startsWith(trimmedMsg.slice(0, -3).trim()))
-    );
-    if (primary && trimmedMsg && !isRedundantPrefix) {
-      const msg = el('p', change.message, 'change-message hero-change-msg');
-      heroLeft.append(msg);
-    } else {
-      // Preserve .change-message text for recorded message accessibility/tests without visual duplication.
-      const msg = el('p', change.message, 'change-message sr-only');
-      heroLeft.append(msg);
-    }
+    const requestLabel = primary?.node.label.trim();
+    const repeatsRequest = !!requestLabel && (trimmedMsg === requestLabel
+      || (trimmedMsg.endsWith('...') && requestLabel.startsWith(trimmedMsg.slice(0, -3).trim())));
+    // The message stays in the card for assistive technology and tests; it is shown only when it adds something.
+    heroLeft.append(el('p', change.message, intentTitle && trimmedMsg && !repeatsRequest ? 'change-message hero-change-msg' : 'change-message sr-only'));
 
     const stepCount = recordedActivityCount(change);
+    const toolCalls = change.provenance.filter((ledger) => ledger.available)
+      .reduce((sum, ledger) => sum + ledger.nodes.filter((node) => !!node.toolName).length, 0);
     const fileCountStr = change.metadata?.graphSummary?.filesChanged;
     const filesValue = fileCountStr != null ? `${fileCountStr} changed`
       : change.affectedPaths ? `${change.affectedPaths.length} paths` : 'Unavailable';
+    const vaultPaths = change.affectedPaths?.filter(isVaultPath).length ?? 0;
+    const rec = change.metadata?.usage?.[0];
+    const elapsedMs = recordedElapsedMs(change);
 
     const kpis = el('div', undefined, 'hero-kpis');
-    const kpi = (label: string, value: string, cls = '') => {
+    const kpi = (label: string, value: string, note?: string, cls = '') => {
       const box = el('div', undefined, `hero-kpi ${cls}`);
       box.append(el('span', label, 'hero-kpi-label'), el('strong', value, 'hero-kpi-value'));
+      if (note) box.append(el('span', note, 'hero-kpi-note'));
       return box;
     };
     kpis.append(
-      kpi('Cost', usage.costMicroUsd != null ? formatShortCost(usage.costMicroUsd) : 'Not recorded', 'usage-cost-kpi'),
-      kpi('Run time', totalDurationMs > 0 ? formatRunTime(totalDurationMs) : '—', 'hero-kpi-lg'),
-      kpi('Steps', stepCount != null ? plural(stepCount, 'step') : 'Unavailable', 'hero-kpi-sm'),
-      kpi('Files', filesValue, 'hero-kpi-sm'),
+      kpi('Cost', usage.costMicroUsd != null ? formatShortCost(usage.costMicroUsd) : 'Not recorded', rec?.model.split('/').at(-1), 'usage-cost-kpi'),
+      // Tool durations may overlap and leave out the time between tool calls, so their sum is only a note.
+      kpi('Duration', elapsedMs != null ? formatRunTime(elapsedMs) : 'Not recorded',
+        totalDurationMs > 0 ? `${formatShortDuration(totalDurationMs)} inside tools` : undefined),
+      kpi('Steps', stepCount != null ? String(stepCount) : 'Unavailable', toolCalls ? plural(toolCalls, 'tool call') : undefined),
+      kpi('Files', filesValue, vaultPaths ? `${vaultPaths} in .vault` : undefined),
     );
-    hero.append(heroLeft, kpis);
-    parent.append(hero);
+    heroMain.append(heroLeft, kpis);
+    hero.append(heroMain);
 
-    // 5-column Model / Vendor · Tool / Tokens / Cache / Exact Cost Telemetry Strip
+    const rows = el('div', undefined, 'hero-rows');
+    const toggle = (closed: string, open: string, apply: (isOpen: boolean) => void) => {
+      const control = button(closed, () => {
+        const isOpen = control.getAttribute('aria-expanded') !== 'true';
+        control.setAttribute('aria-expanded', String(isOpen)); control.textContent = isOpen ? open : closed; apply(isOpen);
+      }, 'hero-row-toggle');
+      control.setAttribute('aria-expanded', 'false');
+      return control;
+    };
+    if (primary) {
+      const row = el('div', undefined, 'hero-row hero-request');
+      const body = el('div', undefined, 'hero-row-body');
+      body.append(el('p', primary.node.label, 'request-text hero-row-text'));
+      const meta = el('p', undefined, 'hero-meta-line');
+      if (primary.session) meta.append(el('span', primary.session, 'request-session'));
+      if (count > 1) {
+        if (meta.childNodes.length) meta.append(doc.createTextNode('  ·  '));
+        meta.append(el('span', `${count} recorded goals`, 'request-source'));
+      }
+      if (meta.childNodes.length) body.append(meta);
+      row.append(el('span', 'Request', 'hero-row-label'), body,
+        toggle('Show full request', 'Show less', (isOpen) => row.classList.toggle('is-open', isOpen)));
+      rows.append(row);
+    }
+
+    // 5-column Model / Vendor · Tool / Tokens / Cache / Exact Cost Telemetry Strip, behind the one-line summary
     const strip = el('section', undefined, 'telemetry-strip draft-metrics dashboard-card');
+    strip.id = 'usage-details';
+    strip.hidden = true;
     strip.setAttribute('aria-label', 'Attribution and recorded usage');
-    const rec = change.metadata?.usage?.[0];
     const cell = (label: string, value: string, extraCls = '') => {
       const c = el('div', undefined, `telemetry-cell ${extraCls}`);
       c.append(el('span', label, 'telemetry-label'), el('strong', value, 'telemetry-value'));
       return c;
     };
-    const vendorTool = rec ? `${rec.vendor} · ${rec.tool.replace(/^CLI:\s*/i, '')}${/^CLI:/i.test(rec.tool) ? ' CLI' : ''}` : 'Not recorded';
+    const toolName = rec ? `${rec.tool.replace(/^CLI:\s*/i, '')}${/^CLI:/i.test(rec.tool) ? ' CLI' : ''}` : '';
+    const vendorTool = rec ? `${rec.vendor} · ${toolName}` : 'Not recorded';
     const tokensInOut = usage.totals ? `${formatTokens(usage.totals.input)} / ${formatTokens(usage.totals.output)}` : 'Not available';
     const cacheRW = usage.totals ? `${formatTokens(usage.totals.cacheRead)} / ${formatTokens(usage.totals.cacheWrite)}` : 'Not available';
     const exactCost = usage.costMicroUsd != null ? `${formatRecordedCost(usage.costMicroUsd)} USD` : 'Not recorded';
@@ -399,7 +441,17 @@ export function mountAtomicGraph(root: HTMLElement, send: (message: unknown) => 
       const parts = [record.vendor, record.model, record.tool, record.sessionId ? `Session: ${record.sessionId}` : '', record.requestId ? `Request ID: ${record.requestId}` : ''].filter(Boolean);
       strip.append(el('span', parts.join(' · '), 'recorded-usage sr-only'));
     }
-    parent.append(strip);
+
+    const run = el('div', undefined, 'hero-row hero-run');
+    const runBody = el('div', undefined, 'hero-row-body');
+    runBody.append(el('p', rec ? [toolName, `${rec.model} via ${rec.vendor}`, usage.totals ? formatTokenSummary(usage.totals) : ''].filter(Boolean).join(' · ')
+      : 'Usage not recorded', 'hero-row-text'));
+    const details = toggle('Token details', 'Hide token details', (isOpen) => { strip.hidden = !isOpen; });
+    details.setAttribute('aria-controls', strip.id);
+    run.append(el('span', 'Run', 'hero-row-label'), runBody, details);
+    rows.append(run, strip);
+    hero.append(rows);
+    parent.append(hero);
   }
 
   function renderProvenanceTab(panel: HTMLElement, change: ChangeEvidence) {

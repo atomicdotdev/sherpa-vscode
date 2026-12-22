@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { Window } from 'happy-dom';
 import { actionDetail, mountAtomicGraph } from '../webview/src/atomicGraphView.ts';
 import { computeTransitiveReduction } from '../webview/src/atomicIntentGraph.ts';
-import { activityGroups, isVaultPath, recordedActivityCount, recordedRequest } from '../webview/src/changeNarrative.ts';
+import { activityGroups, isVaultPath, recordedActivityCount, recordedElapsedMs, recordedRequest, recordedTestRuns, recordedWork } from '../webview/src/changeNarrative.ts';
 
 const node = (id, kind, label = id, extra = {}) => ({ id, kind, label, loaded: true, ...extra });
 const ledger = (nodes, extra = {}) => ({ available: true, schema: 'atomic.prov.graph.v1', nodes, edges: [],
@@ -28,7 +28,9 @@ function setup(value = change()) {
 describe('Reference-led selected-change dashboard', () => {
   test('has the requested hierarchy with a recorded prompt and truthful trust states', () => {
     const f = setup();
-    expect(f.root.querySelector('.request-title').textContent).toBe('Add unit tests');
+    expect(f.root.querySelector('.hero-kicker').textContent).toBe('Intent');
+    expect(f.root.querySelector('.request-title').textContent).toBe('Work');
+    expect(f.root.querySelector('.request-text').textContent).toBe('Add unit tests');
     expect(f.root.querySelector('.request-card .change-message').textContent).toBe('Recorded change message');
     expect(f.root.querySelectorAll('.hero-kpi')).toHaveLength(4);
     expect(f.root.querySelectorAll('.telemetry-cell')).toHaveLength(5);
@@ -105,7 +107,7 @@ describe('Reference-led selected-change dashboard', () => {
     expect(f.root.querySelector('.usage-scope').textContent).toContain('Paths unavailable');
     expect(f.root.querySelector('.usage-scope').textContent).not.toContain('0 returned paths');
     f.ui.receive({ type: 'selection', selection: change({ provenance: [ledger([node('a', 'goal', 'First'), node('b', 'goal', 'Second')])] }) });
-    expect(f.root.querySelector('.request-title').textContent).toBe('First');
+    expect(f.root.querySelector('.request-text').textContent).toBe('First');
     expect(f.root.querySelector('.request-source').textContent).toContain('2 recorded goals');
     f.close();
   });
@@ -113,7 +115,7 @@ describe('Reference-led selected-change dashboard', () => {
     const f = setup(change({ provenance: [ledger([node('g', 'goal', '<img src=x onerror=bad()>'),
       node('v', 'verification', 'SHACL passed; signature verified'), node('d', 'decision', '</p><script>bad()</script>')])] }));
     expect(f.root.querySelector('img, script')).toBeNull();
-    expect(f.root.querySelector('.request-title').textContent).toContain('<img');
+    expect(f.root.querySelector('.request-text').textContent).toContain('<img');
     expect(f.root.querySelector('.trust-state').textContent).toContain('verification incomplete');
     expect(f.root.querySelector('.trust-card').textContent).toContain('Not run by this query');
     f.close();
@@ -255,5 +257,131 @@ describe('Reference-led selected-change dashboard', () => {
     expect(shell.dataset.graphMode).toBe('full');
     expect(withGraph.root.querySelector('.ig-stats').textContent).toBe('3 nodes · 2 edges');
     withGraph.close();
+  });
+});
+
+describe('Change summary header', () => {
+  const at = Date.UTC(2026, 11, 21, 14, 0, 0);
+  const session = (extra = {}) => change({
+    message: 'You are working on intent DEMO::lee::1 in this repository: first d...',
+    provenance: [ledger([
+      node('goal', 'goal', 'You are working on intent DEMO::lee::1 in this repository: first declare the work, then add a count command.', { timestamp: at }),
+      node('show', 'execution', 'atomic intent show', { timestamp: at + 6500, toolName: 'bash', durationMs: 250 }),
+      node('edit', 'commitment', 'Edit todo.py', { timestamp: at + 20000, toolName: 'edit', durationMs: 150, detail: '{"file":"repo/todo.py","file_path":"/repo/todo.py","operation":"edit","tool":"edit"}' }),
+      node('write', 'commitment', 'Create test_todo.py', { timestamp: at + 28000, toolName: 'write', durationMs: 150, detail: '{"file":"repo/test_todo.py","file_path":"/repo/test_todo.py","operation":"create","tool":"write"}' }),
+      node('fail', 'verification', 'python3 -m unittest (failed)', { timestamp: at + 30000, toolName: 'bash', durationMs: 500, detail: '{"command":"python3 -m unittest","passed":false}' }),
+      node('intent', 'commitment', 'Edit intent.md', { timestamp: at + 48000, toolName: 'edit', durationMs: 150, detail: '{"file":"work/intent.md","file_path":"/repo/.vault/intents/work/intent.md","operation":"edit","tool":"edit"}' }),
+      node('pass', 'verification', 'python3 -m unittest (passed)', { timestamp: at + 61000, toolName: 'bash', durationMs: 500, detail: '{"command":"python3 -m unittest","passed":true}' }),
+      node('reply', 'llm_response', 'Done', { timestamp: at + 72000 }),
+    ])],
+    ...extra });
+
+  test('leads with the governing intent and keeps the recorded request one click away', () => {
+    const f = setup(session());
+    expect(f.root.querySelector('.hero-kicker').textContent).toBe('Intent');
+    expect(f.root.querySelector('.request-title').textContent).toBe('Work');
+    f.root.querySelector('.hero-intent').click();
+    expect(f.sent).toEqual([{ action: 'openIntent', id: 'DEMO::lee::1' }]);
+    const row = f.root.querySelector('.hero-request'), toggle = row.querySelector('.hero-row-toggle');
+    expect(row.querySelector('.request-text').textContent).toContain('then add a count command.');
+    expect(row.classList.contains('is-open')).toBe(false);
+    expect(toggle.textContent).toBe('Show full request');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    toggle.click();
+    expect(row.classList.contains('is-open')).toBe(true);
+    expect(toggle.textContent).toBe('Show less');
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(row.querySelector('.request-session').textContent).toBe('session-1');
+    f.close();
+  });
+  test('without a recorded intent the change message is the title and is labelled as one', () => {
+    const f = setup(session({ provenance: [ledger([node('goal', 'goal', 'Add a count command')], { planId: undefined })] }));
+    expect(f.root.querySelector('.hero-kicker').textContent).toBe('Change message · intent not recorded');
+    expect(f.root.querySelector('.request-title').textContent).toBe('You are working on intent DEMO::lee::1 in this repository: first d...');
+    expect(f.root.querySelector('.hero-intent')).toBeNull();
+    expect(f.root.querySelector('.request-text').textContent).toBe('Add a count command');
+    f.close();
+  });
+  test('duration is the recorded span, never the sum of tool durations', () => {
+    const value = session();
+    expect(recordedElapsedMs(value)).toBe(72000);
+    const f = setup(value);
+    const kpis = Object.fromEntries([...f.root.querySelectorAll('.hero-kpi')].map((kpi) => [kpi.querySelector('.hero-kpi-label').textContent,
+      { value: kpi.querySelector('.hero-kpi-value').textContent, note: kpi.querySelector('.hero-kpi-note')?.textContent }]));
+    expect(Object.keys(kpis)).toEqual(['Cost', 'Duration', 'Steps', 'Files']);
+    expect(kpis.Duration).toEqual({ value: '1m 12s', note: '1.7s inside tools' });
+    expect(kpis.Steps).toEqual({ value: '8', note: '6 tool calls' });
+    expect(kpis.Files).toEqual({ value: '2 paths', note: '1 in .vault' });
+    f.close();
+    expect(recordedElapsedMs(change())).toBeUndefined();
+    const untimed = setup();
+    const duration = [...untimed.root.querySelectorAll('.hero-kpi')].find((kpi) => kpi.querySelector('.hero-kpi-label').textContent === 'Duration');
+    expect(duration.querySelector('.hero-kpi-value').textContent).toBe('Not recorded');
+    expect(duration.querySelector('.hero-kpi-note').textContent).toBe('422 ms inside tools');
+    untimed.close();
+    const twoSessions = change({ provenance: [
+      ledger([node('a', 'goal', 'First', { timestamp: at }), node('b', 'execution', 'Run', { timestamp: at + 10000, durationMs: 2000 })]),
+      ledger([node('c', 'goal', 'Second', { timestamp: at + 3600000 }), node('d', 'execution', 'Run', { timestamp: at + 3605000 })], { session: 'session-2' })] });
+    expect(recordedElapsedMs(twoSessions)).toBe(17000);
+  });
+  test('reports recorded test runs and never turns an unreported verify activity into a pass', () => {
+    expect(recordedTestRuns(session())).toEqual({ runs: 2, failed: 1, lastPassed: true });
+    const passed = setup(session());
+    expect(passed.root.querySelector('.hero-tests').textContent).toBe('Tests passed in session · 2 runs, 1 failed earlier');
+    expect(passed.root.querySelector('.hero-tests').classList.contains('hero-badge-green')).toBe(true);
+    expect(passed.root.querySelector('.hero-review').textContent).toBe('Not reviewed yet');
+    passed.close();
+    const failing = session();
+    failing.provenance[0].nodes = failing.provenance[0].nodes.filter((entry) => entry.id !== 'pass');
+    expect(recordedTestRuns(failing)).toEqual({ runs: 1, failed: 1, lastPassed: false });
+    const failed = setup(failing);
+    expect(failed.root.querySelector('.hero-tests').textContent).toBe('Last test run failed · 1 run');
+    expect(failed.root.querySelector('.hero-tests').classList.contains('hero-badge-amber')).toBe(true);
+    failed.close();
+    expect(recordedTestRuns(change())).toBeUndefined();
+    const unreported = setup();
+    expect(unreported.root.querySelector('.hero-tests')).toBeNull();
+    unreported.close();
+  });
+  test('summarises what was recorded: files edited and written, the intent, and test runs', () => {
+    expect(recordedWork(session())).toEqual({ edited: ['todo.py'], wrote: ['test_todo.py'], intent: true });
+    const f = setup(session());
+    expect(f.root.querySelector('.hero-outcome').textContent)
+      .toBe('Recorded: edited todo.py, wrote test_todo.py, updated the intent, ran tests 2 times (last run passed).');
+    f.close();
+    const quiet = setup(change({ provenance: [ledger([node('goal', 'goal', 'Look around'), node('read', 'exploration', 'Read a file')])] }));
+    expect(quiet.root.querySelector('.hero-outcome')).toBeNull();
+    quiet.close();
+    const many = session();
+    many.provenance[0].nodes.push(...['a.py', 'b.py', 'c.py'].map((name) => node(name, 'commitment', `Edit ${name}`, { toolName: 'edit', detail: JSON.stringify({ path: name }) })));
+    expect(recordedWork(many).edited).toEqual(['todo.py', 'a.py', 'b.py', 'c.py']);
+    const windows = change({ provenance: [ledger([node('w', 'commitment', 'Edit', { toolName: 'edit', detail: JSON.stringify({ file_path: 'C:\\repo\\src\\cart.js' }) }),
+      node('v', 'commitment', 'Edit', { toolName: 'edit', detail: JSON.stringify({ file_path: 'C:\\repo\\.vault\\intents\\work\\intent.md' }) })])] });
+    expect(recordedWork(windows)).toEqual({ edited: ['cart.js'], wrote: [], intent: true });
+    const wide = setup(many);
+    expect(wide.root.querySelector('.hero-outcome').textContent).toContain('edited 4 files, wrote test_todo.py');
+    wide.close();
+  });
+  test('usage is one line, with the recorded counters behind a toggle', () => {
+    const usage = [{ index: 0, vendor: 'openrouter', model: 'anthropic/claude-haiku-4.5', tool: 'CLI: opencode', sessionId: 'session-1',
+      tokens: { input: '121', output: '4362', total: '4483', cacheRead: '847577', cacheWrite: '44386', reasoning: '0' }, costMicroUsd: '162171' }];
+    const f = setup(session({ metadata: { status: 'available', usage, warnings: [], affectedPaths: ['todo.py'] } }));
+    expect(f.root.querySelector('.hero-run .hero-row-text').textContent)
+      .toBe('opencode CLI · anthropic/claude-haiku-4.5 via openrouter · 896k tokens, 95% read from cache');
+    expect(f.root.querySelector('.usage-cost-kpi .hero-kpi-value').textContent).toBe('$0.16');
+    expect(f.root.querySelector('.usage-cost-kpi .hero-kpi-note').textContent).toBe('claude-haiku-4.5');
+    const strip = f.root.querySelector('.draft-metrics'), toggle = f.root.querySelector('.hero-run .hero-row-toggle');
+    expect(strip.hidden).toBe(true);
+    expect(toggle.textContent).toBe('Token details');
+    expect(toggle.getAttribute('aria-controls')).toBe(strip.id);
+    toggle.click();
+    expect(strip.hidden).toBe(false);
+    expect(toggle.textContent).toBe('Hide token details');
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(strip.querySelector('.usage-cost .telemetry-value').textContent).toBe('$0.162171 USD');
+    f.close();
+    const none = setup();
+    expect(none.root.querySelector('.hero-run .hero-row-text').textContent).toBe('Usage not recorded');
+    none.close();
   });
 });

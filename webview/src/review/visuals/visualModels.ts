@@ -66,9 +66,11 @@ export type HeroModel = {
   unsupportedLanguages?: UnsupportedLanguageSummary;
 };
 
+const analysisOf = (s: ReviewDisplay) => s.sourceReview?.analysis ?? s.analysis;
+
 export function buildHeroModel(s: ReviewDisplay): HeroModel {
   const sr = s.sourceReview;
-  const a = sr?.analysis;
+  const a = analysisOf(s);
   const codePaths = s.paths.filter(p => !isVaultPath(p));
 
   const sevMap: Record<string, number> = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
@@ -118,14 +120,14 @@ export function buildHeroModel(s: ReviewDisplay): HeroModel {
   ];
 
   return {
-    mode: sr ? 'change' : 'snapshot',
+    mode: sr ? 'change' : s.parent ? 'view_comparison' : 'snapshot',
     filesCount: codePaths.length || s.paths.length,
     findingsTotal: s.findings.length,
     severityBuckets,
     checkBuckets,
     criterionBuckets,
-    riskRating: a?.riskStatus === 'available' ? s.risk.rating : undefined,
-    riskCoverage: a?.riskStatus === 'available' ? s.risk.coverage : undefined,
+    riskRating: a?.riskStatus === 'available' || s.risk.rating !== 'unknown' ? s.risk.rating : undefined,
+    riskCoverage: a?.riskStatus === 'available' || s.risk.coverage !== 'unavailable' ? s.risk.coverage : undefined,
     unresolvedReferences: a?.impact?.unresolved ?? a?.riskModel?.facts.unresolvedReferences,
     unsupportedLanguages: a?.unsupportedLanguages,
   };
@@ -160,17 +162,30 @@ const MAX_TRACE = 16;
 
 export function buildConformanceTraceModel(s: ReviewDisplay): ConformanceTraceModel | null {
   const sr = s.sourceReview;
-  if (!sr) return null;
-  const a = sr.analysis;
-  const intentId = a?.intentCard?.id || `urn:atomic:intent:${sr.sourceUid}`;
-  const intentCard: ReviewIntentCard = a?.intentCard || {
+  const a = analysisOf(s);
+  if (!sr && !s.intents.length && !s.criteria.length && !(a?.tasks.length)) return null;
+
+  const intentId = sr
+    ? (a?.intentCard?.id || `urn:atomic:intent:${sr.sourceUid}`)
+    : (a?.intentCard?.id || (s.intents[0] ? s.intents[0].id : `view:${s.view}`));
+  const intentCard: ReviewIntentCard = a?.intentCard || (sr ? {
     id: intentId,
     humanKey: sr.sourceId,
     title: a?.title || `Review ${sr.sourceId}`,
     status: sr.sourceStatus,
-  };
+  } : s.intents.length === 1 ? {
+    id: s.intents[0].id,
+    humanKey: s.intents[0].id,
+    title: s.intents[0].title,
+    status: s.intents[0].status,
+  } : {
+    id: `view:${s.view}`,
+    humanKey: s.view,
+    title: s.parent ? `${s.view} vs ${s.parent}` : `Draft view ${s.view}`,
+    status: `${s.intents.length} ${s.intents.length === 1 ? 'intent' : 'intents'}`,
+  });
 
-  const intents: TraceIntentNode[] = [{
+  const intents: TraceIntentNode[] = sr ? [{
     id: intentCard.id,
     humanKey: intentCard.humanKey,
     title: intentCard.title,
@@ -178,19 +193,49 @@ export function buildConformanceTraceModel(s: ReviewDisplay): ConformanceTraceMo
     status: intentCard.status,
     priority: intentCard.priority,
     approved: sr.signature === 'verified',
+  }] : s.intents.length ? s.intents.slice(0, MAX_TRACE).map(intent => ({
+    id: intent.id,
+    humanKey: intent.id,
+    title: intent.title,
+    status: intent.status,
+    approved: false,
+  })) : [{
+    id: intentCard.id,
+    humanKey: intentCard.humanKey,
+    title: intentCard.title,
+    description: intentCard.description,
+    status: intentCard.status,
+    priority: intentCard.priority,
+    approved: false,
   }];
 
-  const cardByCrit = new Map<string, ('pending' | 'met' | 'unmet')[]>();
-  for (const card of sr.cards) {
-    const arr = cardByCrit.get(card.criterion) || [];
-    arr.push(card.outcome);
-    cardByCrit.set(card.criterion, arr);
+  const intentIdSet = new Set(intents.map(i => i.id));
+  const fallbackIntentId = intents[0].id;
+  const resolveIntentForCriterion = (rawIntent: string): string => {
+    if (intentIdSet.has(rawIntent)) return rawIntent;
+    const matched = intents.find(i => i.humanKey === rawIntent || rawIntent.endsWith(i.id));
+    return matched ? matched.id : fallbackIntentId;
+  };
+
+  let allCriteria: TraceCriterionNode[];
+  if (sr) {
+    const cardByCrit = new Map<string, ('pending' | 'met' | 'unmet')[]>();
+    for (const card of sr.cards) {
+      const arr = cardByCrit.get(card.criterion) || [];
+      arr.push(card.outcome);
+      cardByCrit.set(card.criterion, arr);
+    }
+    allCriteria = sr.criteria.map((c, idx) => {
+      const outcomes = cardByCrit.get(c.id) || [];
+      const outcome: TraceCriterionNode['outcome'] = outcomes.includes('unmet') ? 'unmet' : (outcomes.length > 0 && outcomes.every(o => o === 'met')) ? 'met' : 'pending';
+      return { id: c.id, shortLabel: `C${idx + 1}`, intentId: fallbackIntentId, text: c.text, outcome };
+    });
+  } else {
+    allCriteria = s.criteria.map((c, idx) => {
+      const outcome: TraceCriterionNode['outcome'] = c.assessment === 'unmet' ? 'unmet' : c.declared === 'met' ? 'met' : 'pending';
+      return { id: c.id, shortLabel: `C${idx + 1}`, intentId: resolveIntentForCriterion(c.intent), text: c.text, outcome };
+    });
   }
-  const allCriteria: TraceCriterionNode[] = sr.criteria.map((c, idx) => {
-    const outcomes = cardByCrit.get(c.id) || [];
-    const outcome: TraceCriterionNode['outcome'] = outcomes.includes('unmet') ? 'unmet' : (outcomes.length > 0 && outcomes.every(o => o === 'met')) ? 'met' : 'pending';
-    return { id: c.id, shortLabel: `C${idx + 1}`, intentId: intentCard.id, text: c.text, outcome };
-  });
 
   const omittedCriteria = Math.max(0, allCriteria.length - MAX_TRACE);
   const criteria = allCriteria.slice(0, MAX_TRACE);
@@ -198,7 +243,7 @@ export function buildConformanceTraceModel(s: ReviewDisplay): ConformanceTraceMo
 
   const edges: TraceEdge[] = [];
   for (const c of criteria) {
-    edges.push({ from: intentCard.id, to: c.id, kind: 'declares' });
+    edges.push({ from: c.intentId, to: c.id, kind: 'declares' });
   }
 
   const resolveSatisfies = (sat: string): string | undefined => {
@@ -222,9 +267,10 @@ export function buildConformanceTraceModel(s: ReviewDisplay): ConformanceTraceMo
     const rawUid = t.id.split(':').at(-1) || t.id;
     const uidShort = rawUid.length > 20 ? `${rawUid.slice(0, 18)}…` : rawUid;
     const matchedCids = t.satisfies.map(resolveSatisfies).filter((id): id is string => !!id);
-    tasks.push({ id: t.id, shortLabel, uidShort, label: t.label, text: t.text, status: t.status, intentId: intentCard.id, criterionId: matchedCids[0] });
+    const taskIntentId = intentIdSet.has(t.label) ? t.label : fallbackIntentId;
+    tasks.push({ id: t.id, shortLabel, uidShort, label: t.label, text: t.text, status: t.status, intentId: taskIntentId, criterionId: matchedCids[0] });
     if (!matchedCids.length) {
-      edges.push({ from: intentCard.id, to: t.id, kind: 'declares_task' });
+      edges.push({ from: taskIntentId, to: t.id, kind: 'declares_task' });
     } else {
       for (const cid of new Set(matchedCids)) {
         edges.push({ from: cid, to: t.id, kind: 'satisfied_by' });
@@ -243,7 +289,7 @@ export function buildConformanceTraceModel(s: ReviewDisplay): ConformanceTraceMo
   }
 
   // If no tasks declared files, surface explicit criterion anchor paths (non-vault) or finding files.
-  if (!rawTasks.length) {
+  if (!rawTasks.length && sr) {
     for (const c of sr.criteria) {
       for (const anchor of c.anchors) {
         if (s.paths.includes(anchor) && !isVaultPath(anchor)) fileSet.add(anchor);
@@ -343,7 +389,7 @@ export type RiskGauge = {
 };
 
 export function buildRiskGaugesModel(s: ReviewDisplay): { profileName: string; gauges: RiskGauge[] } | null {
-  const rm = s.sourceReview?.analysis?.riskModel;
+  const rm = analysisOf(s)?.riskModel;
   if (!rm) return null;
   const { profile, facts } = rm;
   const mk = (id: string, label: string, unit: string, value: number | undefined, moderate: number | undefined, high: number | undefined, note: string): RiskGauge => {
@@ -416,7 +462,7 @@ const SEV_RANK: Record<string, number> = { info: 1, low: 2, medium: 3, high: 4, 
 const MAX_TREEMAP_FILES = 24;
 
 export function buildTreemapModel(s: ReviewDisplay): TreemapModel | null {
-  const a = s.sourceReview?.analysis;
+  const a = analysisOf(s);
   const files = new Map<string, { status: string; codeLines: number; obsCount: number; findingsCount: number; maxSev: number; maxSevName: string; changedFunctions: number; added?: number; removed?: number }>();
   const touch = (p: string) => {
     let acc = files.get(p);
@@ -563,7 +609,7 @@ const METRIC_UNIT: Record<string, string> = {
 };
 
 export function buildMetricDeltaSeries(s: ReviewDisplay): MetricDeltaSeries[] {
-  const a = s.sourceReview?.analysis;
+  const a = analysisOf(s);
   if (!a || !a.comparisons.length) return [];
   const byMetric = new Map<string, ReviewComparison[]>();
   for (const m of a.comparisons) {
@@ -659,7 +705,7 @@ const isAbsentMeasurement = (m: ReviewComparison['before']): boolean =>
   m.status === 'not_applicable' && /file is absent|subject is not present/i.test(m.reason || '');
 
 export function buildFileTriageEntries(s: ReviewDisplay): FileTriageEntry[] {
-  const a = s.sourceReview?.analysis;
+  const a = analysisOf(s);
   const diffsByPath = new Map((a?.fileDiffs || []).map(d => [d.path, d]));
   const defsByMetric = new Map((a?.metricDefinitions || []).map(d => [d.metric, d]));
   const paths = [...new Set([
@@ -864,7 +910,7 @@ export type CallFlowModel = {
 const MAX_CALL_NODES = 18;
 
 export function buildCallFlowModel(s: ReviewDisplay): CallFlowModel | null {
-  const impact = s.sourceReview?.analysis?.impact;
+  const impact = analysisOf(s)?.impact;
   if (!impact) return null;
   if (!impact.functions.length && !impact.callersBefore.length && !impact.callersAfter.length && !impact.calleesAfter.length) return null;
 
@@ -1010,7 +1056,7 @@ export function buildCallFlowModel(s: ReviewDisplay): CallFlowModel | null {
     checkedContracts: impact.checkedContracts,
     compatibleContracts: impact.compatibleContracts,
     issueCount: impact.issues.length,
-    unresolvedReferences: impact.unresolved ?? s.sourceReview?.analysis?.riskModel?.facts.unresolvedReferences,
+    unresolvedReferences: impact.unresolved ?? analysisOf(s)?.riskModel?.facts.unresolvedReferences,
     omittedCallers, omittedChanged, omittedCallees,
   };
 }

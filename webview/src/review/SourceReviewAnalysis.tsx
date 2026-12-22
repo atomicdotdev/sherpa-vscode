@@ -79,7 +79,7 @@ export function AuditResults({
   onSelectFile: (path: string) => void;
   onOpenLocation: (path: string, line: number, endLine?: number) => void;
 }) {
-  const a = s.sourceReview!.analysis, counts = auditCounts(s);
+  const a = s.sourceReview?.analysis ?? s.analysis, counts = auditCounts(s);
   const rules = s.rules.filter(r => r.id !== 'recorded-baseline')
     .sort((x, y) => Number(!!(y.findings || y.errors)) - Number(!!(x.findings || x.errors)) || y.completed - x.completed);
   const gaps = new Map<string, { paths: Set<string>; count: number }>();
@@ -163,7 +163,7 @@ export function MetricResults({
   onOpenInAudits: (path: string, line?: number) => void;
   onOpenLocation: (path: string, line: number, endLine?: number) => void;
 }) {
-  const a = s.sourceReview!.analysis, term = (ui.searches.metrics || '').trim().toLowerCase();
+  const a = s.sourceReview?.analysis ?? s.analysis, term = (ui.searches.metrics || '').trim().toLowerCase();
   const allMeasured = rankedMeasurements(s);
   const measured = allMeasured.filter(m => `${m.path} ${m.subject} ${metricLabel(m.metric)}`.toLowerCase().includes(term));
   const gaps = new Map<string, { status: string; count: number; paths: Set<string> }>();
@@ -242,7 +242,7 @@ export function ImpactResults({
   onOpenInAudits?: (path: string, line?: number) => void;
   onRefreshAnalysis?: () => void;
 }) {
-  const a = s.sourceReview!.analysis, impact = a?.impact;
+  const a = s.sourceReview?.analysis ?? s.analysis, impact = a?.impact;
   const incomplete = !impact || impact.sourceSelectionComplete !== true || impact.unresolved !== 0 || !impact.searchedAfter || !!impact.gaps.length;
   const priorityTone = s.risk.rating === 'high' || s.risk.rating === 'critical' ? 'is-danger' : s.risk.rating === 'low' ? 'is-green' : 'is-amber';
   return (

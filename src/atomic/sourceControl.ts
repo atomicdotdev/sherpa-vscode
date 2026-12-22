@@ -15,6 +15,7 @@ import { recordedFileDiff, revisionText } from './fileDiff';
 import type { Status } from './model';
 import type { ReviewRuntime } from './review';
 import { SourceReviewOpening, associatedReviewSources, reviewSources, sourcePair, findSourceReviews, inspectSourceReview, type SourceReviewRecord } from './sourceReview';
+import { readDraftViewReview } from './reviewSnapshot';
 import { AtomicReviewPanel } from './reviewPanel';
 import { AtomicIntentGraphPanel } from './intentGraphPanel';
 import { buildViewChangeGraph, readIntentGraph } from './intentGraph';
@@ -169,6 +170,15 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
       await this.openReviewForChange(owner, bytes, node.viewName);
     };
     command('reviewChange', (node?: Node) => openChangeReview(node));
+    command('reviewView', async (node?: Node) => {
+      this.requireTrusted();
+      const owner = node?.owner, viewName = node?.viewName;
+      if (!owner || !this.isOwner(owner)) return;
+      if (node.contextValue !== 'atomicDraftView' || !viewName) {
+        throw new Error('Select a draft view in Atomic History & Views to inspect a view snapshot.');
+      }
+      await this.openReviewForView(owner, viewName);
+    });
     command('openReviewForIntent', async (documentUri?: vscode.Uri) => {
       this.requireTrusted();
       if (!documentUri) return;
@@ -369,6 +379,40 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
       });
     });
     void this.discover();
+  }
+
+  private async openReviewForView(owner: RepositoryUI, viewName: string): Promise<void> {
+    this.requireTrusted();
+    if (!this.isOwner(owner) || !viewName.trim()) return;
+    owner.session.client.requireReviewSupport();
+    await vscode.window.withProgress(
+      { location: vscode.ProgressLocation.Notification, title: `Atomic: Review draft view ${viewName}`, cancellable: false },
+      () => owner.session.run(async () => {
+        const valid = () => this.isOwner(owner) && vscode.workspace.isTrusted;
+        if (!valid()) return;
+        let parentView: string | undefined;
+        try {
+          const listing = await owner.session.client.views.list();
+          parentView = listing.views.find(v => v.name === viewName)?.parent || undefined;
+        } catch { /* Fall back to snapshot if view listing is unavailable. */ }
+        if (!valid()) return;
+        const snapshot = await readDraftViewReview(owner.session.client, viewName, parentView ? { parentView } : undefined);
+        if (!valid()) return;
+        const openLocation = async (filePath: string, line: number, endLine?: number) => {
+          if (!valid() || !Number.isSafeInteger(line) || line < 1) return;
+          const absolute = resolveRepositoryPath(owner.session.root, filePath);
+          const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(absolute));
+          const editor = await vscode.window.showTextDocument(doc, { preview: true });
+          const start = Math.max(0, Math.min(doc.lineCount - 1, line - 1));
+          const end = endLine !== undefined ? Math.max(start, Math.min(doc.lineCount - 1, endLine - 1)) : start;
+          const range = new vscode.Range(start, 0, end, doc.lineAt(end).text.length);
+          editor.selection = new vscode.Selection(range.start, range.start);
+          editor.revealRange(range, vscode.TextEditorRevealType.InCenter);
+        };
+        this.output.appendLine(`Opened read-only draft view review for ${viewName}${snapshot.parent ? ` vs ${snapshot.parent}` : ''} (${snapshot.paths.length} paths, ${snapshot.checks.length} checks, ${snapshot.criteria.length} criteria); no review intent created`);
+        this.reviews.show(snapshot, valid, { ownerKey: owner.session.root, openLocation });
+      }),
+    );
   }
 
   private async openReviewForChange(owner: RepositoryUI, bytes: Uint8Array, viewName?: string): Promise<void> {

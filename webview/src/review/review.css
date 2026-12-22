@@ -1178,14 +1178,59 @@ vscode-tabs::part(base) { min-width: 0; }
 }
 .cf-refresh-btn:hover { border-color: var(--accent); color: var(--ink); }
 
+.cf-scroll-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 10px;
+  padding: 7px 12px;
+  border-radius: 3px;
+  border: 1px solid #2b1f5e;
+  background: #0e0829;
+}
+.cf-scroll-hint {
+  font: 500 11px/1.3 var(--code);
+  color: var(--viz-muted);
+  letter-spacing: .02em;
+}
+.cf-scroll-btns { display: inline-flex; align-items: center; gap: 6px; }
+.cf-scroll-btn {
+  padding: 4px 10px;
+  border-radius: 3px;
+  border: 1px solid #3c2b6d;
+  background: #140c36;
+  color: var(--ink);
+  font: 600 10.5px/1.2 var(--code);
+  letter-spacing: .04em;
+}
+.cf-scroll-btn:hover:not(:disabled) { border-color: var(--accent); background: #26144d; }
+.cf-scroll-btn:disabled { opacity: .42; cursor: default; }
+
 .cf-svg-frame {
   background: #08041a;
   border: 1px solid #1b1442;
   border-radius: 3px;
-  padding: 10px 8px;
+  padding: 10px 8px 12px;
   overflow-x: auto;
+  overflow-y: hidden;
   max-width: 100%;
+  box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: #6b3fa0 #10092a;
 }
+.cf-svg-frame:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cf-svg-frame.can-right { box-shadow: inset -18px 0 16px -14px rgba(140, 46, 255, .45); }
+.cf-svg-frame.can-left { box-shadow: inset 18px 0 16px -14px rgba(140, 46, 255, .45); }
+.cf-svg-frame.can-left.can-right {
+  box-shadow: inset 18px 0 16px -14px rgba(140, 46, 255, .45), inset -18px 0 16px -14px rgba(140, 46, 255, .45);
+}
+.cf-svg-frame::-webkit-scrollbar { height: 10px; }
+.cf-svg-frame::-webkit-scrollbar-track { background: #10092a; border-radius: 5px; }
+.cf-svg-frame::-webkit-scrollbar-thumb { background: #6b3fa0; border-radius: 5px; border: 2px solid #10092a; }
+.cf-svg-frame::-webkit-scrollbar-thumb:hover { background: #ff0a8c; }
+.viz-svg.cf-svg { width: 100%; max-width: none; height: auto; display: block; }
 .cf-legend {
   display: flex;
   flex-wrap: wrap;

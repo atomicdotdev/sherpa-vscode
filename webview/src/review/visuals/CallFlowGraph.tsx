@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReviewDisplay } from '../../../../src/shared/review';
 import { buildCallFlowModel, clip, subjectShortLabel, type CallFlowEdge, type CallFlowModel, type CallFlowNode } from './visualModels';
 
@@ -298,7 +298,7 @@ function CallFlowInteractiveGraph({
     for (const id of chIds) if (!dfsColor.get(id)) markCycles(id);
 
     const chDepth = new Map<string, number>([...chIds].map(id => [id, 0]));
-    const MAX_CH_SUB = 2;
+    const MAX_CH_SUB = 8;
     for (let pass = 0; pass < chIds.size; pass++) {
       let moved = false;
       for (const u of chIds) {
@@ -337,7 +337,6 @@ function CallFlowInteractiveGraph({
     const PAD = 16, TOP = 46, BOT = 18;
     const clusterW = NODE_W + CLUSTER_PAD_X * 2;
     const layeredW = columns.length ? PAD * 2 + columns.length * clusterW + (columns.length - 1) * COL_GAP : 640;
-    const W = Math.max(600, layeredW);
 
     const pos = new Map<string, { x: number; y: number; w: number; h: number; col: number; node: CallFlowNode }>();
     const clusters: { x: number; y: number; w: number; h: number; label: string }[] = [];
@@ -367,6 +366,26 @@ function CallFlowInteractiveGraph({
       }
       maxColBottom = Math.max(maxColBottom, y);
     });
+
+    // Reserve right-edge clearance for any self-loops or same-column arcs curving off the rightmost column.
+    let maxRight = layeredW;
+    for (const e of allEdges) {
+      const a = pos.get(e.from), b = pos.get(e.to);
+      if (!a || !b) continue;
+      if (e.from === e.to) {
+        maxRight = Math.max(maxRight, a.x + a.w + 44);
+      } else if (a.col === b.col) {
+        const bend = a.x + a.w + 22 + Math.min(24, Math.abs(b.y - a.y) * 0.14);
+        maxRight = Math.max(maxRight, bend + 20);
+      }
+    }
+    for (const mp of movePairs) {
+      const a = pos.get(mp.from), b = pos.get(mp.to);
+      if (a && b && a.col === b.col) {
+        maxRight = Math.max(maxRight, a.x + a.w + 40);
+      }
+    }
+    const W = Math.max(600, Math.ceil(maxRight));
 
     let cursorY = columns.length ? maxColBottom + 10 : PAD;
     let noResolvedHeader: { x: number; y: number; text: string; note: string } | null = null;
@@ -471,7 +490,7 @@ function CallFlowInteractiveGraph({
 
   const paramChange = useMemo(() => {
     if (!inspectedNode?.signatureChanged) return null;
-    const comps = snapshot.sourceReview?.analysis?.comparisons || [];
+    const comps = (snapshot.sourceReview?.analysis ?? snapshot.analysis)?.comparisons || [];
     const match = comps.find(c =>
       c.metric === 'parameter_count'
       && c.path === inspectedNode.path
@@ -483,6 +502,48 @@ function CallFlowInteractiveGraph({
   }, [inspectedNode, snapshot]);
 
   const omittedTotal = cf.omittedCallers + cf.omittedChanged + cf.omittedCallees;
+
+  const frameRef = useRef<HTMLDivElement | null>(null);
+  const [scrollState, setScrollState] = useState({ overflows: false, canLeft: false, canRight: false });
+  const syncScroll = useCallback(() => {
+    const el = frameRef.current;
+    if (!el) return;
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    const next = {
+      overflows: maxScroll > 4,
+      canLeft: el.scrollLeft > 4,
+      canRight: el.scrollLeft < maxScroll - 4,
+    };
+    setScrollState(prev => (
+      prev.overflows === next.overflows && prev.canLeft === next.canLeft && prev.canRight === next.canRight
+        ? prev
+        : next
+    ));
+  }, []);
+
+  useEffect(() => {
+    const el = frameRef.current;
+    if (!el) return;
+    syncScroll();
+    const raf = requestAnimationFrame(syncScroll);
+    if (typeof ResizeObserver === 'undefined') return () => cancelAnimationFrame(raf);
+    const ro = new ResizeObserver(syncScroll);
+    ro.observe(el);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+  }, [syncScroll, W, H]);
+
+  const panGraph = (delta: number) => {
+    const el = frameRef.current;
+    if (!el) return;
+    if (typeof el.scrollBy === 'function') {
+      el.scrollBy({ left: delta, behavior: 'smooth' });
+    } else {
+      el.scrollLeft += delta;
+    }
+  };
 
   const handleNodeClick = (node: CallFlowNode) => {
     onFocusNode(node.id);
@@ -555,9 +616,46 @@ function CallFlowInteractiveGraph({
           </div>
         </div>
 
-        <div className="cf-svg-frame">
+        {scrollState.overflows && (
+          <div className="cf-scroll-bar" data-cf-scroll-bar="true">
+            <span className="cf-scroll-hint">
+              Scroll horizontally to view all {colMeta.length} columns
+            </span>
+            <div className="cf-scroll-btns" role="group" aria-label="Scroll blast radius graph horizontally">
+              <button
+                type="button"
+                className="cf-scroll-btn"
+                data-cf-scroll="left"
+                disabled={!scrollState.canLeft}
+                onClick={() => panGraph(-320)}
+                aria-label="Scroll graph left"
+              >
+                ← Left
+              </button>
+              <button
+                type="button"
+                className="cf-scroll-btn"
+                data-cf-scroll="right"
+                disabled={!scrollState.canRight}
+                onClick={() => panGraph(320)}
+                aria-label="Scroll graph right"
+              >
+                Right →
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div
+          className={`cf-svg-frame${scrollState.overflows ? ' is-scrollable' : ''}${scrollState.canLeft ? ' can-left' : ''}${scrollState.canRight ? ' can-right' : ''}`}
+          ref={frameRef}
+          tabIndex={0}
+          aria-label="Scrollable direct-call blast radius graph"
+          onScroll={syncScroll}
+        >
           <svg
-            className={`viz-svg${hoveredId ? ' dim-edges dim-nodes' : ''}`}
+            className={`viz-svg cf-svg${hoveredId ? ' dim-edges dim-nodes' : ''}`}
+            style={{ minWidth: `${W}px` }}
             viewBox={`0 0 ${W} ${H}`}
             role="img"
             aria-label="Focused layered direct-call blast radius graph"

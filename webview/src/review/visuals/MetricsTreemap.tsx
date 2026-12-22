@@ -85,7 +85,7 @@ function buildMetricBlocks(snapshot: ReviewDisplay): {
   allChangedBySubject: Map<string, MetricTreemapBlock[]>;
   measuredTotal: number;
 } {
-  const comps = (snapshot.sourceReview?.analysis?.comparisons || []).filter(c => !isVaultPath(c.path));
+  const comps = ((snapshot.sourceReview?.analysis ?? snapshot.analysis)?.comparisons || []).filter(c => !isVaultPath(c.path));
   const baselineObservations = comps
     .filter(c => c.before.status === 'measured' || c.after.status === 'measured')
     .sort((a, b) => {
@@ -239,7 +239,7 @@ type Props = {
 export function MetricsTreemap({ snapshot, onOpenInAudits, onOpenLocation }: Props) {
   const { blocks, baselineObservations, allChangedBySubject, measuredTotal } = buildMetricBlocks(snapshot);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const defs = snapshot.sourceReview?.analysis?.metricDefinitions || [];
+  const defs = (snapshot.sourceReview?.analysis ?? snapshot.analysis)?.metricDefinitions || [];
 
   const activeBlock = blocks.find(b => b.id === selectedId) || blocks[0];
   const baselineFiles = [...new Set(baselineObservations.map(c => c.path))];

@@ -65,7 +65,7 @@ function fileExtension(filePath: string): string | undefined {
   return base.slice(dot + 1).toLowerCase();
 }
 
-function detectUnsupportedLanguages(
+export function detectUnsupportedLanguages(
   paths: string[],
   checks: AuditCheck[],
   comparisons: ReviewComparison[],
@@ -220,7 +220,7 @@ function projectIntentAndTasks(source: Obj | undefined, sourceUid?: string): { i
   return { intentCard, tasks };
 }
 
-function projectRiskModel(model: Obj | undefined): ReviewRiskModel | undefined {
+export function projectRiskModel(model: Obj | undefined): ReviewRiskModel | undefined {
   if (!model || model.profile == null || model.facts == null) return undefined;
   const p = object(model.profile), f = object(model.facts);
   if (p.broad_functions == null || p.moderate_functions == null) return undefined;

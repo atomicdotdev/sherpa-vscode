@@ -74,6 +74,7 @@ export type ReviewDisplay = {
   reviewWork?: ReusedReviewWork;
   exportKind?: 'native-report' | 'stored-review-evidence' | 'source-review-subject' | 'source-review-detail';
   reviewLookup?: 'none';
+  analysis?: SourceAnalysis;
   sourceReview?: SourceReviewDisplay;
 };
 
@@ -171,6 +172,7 @@ const display = shape({
   reviewWork: optional(shape({ id: str, uid: str, status: str, subject: str, nativeReportHash: str, checklistItems: count,
     stale: bool, staleReasons: strings, currentState: str, currentMembership: str, alternatives: count })),
   exportKind: optional(v => ['native-report', 'stored-review-evidence', 'source-review-subject', 'source-review-detail'].includes(v as string)), reviewLookup: optional(v => v === 'none'),
+  analysis: optional(sourceAnalysis),
   sourceReview: optional(shape({ change: str, sourceId: str, sourceUid: str, sourceStatus: str, sourceHash: str,
     stage: v => v === 'preview' || v === 'stored', reviewId: optional(str), reviewUid: optional(str), reviewStatus: optional(str), reviewSourceHash: optional(str),
     subjectRef: str, signature: v => v === 'verified' || v === 'not-verified',

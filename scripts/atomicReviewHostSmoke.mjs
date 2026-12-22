@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { mock } from 'bun:test';
 import { sourceClient, sourceReviewRecord, changeBytes } from './sourceReviewFixture.mjs';
+import { reviewEnvelope, reviewReport } from './reviewDashboardFixture.mjs';
 
 const commands = new Map(), panels = [], errors = [], notifications = [], progress = [], output = [], writes = [], opened = [];
 let provider, target, duringSave, confirmation, reviewChoice, errorChoice, diagnosticsShown = 0;
@@ -43,19 +44,23 @@ registerAtomicSourceControl({ subscriptions: [] });
 const done = sourceReviewRecord({ status: 'done' }), f = sourceClient([done]); f.pair.sourceStatus = 'done';
 const views = { views: [{ name: 'main', scope: 2, current: true }, { name: 'draft', scope: 1 }] };
 const normalCalls = [], status = { view: 'main', files: [] }, history = { entries: [{ hash: { value: changeBytes }, message: 'Recorded implementation' }] };
+const generateCalls = [];
 Object.assign(f.client, { views: { list: async () => { normalCalls.push(['views']); return views; }, switch: () => { throw new Error('Must not switch'); } },
   status: async () => { normalCalls.push(['status']); return status; }, log: async () => { normalCalls.push(['log']); return history; },
-  record: async () => { throw new Error('Must not record'); }, add: async paths => { normalCalls.push(['add', paths]); } });
+  generateReview: async options => { generateCalls.push(options); return { report: reviewEnvelope(reviewReport(options.view)) }; },
+  record: async () => { throw new Error('Must not record'); }, add: async paths => { normalCalls.push(['add', paths]); return { tracked: paths.length, dryRun: false }; } });
 const session = new RepositorySession('/repository', f.client); await session.refresh();
 const owner = { session, scm: { inputBox: { enabled: true }, count: 0, dispose() {} }, tracked: { resourceStates: [] }, untracked: { resourceStates: [] }, watcher: disposable() };
 provider.repositories.set(session.root, owner);
 provider.loadConsumer = async () => { throw new Error('Must not discover a CLI/publisher'); };
-const review = commands.get('sherpaAtomic.reviewChange'), viewNodes = provider.getChildren()[0].children[0].children;
-assert.ok(review); assert.equal(commands.has('sherpaAtomic.reviewView'), false);
+const review = commands.get('sherpaAtomic.reviewChange'), reviewView = commands.get('sherpaAtomic.reviewView'), viewNodes = provider.getChildren()[0].children[0].children;
+assert.ok(review); assert.ok(reviewView);
 const rows = await provider.getChildren(viewNodes[0]), row = rows[0];
 assert.equal(row.contextValue, 'atomicChange'); assert.deepEqual(row.changeHash, changeBytes); assert.equal(row.owner, owner);
 assert.deepEqual(await provider.getChildren(row), [], 'A change row is not expanded as another view');
 await review(viewNodes[0]); assert.match(errors.pop(), /Select a recorded change/);
+await reviewView(viewNodes[0]); assert.match(errors.pop(), /Select a draft view/);
+await reviewView(row); assert.match(errors.pop(), /Select a draft view/);
 assert.equal(f.calls.length, 0, 'Invalid selection is rejected before probing review support');
 
 // Older baseline SCM stays available; unsupported Review Change stops before
@@ -78,7 +83,9 @@ for (const installedVersion of ['0.22.0', undefined]) {
   assert.equal(provider.getChildren()[0].description, 'main');
 }
 const beforeOrdinary = normalCalls.length, beforeReview = f.calls.length;
+status.files.push({ path: 'new.ts', status: 3 });
 await commands.get('sherpaAtomic.add')({ owner, atomicPath: 'new.ts' });
+status.files.length = 0;
 assert.deepEqual(normalCalls.slice(beforeOrdinary), [['add', ['new.ts']], ['status'], ['log'], ['views']]);
 await provider.refresh(owner); assert.equal(owner.issue, undefined); assert.equal(owner.scm.inputBox.enabled, true);
 assert.equal(session.history, history); assert.equal(f.calls.length, beforeReview, 'SCM refresh/add does not require review support');
@@ -166,7 +173,26 @@ assert.equal(progress.length, recoveryProgress); assert.deepEqual(f.calls.slice(
 assert.equal(owner.issue, undefined); assert.equal(session.status, status); assert.equal(session.history, history);
 errorChoice = undefined; f.reviewSupport.supported = true;
 
-workspace.isTrusted = false; const before = f.calls.length; await review(row); assert.match(errors.pop(), /Trust this workspace/); assert.equal(f.calls.length, before); workspace.isTrusted = true;
+workspace.isTrusted = false; const before = f.calls.length; await review(row); assert.match(errors.pop(), /Trust this workspace/); await reviewView(viewNodes[1]); assert.match(errors.pop(), /Trust this workspace/); assert.equal(f.calls.length, before); workspace.isTrusted = true;
+// Draft view snapshot review: read-only inspection across the full draft view, no review intent created.
+const draftNode = viewNodes[1];
+assert.equal(draftNode.contextValue, 'atomicDraftView');
+f.reviewSupport.supported = false; f.reviewSupport.installedVersion = '0.22.0';
+await reviewView(draftNode); assert.match(errors.pop(), /0\.23\.0/);
+assert.equal(generateCalls.length, 0, 'Unsupported runtime stops before generateReview');
+f.reviewSupport.supported = true;
+const panelsBeforeView = panels.length;
+await reviewView(draftNode);
+assert.deepEqual(generateCalls, [{ view: 'draft' }]);
+assert.equal(panels.length, panelsBeforeView + 1);
+const viewPanel = panels.at(-1);
+assert.equal(viewPanel.title, 'Atomic Draft Review: draft');
+await viewPanel.message({ type: 'review/ready' });
+assert.equal(viewPanel.data.snapshot.view, 'draft');
+assert.equal(viewPanel.data.snapshot.sourceReview, undefined);
+assert.equal(f.calls.some(c => c[0] === 'open' && c[1]?.view === 'draft'), false, 'View snapshot review must stay strictly read-only');
+assert.ok(output.some(line => line.includes('read-only draft view snapshot review for draft')));
+
 const get = f.client.getReview; f.client.getReview = async () => { throw new Error('lookup failed'); };
 await review(row); assert.match(errors.pop(), /lookup failed/); assert.equal(f.calls.filter(c => c[0] === 'prepare').length, 1); f.client.getReview = get;
 f.records.splice(0); f.pair.sourceStatus = 'done'; await review(row); assert.match(errors.pop(), /done, but no retained review matches/);
@@ -176,7 +202,11 @@ await review(row); assert.equal(f.calls.filter(c => c[0] === 'prepare').length, 
 await action(panel, 'exportJson'); assert.equal(writes.length, 1);
 const manifest = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const menu = manifest.contributes.menus['view/item/context'].find(item => item.command === 'sherpaAtomic.reviewChange');
-assert.match(menu.when, /viewItem == atomicChange$/); assert.ok(!manifest.contributes.commands.some(c => c.command === 'sherpaAtomic.reviewView'));
+const viewMenu = manifest.contributes.menus['view/item/context'].find(item => item.command === 'sherpaAtomic.reviewView');
+assert.match(menu.when, /viewItem == atomicChange$/);
+assert.ok(viewMenu, 'Manifest must expose Review View Snapshot in view/item/context');
+assert.match(viewMenu.when, /viewItem == atomicDraftView$/);
+assert.ok(manifest.contributes.commands.some(c => c.command === 'sherpaAtomic.reviewView'));
 assert.ok(output.some(line => line.includes('completed source review')));
 provider.dispose(); assert.ok(panels.every(p => p.disposed));
-console.log('Change/source review host passed: feature-scoped runtime gate/recovery, intact baseline SCM, capable development runtime, completed-first exact-pair reuse, retained judgments, explicit pinned opening, fixed UID/export, lookup/cancel/trust/owner/revision/disposal guards.');
+console.log('Change/source + draft view snapshot review host passed: feature-scoped runtime gate/recovery, intact baseline SCM, capable development runtime, completed-first exact-pair reuse, retained judgments, explicit pinned opening, read-only draft view snapshot inspection, fixed UID/export, lookup/cancel/trust/owner/revision/disposal guards.');

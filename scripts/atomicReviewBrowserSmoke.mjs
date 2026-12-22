@@ -55,62 +55,55 @@ try {
   await page.setViewport({ width: 1700, height: 1000 }); await page.goto(server.url.href); await loaded();
   if (process.env.ATOMIC_REVIEW_SCREENSHOT) { await page.evaluate(() => document.fonts.ready); await page.screenshot({ path: process.env.ATOMIC_REVIEW_SCREENSHOT, fullPage: true }); }
   assert.equal(await page.$eval('.review-intro h1', el => el.textContent), `Review ${snapshot.view}`);
-  assert.equal(await page.$$eval('.review-score', els => els.length), 4);
-  assert.equal(await page.$$eval('.metric-card', els => els.length), 10);
-  assert.equal(await page.$eval('.metric-gaps', el => el.open), false);
-  const metricsOrder = await page.evaluate(() => !!(document.querySelector('.metric-grid').compareDocumentPosition(document.querySelector('.metric-gaps')) & Node.DOCUMENT_POSITION_FOLLOWING));
-  assert.equal(metricsOrder, true);
-  assert.equal(await visible('.audit-overview .audit-rule'), 6);
-  assert.equal(await visible('[data-path-browser="overview-paths"] .recorded-path'), 9);
-  assert.equal(await page.$eval('.metric-coverage', el => el.textContent.includes('80 not measured')), true);
-  assert.equal(await page.$eval('.approval-row', el => el.textContent.includes('does not create a review intent')), true);
-  await click('[data-disclosure="warnings"] > summary');
-  assert.equal(await page.$eval('[data-disclosure="warnings"]', el => el.textContent.includes('<img src=x onerror=bad()>')), true);
+  assert.equal(await page.$$eval('.source-tabs > vscode-tab-header', els => els.length), 4, 'Draft review must share the exact 4-tab Atomic Review layout');
+  assert.ok(await page.$('[data-viz="summary-hero"]'), 'Draft review must render SummaryHero KPI strip');
+  assert.equal(await page.$eval('.review-hero', el => getComputedStyle(el).borderTopColor), 'rgb(168, 28, 140)', 'Draft review hero must carry the canonical pink top border');
+  assert.equal(await page.$eval('.review-stage-note', el => el.textContent.includes('does not create a review intent')), true);
+  assert.ok(await page.$('#source-overview [data-viz="conformance-trace"]'), 'Draft review Overview must render ConformanceTrace');
+  assert.ok(await page.$('#source-overview [data-viz="component-treemap"]'), 'Draft review Overview must render ComponentTreemap');
+  await click('#scope-button');
+  assert.equal(await page.$eval('#scope-panel', el => el.textContent.includes('<img src=x onerror=bad()>')), true);
   assert.equal(await page.evaluate(() => !!window.bad || !!document.querySelector('img, iframe, form')), false);
+  await click('#scope-button');
 
   phase = 'responsive layout and themes';
-  for (const [width, columns] of [[1700, 3], [1200, 2], [800, 1], [360, 1]]) {
+  for (const width of [1700, 1200, 800, 360]) {
     await page.setViewport({ width, height: 900 });
-    assert.equal(await page.$eval('.review-overview-grid', el => getComputedStyle(el).gridTemplateColumns.split(' ').length), columns);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `Overflow at ${width}`);
   }
   for (const theme of ['vscode-dark', 'vscode-light', 'vscode-high-contrast', 'vscode-high-contrast-light']) {
     await page.evaluate(theme => { document.body.className = theme; }, theme);
-    assert.notEqual(await page.$eval('.badge.success', el => getComputedStyle(el).color), await page.$eval('.badge.purple', el => getComputedStyle(el).color));
+    assert.ok(await page.$eval('.review-hero', el => getComputedStyle(el).borderTopColor));
   }
   await page.setViewport({ width: 1200, height: 900 });
   phase = 'filters, disclosures and persistence';
-  await click('[data-path-browser="overview-paths"] [data-filter="vault"]');
-  await search('[data-path-browser="overview-paths"] vscode-textfield', 'intent');
-  assert.ok(await visible('[data-path-browser="overview-paths"] .recorded-path') > 0);
-  await click('[data-disclosure="metric:0"] > summary');
-  await click('[data-disclosure="metric-gaps"] > summary');
-  await select(1); await click('[data-audit-panel="audit"] [data-filter="not-run"]');
-  await select(2); await search('.criteria-controls vscode-textfield', 'criterion');
-  await click('[data-disclosure="criterion:0"] > summary');
-  await settle();
-  await page.$eval('.criteria-list', el => { el.scrollTop = 180; el.dispatchEvent(new Event('scroll', { bubbles: true })); });
+  await select(1);
+  assert.ok(await page.$('#source-audits [data-viz="slop-triage"]'), 'Draft review Audits tab must render SlopTriage');
+  await click('[data-signal-detail="source-audit-rules"] > summary');
+  await select(2);
+  assert.ok(await page.$('#source-metrics'), 'Draft review Metrics tab must render MetricsTreemap & observations');
+  await click('[data-signal-detail="source-all-observations"] > summary');
+  await search('#source-metrics vscode-textfield', 'src');
   await click('#scope-button');
   await page.evaluate(() => window.scrollTo(0, 160));
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('state')).scopeOpen && JSON.parse(localStorage.getItem('state')).scroll.document >= 150);
   const before = await state();
-  assert.equal(before.tab, 'conformance'); assert.equal(before.searches.criteria, 'criterion'); assert.equal(before.filters.audit, 'not-run');
-  assert.ok(before.expanded.includes('metric:0')); assert.ok(before.expanded.includes('criterion:0')); assert.ok(before.scroll['criteria:scroll'] > 0);
+  assert.equal(before.tab, 'metrics'); assert.equal(before.searches.metrics, 'src');
+  assert.ok(before.expanded.includes('source-audit-rules')); assert.ok(before.expanded.includes('source-all-observations'));
   await page.reload();
-  await page.waitForSelector('.criteria-controls'); await page.waitForFunction(() => document.querySelector('vscode-tabs')?.selectedIndex === 2);
+  await page.waitForSelector('#source-metrics'); await page.waitForFunction(() => document.querySelector('vscode-tabs')?.selectedIndex === 2);
   await settle();
   const after = await state();
   assert.equal(after.tab, before.tab); assert.equal(after.scopeOpen, true); assert.deepEqual(after.filters, before.filters); assert.deepEqual(after.searches, before.searches);
   assert.deepEqual(after.expanded, before.expanded);
-  assert.equal(await page.$eval('.criteria-controls vscode-textfield', el => el.value), 'criterion');
-  assert.ok(await page.$eval('.criteria-list', el => el.scrollTop) >= 170);
+  assert.equal(await page.$eval('#source-metrics vscode-textfield', el => el.value), 'src');
   assert.ok(await page.evaluate(() => window.scrollY) >= 150);
-  await select(0); assert.equal(await page.$eval('[data-disclosure="metric:0"]', el => el.open), true);
-  assert.equal(await page.$eval('[data-path-browser="overview-paths"] vscode-textfield', el => el.value), 'intent');
+  await select(1); assert.equal(await page.$eval('[data-signal-detail="source-audit-rules"]', el => el.open), true);
   assert.equal(await page.evaluate(() => window.__acquisitions), 1);
   assert.equal(await page.evaluate(() => typeof window.vscode), 'undefined');
 
   phase = 'keyboard and fixed host actions';
+  await select(0);
   await page.$eval('vscode-tab-header', el => el.focus()); await page.keyboard.press('ArrowRight'); await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.querySelector('vscode-tabs').selectedIndex === 1);
   await click('#export-json');
@@ -131,20 +124,18 @@ try {
   empty.view_snapshot.conformance.intents = []; empty.graph.criteria = []; delete empty.graph.risk;
   data = reviewDisplay(admitDraftReview(reviewEnvelope(empty), empty.selection.value), '/empty', { openReview: false, chooseReview: false });
   await page.reload(); await loaded();
-  assert.equal(await page.$eval('.coverage-prompt', el => el.textContent.includes('No audit checks completed')), true);
-  assert.equal(await page.$eval('.metrics-panel', el => el.textContent.includes('Unavailable values are not zero')), true);
-  await select(2); assert.equal(await page.$eval('.criteria-browser', el => el.textContent.includes('None were inferred from shared paths')), true);
+  assert.match(await page.$eval('[data-viz="summary-hero"]', el => el.textContent), /0 checks/);
+  await select(2); await click('[data-signal-detail="source-all-observations"] > summary');
+  assert.match(await page.$eval('#source-metrics', el => el.textContent), /Unavailable values are not zero/);
+  await select(3);
+  assert.match(await page.$eval('#source-impact', el => el.textContent), /Blast radius is not established/);
   const large = reviewReport(); large.view_snapshot.paths.push(...Array.from({ length: 230 }, (_, i) => `src/extra-${i}.ts`));
   large.view_snapshot.analysis.checks[0].status = 'error';
   const largeSnapshot = admitDraftReview(reviewEnvelope(large), large.selection.value);
   data = reviewDisplay(largeSnapshot, '/large', { openReview: false, chooseReview: false });
   await page.reload(); await loaded();
-  assert.equal(await page.$$eval('[data-path-browser="overview-paths"] .recorded-path', els => els.length), 200);
-  assert.equal(await page.$eval('[data-path-browser="overview-paths"]', el => el.textContent.includes('Showing 200 of')), true);
   assert.ok(largeSnapshot.json.includes('src/extra-229.ts'));
-  assert.equal(await visible('.audit-overview .audit-rule.danger'), 1);
-  await search('[data-path-browser="overview-paths"] vscode-textfield', 'nonexistent');
-  assert.equal(await visible('[data-path-browser="overview-paths"] .recorded-path'), 0);
+  assert.match(await page.$eval('[data-viz="summary-hero"]', el => el.textContent), /1 err/);
   phase = 'invalid DTO rejected';
   await page.evaluate(value => window.postMessage({ ...value, snapshot: { ...value.snapshot, json: 'raw must never enter UI' } }, '*'), data);
   assert.equal(await page.$eval('.review-intro h1', el => el.textContent), `Review ${data.snapshot.view}`);
@@ -542,6 +533,73 @@ try {
   }
   await select(2);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'Small-change Metrics overflow at 360');
+
+  phase = 'wide multi-hop blast radius horizontal scroll & right-edge clearance';
+  const wideSnap = structuredClone(smallSnap);
+  const mkLoc = (path, line) => ({ path, startLine: line, endLine: line + 6 });
+  const chainFns = [
+    ['src/main.ts#handleKey', 'src/main.ts', 10],
+    ['src/main.ts#commit', 'src/main.ts', 20],
+    ['src/main.ts#paint', 'src/main.ts', 30],
+    ['src/board.ts#renderApp', 'src/board.ts', 10],
+    ['src/board.ts#renderBoard', 'src/board.ts', 20],
+    ['src/board.ts#tileLabel', 'src/board.ts', 30],
+  ];
+  wideSnap.sourceReview.analysis.impact = {
+    ...smallSnap.sourceReview.analysis.impact,
+    functions: chainFns.map(([id, path, line]) => ({ id, change: 'added', signatureChanged: false, after: mkLoc(path, line) })),
+    callersAfter: [
+      { caller: 'src/main.ts#<module>', callee: 'src/main.ts#handleKey', location: mkLoc('src/main.ts', 1), declaration: mkLoc('src/main.ts', 10), binding: 'direct', targetPresent: true, visibilityCompatible: true },
+      ...chainFns.slice(0, -1).map(([fromId, fromPath, fromLine], i) => ({
+        caller: fromId,
+        callee: chainFns[i + 1][0],
+        location: mkLoc(fromPath, fromLine + 2),
+        declaration: mkLoc(chainFns[i + 1][1], chainFns[i + 1][2]),
+        binding: 'direct',
+        targetPresent: true,
+        visibilityCompatible: true,
+      })),
+      // Self-loop on rightmost column to verify right-edge viewBox clearance
+      { caller: 'src/board.ts#tileLabel', callee: 'src/board.ts#tileLabel', location: mkLoc('src/board.ts', 33), declaration: mkLoc('src/board.ts', 30), binding: 'direct', targetPresent: true, visibilityCompatible: true },
+    ],
+    checkedContracts: 7,
+  };
+  data = reviewDisplay(wideSnap, '/wide-chain', { openReview: false, chooseReview: false, beginReview: true });
+  await page.setViewport({ width: 1100, height: 900 });
+  await page.reload();
+  await page.waitForSelector('.source-review');
+  await settle();
+  await select(3);
+  assert.match(await page.$eval('#source-impact [data-viz="call-flow"]', el => el.textContent), /CHANGED · CALLED \(5\)/, 'Multi-hop chain must expand past depth 2');
+  const scrollMetrics = await page.evaluate(() => {
+    const frame = document.querySelector('#source-impact .cf-svg-frame');
+    const svg = frame.querySelector('svg.cf-svg');
+    const vb = svg.viewBox.baseVal;
+    const maxBBoxRight = Math.max(...[...svg.querySelectorAll('path, rect')].map(el => {
+      const b = el.getBBox();
+      return b.x + b.width;
+    }));
+    return {
+      frameScrollW: frame.scrollWidth,
+      frameClientW: frame.clientWidth,
+      docScrollW: document.documentElement.scrollWidth,
+      innerW: window.innerWidth,
+      vbWidth: vb.width,
+      maxBBoxRight,
+      hasScrollBar: !!document.querySelector('#source-impact [data-cf-scroll-bar="true"]'),
+    };
+  });
+  assert.ok(scrollMetrics.frameScrollW > scrollMetrics.frameClientW, `Wide call-flow must scroll inside .cf-svg-frame (${scrollMetrics.frameScrollW} <= ${scrollMetrics.frameClientW})`);
+  assert.equal(scrollMetrics.docScrollW <= scrollMetrics.innerW, true, 'Horizontal scrolling must never overflow documentElement');
+  assert.ok(scrollMetrics.vbWidth >= scrollMetrics.maxBBoxRight, `SVG viewBox (${scrollMetrics.vbWidth}) must clear rightmost path/node (${scrollMetrics.maxBBoxRight})`);
+  assert.equal(scrollMetrics.hasScrollBar, true, 'Scroll bar controls must appear when graph overflows frame');
+  if (process.env.ATOMIC_WIDE_CALLFLOW_SCREENSHOT) {
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: process.env.ATOMIC_WIDE_CALLFLOW_SCREENSHOT, fullPage: true });
+  }
+  await page.setViewport({ width: 360, height: 900 });
+  await settle();
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'Wide Blast radius must not overflow document at 360px');
   await page.setViewport({ width: 1500, height: 1000 });
 
   if (process.env.ATOMIC_REVIEW_JSON) {

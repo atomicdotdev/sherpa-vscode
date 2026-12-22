@@ -47,6 +47,7 @@ export function SourceReviewSurface({
           <div className="intro-label review-hero-badges">
             <Badge tone={done ? 'success' : preview ? 'quiet' : 'purple'}>{done ? 'Completed review' : preview ? 'Read-only preview' : 'Existing review'}</Badge>
             {intentStatusText && <Badge tone={intentStatusText.toLowerCase() === 'done' ? 'success' : 'quiet'}>{intentStatusText}</Badge>}
+            {r.attestation && <Badge tone={r.attestation === 'attested' ? 'success' : 'partial'}>{{ attested: 'Intent attested', stale: 'Attestation stale', invalid: 'Attestation invalid', missing: 'Not attested' }[r.attestation]}</Badge>}
             {priority && <Badge tone={priority === 'high' || priority === 'critical' ? 'danger' : 'partial'}>{`Priority ${priority}`}</Badge>}
             <span className="hero-review-id">{r.reviewId || r.sourceId}</span>
           </div>

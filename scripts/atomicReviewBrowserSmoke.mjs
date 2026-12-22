@@ -310,8 +310,9 @@ try {
   });
   assert.equal(orderOk, true, 'Overview tab must render sections in exact Atomic parity order without Call Flow');
   await page.setViewport({ width: 1920, height: 950 }); await settle();
-  const gaugeCols = await page.$eval('[data-viz="risk-gauges"] .gauge-grid', el => getComputedStyle(el).gridTemplateColumns.split(' ').length);
-  assert.equal(gaugeCols, 3, 'Risk policy gauges must cap at 3 columns (2 rows for 6 gauges) even on ultrawide screens');
+  assert.equal(await page.$$eval('[data-viz="risk-gauges"] .risk-row[data-gauge]', els => els.length), 6, 'Risk policy lists its six measures as rows');
+  const frames = await page.$$eval('[data-viz="risk-gauges"] .risk-row[data-gauge] .bullet', els => els.map(el => { const r = el.getBoundingClientRect(); return `${Math.round(r.left)}:${Math.round(r.width)}`; }));
+  assert.equal(new Set(frames).size, 1, 'Every measure is drawn on one shared frame, even on ultrawide screens');
   await page.setViewport({ width: 1400, height: 950 }); await settle();
   assert.match(await page.$eval('[data-viz="intent-card"]', el => el.textContent), /<script>bad\(\)<\/script>/, 'XSS text rendered inertly');
   assert.equal(await page.evaluate(() => !!window.bad), false);

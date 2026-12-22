@@ -412,7 +412,7 @@ export function buildRiskGaugesModel(s: ReviewDisplay): { profileName: string; g
       mk(
         'production-functions', 'Changed production functions', 'functions',
         facts.productionFunctions, profile.moderateFunctions, profile.broadFunctions,
-        `${existingFn} modified existing · ${testFn} test/support excluded`,
+        `${existingFn} modified existing, ${testFn} test/support excluded`,
       ),
       mk(
         'production-files', 'Touched production files', 'files',
@@ -427,7 +427,7 @@ export function buildRiskGaugesModel(s: ReviewDisplay): { profileName: string; g
       mk(
         'existing-callers', 'Production consumers of modified declarations', 'callers',
         facts.existingProductionCallers, profile.moderateCallers, profile.propagationCallers,
-        `${facts.existingCallerFiles} caller file(s) · ${outsideCallers} outside changed files`,
+        `${facts.existingCallerFiles} caller file(s), ${outsideCallers} outside changed files`,
       ),
       mk(
         'public-churn', 'Declared public surface churn', 'units',
@@ -441,6 +441,79 @@ export function buildRiskGaugesModel(s: ReviewDisplay): { profileName: string; g
       ),
     ],
   };
+}
+
+export type BulletGeometry = { below: number; moderate: number; high: number; position?: number; labels: { at: number; text: string }[] };
+
+/** Every measure shares one frame, so the markers compare down a column: the moderate line sits at 40% of the bar
+ * and the high line at 80%, whatever the thresholds are. A value keeps its proportion inside its own band. */
+export function bulletGeometry(g: RiskGauge): BulletGeometry {
+  const { moderate: m, high: h, value: v } = g;
+  const round = (n: number) => Math.round(Math.min(100, Math.max(0, n)) * 10) / 10;
+  if (h !== undefined && (m === undefined || h <= m)) {
+    // One threshold for both levels: there is no moderate band.
+    return { below: 80, moderate: 0, high: 20, labels: [{ at: 80, text: String(h) }],
+      position: v === undefined ? undefined : round(v < h ? v / h * 80 : 80 + (v - h) / h * 20) };
+  }
+  if (m !== undefined && h !== undefined) {
+    return { below: 40, moderate: 40, high: 20, labels: [{ at: 40, text: String(m) }, { at: 80, text: String(h) }],
+      position: v === undefined ? undefined : round(v < m ? v / m * 40 : v < h ? 40 + (v - m) / (h - m) * 40 : 80 + (v - h) / h * 20) };
+  }
+  if (m !== undefined) {
+    // The policy has no high threshold: the moderate band runs to the end.
+    return { below: 40, moderate: 60, high: 0, labels: [{ at: 40, text: String(m) }],
+      position: v === undefined ? undefined : round(v < m ? v / m * 40 : 40 + (v - m) / m * 60) };
+  }
+  return { below: 100, moderate: 0, high: 0, labels: [], position: undefined };
+}
+
+/** Measures that crossed a line first, then the rest in their recorded order. */
+export function sortGaugesForReview(gauges: RiskGauge[]): RiskGauge[] {
+  const rank: Record<RiskGauge['status'], number> = { high: 0, medium: 1, low: 2, unavailable: 3 };
+  return gauges.map((gauge, index) => ({ gauge, index })).sort((a, b) => rank[a.gauge.status] - rank[b.gauge.status] || a.index - b.index).map(entry => entry.gauge);
+}
+
+export type RiskReason = { id: string; level: string; title: string; reason: string; specifics?: string; tab?: 'audits' | 'metrics' | 'impact'; action?: string };
+
+const riskRuleCopy: Record<string, { title: string; tab: RiskReason['tab']; action: string }> = {
+  'risk.consumer-review': { title: 'Existing callers depend on what changed', tab: 'impact', action: 'See callers in Blast radius' },
+  'risk.dependency-growth': { title: 'Declared dependencies grew', tab: 'metrics', action: 'See the measurement in Metrics' },
+  'risk.module-contract-change': { title: 'Imports or module-level declarations changed', tab: 'audits', action: 'Open the diff in Audits' },
+  'risk.public-contract-churn': { title: 'Public surface changed', tab: 'metrics', action: 'See the measurement in Metrics' },
+};
+const listed = (items: string[], limit = 3) => items.length > limit ? `${items.slice(0, limit).join(', ')} and ${items.length - limit} more` : items.join(', ');
+
+/** Why the risk rating is what it is: the rules the backend reports as triggered, in its order and with its own reason.
+ * Specifics are added only from recorded callers and measurements. An unknown rule is shown by its id, never dropped. */
+export function buildRiskReasonsModel(s: ReviewDisplay): RiskReason[] {
+  const a = analysisOf(s);
+  if (!a?.drivers?.length) return [];
+  return a.drivers.map(driver => {
+    const copy = riskRuleCopy[driver.id];
+    let specifics: string | undefined;
+    if (driver.id === 'risk.consumer-review') {
+      const callers = [...new Set((a.impact?.callersAfter || []).map(c => c.caller.split('#')[0]).filter(Boolean))];
+      if (callers.length) specifics = `Callers: ${listed(callers)}`;
+    } else if (driver.id === 'risk.dependency-growth') {
+      const grown = (a.comparisons || []).filter(c => c.metric === 'dependency_fan_out' && c.before.status === 'measured' && c.after.status === 'measured'
+        && typeof c.before.value === 'number' && typeof c.after.value === 'number' && c.after.value > c.before.value)
+        .map(c => ({ text: `${c.path}: ${c.before.value} to ${c.after.value}`, delta: (c.after.value as number) - (c.before.value as number) }));
+      // Shown only when these measurements add up to the growth the rule counted, so the two never disagree.
+      const counted = a.riskModel?.facts.dependencyGrowth;
+      if (grown.length && counted !== undefined && grown.reduce((sum, g) => sum + g.delta, 0) === counted) specifics = listed(grown.map(g => g.text));
+    }
+    const plain = driver.id.replace(/^risk\./, '').replace(/[-_]+/g, ' ').trim();
+    return { id: driver.id, level: driver.level, title: copy?.title || (plain ? plain[0].toUpperCase() + plain.slice(1) : driver.id),
+      reason: driver.reason, specifics, tab: copy?.tab, action: copy?.action };
+  });
+}
+
+/** Changed code files that no task links to. The vault and excluded paths are not code and are left out. */
+export function unlinkedChangedFiles(s: ReviewDisplay, linkedPaths: string[]): { path: string; added: number; removed: number }[] {
+  const skip = new Set([...(s.excludedPaths || []), ...linkedPaths]);
+  return (analysisOf(s)?.fileDiffs || [])
+    .filter(diff => !skip.has(diff.path) && diff.path !== '.vault' && !diff.path.startsWith('.vault/'))
+    .map(diff => ({ path: diff.path, added: diff.added, removed: diff.removed }));
 }
 
 export type TreemapTile = {

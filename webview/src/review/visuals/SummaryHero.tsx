@@ -50,7 +50,7 @@ export function SummaryHero({ snapshot }: { snapshot: ReviewDisplay }) {
               {hero.riskRating ? titleCase(hero.riskRating) : 'Unavailable'}
             </strong>
             {hero.riskCoverage && (
-              <span className="review-kpi-sub">· {hero.riskCoverage}</span>
+              <span className="review-kpi-sub">{hero.riskCoverage}</span>
             )}
           </div>
         </div>
@@ -60,7 +60,7 @@ export function SummaryHero({ snapshot }: { snapshot: ReviewDisplay }) {
           <div className="review-kpi-row">
             <strong className={`review-kpi-val is-${critTone}`}>{critText}</strong>
             {critPending > 0 && critUnmet === 0 && (
-              <span className="review-kpi-sub">· {critPending} pending</span>
+              <span className="review-kpi-sub">{critPending} pending</span>
             )}
           </div>
         </div>
@@ -73,7 +73,7 @@ export function SummaryHero({ snapshot }: { snapshot: ReviewDisplay }) {
             </strong>
             {totalChecks > 0 && (
               <span className="review-kpi-sub">
-                run{skippedChecks > 0 ? ` · ${skippedChecks} skipped` : ''}{errorChecks > 0 ? ` · ${errorChecks} err` : ''}
+                run{skippedChecks > 0 ? `, ${skippedChecks} skipped` : ''}{errorChecks > 0 ? `, ${errorChecks} err` : ''}
               </span>
             )}
           </div>
@@ -116,7 +116,7 @@ export function SummaryHero({ snapshot }: { snapshot: ReviewDisplay }) {
             <div className="verify-head">
               <span className="verify-tag">UNSUPPORTED LANGUAGE</span>
               <span className="badge medium" data-badge="unsupported-language">
-                {u.filesCount} {u.filesCount === 1 ? 'code file' : 'code files'}{u.extensions.length ? ` · ${u.extensions.join(', ')}` : ''}
+                {u.filesCount} {u.filesCount === 1 ? 'code file' : 'code files'}{u.extensions.length ? `: ${u.extensions.join(', ')}` : ''}
               </span>
             </div>
             <div className="verify-title">

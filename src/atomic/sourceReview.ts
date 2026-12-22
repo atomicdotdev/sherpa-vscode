@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { AtomicRepository, ReviewSubjectBytes } from '@atomicdotdev/nodeatomic' with { 'resolution-mode': 'import' };
 import type { DraftReviewSnapshot } from './reviewSnapshot';
-import type { SourceReviewDisplay } from '../shared/review';
+import { attestationFromError, attestationFromSignedIntent, type SourceAttestation, type SourceReviewDisplay } from '../shared/review';
 import { readChangeIntentContext } from './changeIntentContext';
 import { sourceReviewAnalysis } from './sourceReviewAnalysis';
 
@@ -192,6 +192,15 @@ function readStored(response: Awaited<ReturnType<Client['getReview']>>, pair: So
 }
 
 /** Lookup happens before preview/generation. Errors are not interpreted as absence. */
+/** The source intent's own attestation, for display. Never throws: what could not be read is reported as unknown. */
+export async function sourceAttestation(client: { vault: Pick<Client['vault'], 'getSignedIntent'> }, sourceId: string): Promise<SourceAttestation | undefined> {
+  try { return attestationFromSignedIntent(await client.vault.getSignedIntent(sourceId)); }
+  catch (error) { return attestationFromError(error); }
+}
+export function withAttestation(snapshot: DraftReviewSnapshot, attestation: SourceAttestation | undefined): DraftReviewSnapshot {
+  return attestation && snapshot.sourceReview ? { ...snapshot, sourceReview: { ...snapshot.sourceReview, attestation } } : snapshot;
+}
+
 export async function findSourceReviews(client: Client, pair: SourcePair, active: () => boolean = () => true): Promise<SourceReviewRecord[]> {
   const check = () => { if (!active()) fail('request is no longer active'); };
   check();

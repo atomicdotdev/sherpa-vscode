@@ -58,7 +58,7 @@ export function AnalysisOverview({
         onOpenAudits={() => select('audits')}
       />
 
-      <RiskGauges snapshot={s} />
+      <RiskGauges snapshot={s} onOpenTab={select} />
 
       <ComponentTreemap snapshot={s} onSelectFile={path => onJumpToFile(path, 1)} />
 

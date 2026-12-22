@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ReviewDisplay } from '../../../../src/shared/review';
-import { buildConformanceTraceModel, buildHeroModel, clip, type TraceEdge } from './visualModels';
+import { buildConformanceTraceModel, buildHeroModel, clip, unlinkedChangedFiles, type TraceEdge } from './visualModels';
 
 type Props = {
   snapshot: ReviewDisplay;
@@ -18,6 +18,7 @@ type TraceNodeItem = {
   shared?: boolean;
   unmet?: boolean;
   filePath?: string;
+  unlinked?: boolean;
 };
 
 function connectedSet(startId: string, edges: TraceEdge[]): { nodes: Set<string>; edgeKeys: Set<string> } {
@@ -75,6 +76,14 @@ export function ConformanceTrace({ snapshot, onSelectFile, onOpenIntent, onOpenA
   const totalChecks = completedChecks + skippedChecks + errorChecks;
 
   const sharedFileIds = new Set(tr.files.filter(f => f.shared).map(f => f.id));
+  // Changed code files that no task declares. They are drawn without a link, so a missing link does not read as no files.
+  const unlinked = unlinkedChangedFiles(snapshot, tr.files.map(f => f.path));
+  const MAX_UNLINKED = 6;
+  const unlinkedItems: TraceNodeItem[] = unlinked.slice(0, MAX_UNLINKED).map(f => ({
+    id: `unlinked:${f.path}`, col: 'file', title: f.path, sub: `+${f.added} −${f.removed}, no task link`, filePath: f.path, unlinked: true,
+  }));
+  if (unlinked.length > MAX_UNLINKED) unlinkedItems.push({ id: 'unlinked:more', col: 'file', title: `${unlinked.length - MAX_UNLINKED} more changed files`, sub: 'no task link', unlinked: true });
+  const fileTotal = tr.files.length + unlinked.length;
 
   const cols: { title: string; x: number; w: number; items: TraceNodeItem[] }[] = [
     {
@@ -91,7 +100,7 @@ export function ConformanceTrace({ snapshot, onSelectFile, onOpenIntent, onOpenA
       items: tr.criteria.map(c => ({
         id: c.id,
         col: 'criterion',
-        title: `${c.shortLabel} · ${c.text}`,
+        title: `${c.shortLabel} ${c.text}`,
         sub: `Review: ${c.outcome}`,
         unmet: c.outcome === 'unmet',
       })),
@@ -101,13 +110,13 @@ export function ConformanceTrace({ snapshot, onSelectFile, onOpenIntent, onOpenA
       items: tr.tasks.map(t => ({
         id: t.id,
         col: 'task',
-        title: `${t.shortLabel} · ${t.text}`,
-        sub: t.uidShort,
+        title: `${t.shortLabel} ${t.text}`,
+        sub: t.status ? `${t.status[0].toUpperCase()}${t.status.slice(1)}` : t.uidShort,
       })),
     },
     {
-      title: `FILES (${tr.files.length})`, x: 896, w: 210,
-      items: tr.files.map(f => ({
+      title: `FILES (${fileTotal})`, x: 896, w: 210,
+      items: [...tr.files.map((f): TraceNodeItem => ({
         id: f.id,
         col: 'file',
         title: f.path,
@@ -115,7 +124,7 @@ export function ConformanceTrace({ snapshot, onSelectFile, onOpenIntent, onOpenA
         badge: f.shared ? `${f.writtenBy.length} TASKS` : undefined,
         shared: f.shared,
         filePath: f.path,
-      })),
+      })), ...unlinkedItems],
     },
   ];
 
@@ -156,8 +165,13 @@ export function ConformanceTrace({ snapshot, onSelectFile, onOpenIntent, onOpenA
       ? 'Each changed file in this intent maps to at most one task.'
       : 'No task file-ref declarations were returned for overlap analysis.';
 
+  // The reason the backend recorded most often for skipped checks, quoted as recorded.
+  const skipCounts = new Map<string, number>();
+  for (const check of snapshot.checks) if (check.status === 'skipped' && check.detail) skipCounts.set(check.detail, (skipCounts.get(check.detail) || 0) + 1);
+  const skipReason = [...skipCounts.entries()].sort((x, y) => y[1] - x[1]).map(([detail, count]) => ({ detail: detail.replace(/[.\s]+$/, ''), count }))[0];
   const critById = new Map(tr.criteria.map(c => [c.id, c]));
   const fileById = new Map(tr.files.map(f => [f.id, f]));
+  const pathById = new Map<string, string>([...tr.files.map(f => [f.id, f.path] as [string, string]), ...unlinkedItems.filter(i => i.filePath).map(i => [i.id, i.filePath!] as [string, string])]);
 
   return (
     <section className="ov-card trace-card" data-viz="intent-conformance" aria-label="Traceability">
@@ -174,7 +188,7 @@ export function ConformanceTrace({ snapshot, onSelectFile, onOpenIntent, onOpenA
             <span className="trace-arrow" aria-hidden="true">→</span>
             <span className="trace-pill">{tr.tasks.length} {tr.tasks.length === 1 ? 'task' : 'tasks'}</span>
             <span className="trace-arrow" aria-hidden="true">→</span>
-            <span className="trace-pill">{tr.files.length} {tr.files.length === 1 ? 'file' : 'files'}</span>
+            <span className={`trace-pill${unlinked.length ? ' is-unlinked' : ''}`}>{fileTotal} {fileTotal === 1 ? 'file' : 'files'}{unlinked.length ? `, ${tr.files.length} linked` : ''}</span>
           </div>
           {onOpenIntent && (
             <button type="button" id="open-intent-webview" className="trace-open-intent-btn" onClick={onOpenIntent}>
@@ -189,6 +203,7 @@ export function ConformanceTrace({ snapshot, onSelectFile, onOpenIntent, onOpenA
         <span className="trace-legend-item"><span className="trace-line-swatch is-pink" />Task wrote file</span>
         <span className="trace-legend-item"><span className="trace-line-swatch is-amber" />Write to a shared file</span>
         <span className="trace-legend-item"><span className="trace-box-swatch is-amber" />Shared: written by 2+ tasks</span>
+        {unlinked.length > 0 && <span className="trace-legend-item is-unlinked"><span className="trace-box-swatch is-unlinked" />Changed, not linked to a task</span>}
       </div>
 
       <div className="trace-svg-wrap" data-viz="conformance-trace">
@@ -246,7 +261,9 @@ export function ConformanceTrace({ snapshot, onSelectFile, onOpenIntent, onOpenA
               const isSelected = selectedId === item.id;
               const stroke = item.unmet
                 ? '#ff4ea8'
-                : item.col === 'file'
+                : item.unlinked
+                  ? '#a69cc2'
+                  : item.col === 'file'
                   ? (item.shared ? '#d9982b' : '#b81c74')
                   : '#5c3d99';
               const fill = item.col === 'file' && item.shared
@@ -286,6 +303,7 @@ export function ConformanceTrace({ snapshot, onSelectFile, onOpenIntent, onOpenA
                     fill={fill}
                     stroke={isSelected ? '#ff0a8c' : stroke}
                     strokeWidth={isSelected ? 2 : 1.15}
+                    strokeDasharray={item.unlinked && !isSelected ? '4 3' : undefined}
                   />
                   <text
                     x={x + 11}
@@ -334,9 +352,9 @@ export function ConformanceTrace({ snapshot, onSelectFile, onOpenIntent, onOpenA
         <p className="trace-hint">Amber marks files written by more than one task. Click any node to trace its chain.</p>
         {selectedId && (
           <div className="trace-hint-actions">
-            {fileById.has(selectedId) && (
-              <button type="button" className="trace-link-btn" onClick={() => onSelectFile(fileById.get(selectedId)!.path, 1)}>
-                Open {fileById.get(selectedId)!.path} →
+            {pathById.has(selectedId) && (
+              <button type="button" className="trace-link-btn" onClick={() => onSelectFile(pathById.get(selectedId)!, 1)}>
+                Open {pathById.get(selectedId)!} →
               </button>
             )}
             {(critById.has(selectedId) || selectedId === tr.intentCard.id) && onOpenIntent && (
@@ -351,20 +369,19 @@ export function ConformanceTrace({ snapshot, onSelectFile, onOpenIntent, onOpenA
 
       <div className="trace-callouts">
         <article className={`trace-callout ${hero.findingsTotal > 0 ? 'is-danger' : 'is-green'}`}>
-          <span className={`callout-kicker ${hero.findingsTotal > 0 ? 'is-danger' : 'is-green'}`}>Findings</span>
+          <span className={`callout-kicker ${hero.findingsTotal > 0 ? 'is-danger' : 'is-green'}`}><span className="callout-dot" aria-hidden="true" />Findings</span>
           <strong className="callout-title">
             {hero.findingsTotal} {hero.findingsTotal === 1 ? 'finding' : 'findings'} across {hero.filesCount} {hero.filesCount === 1 ? 'file' : 'files'}
           </strong>
           <p className="callout-body">
             {hero.findingsTotal === 0
-              ? 'No audit raised a finding against this change.'
+              ? 'No audit raised a finding.'
               : 'Inspect findings and suggested corrections in the Audits tab.'}
           </p>
-          <button type="button" className="callout-link" onClick={onOpenAudits}>Open in Audits →</button>
+          <button type="button" className="callout-link" onClick={onOpenAudits}>Open Audits</button>
         </article>
-
-        <article className="trace-callout is-violet">
-          <span className="callout-kicker is-violet">Coverage gap</span>
+        <article className={`trace-callout ${skippedChecks > 0 || errorChecks > 0 ? 'is-amber' : 'is-green'}`}>
+          <span className={`callout-kicker ${skippedChecks > 0 || errorChecks > 0 ? 'is-amber' : 'is-green'}`}><span className="callout-dot" aria-hidden="true" />Coverage gap</span>
           <strong className="callout-title">
             {skippedChecks > 0
               ? `${skippedChecks} of ${totalChecks} audit checks skipped`
@@ -374,25 +391,18 @@ export function ConformanceTrace({ snapshot, onSelectFile, onOpenIntent, onOpenA
           </strong>
           <p className="callout-body">
             {skippedChecks > 0
-              ? `Only ${completedChecks} checks ran. Skipped checks can hide findings.`
+              ? `Only ${completedChecks} checks ran. ${skipReason ? `Recorded reason for ${skipReason.count} of them: ${skipReason.detail}.` : 'Skipped checks can hide findings.'}`
               : errorChecks > 0
                 ? `${errorChecks} checks reported errors. Inspect details in Audits.`
                 : 'Every applicable check completed for this scope.'}
           </p>
-          <button type="button" className="callout-link" onClick={onOpenAudits}>Open in Audits →</button>
+          {(skippedChecks > 0 || errorChecks > 0) && <button type="button" className="callout-link" onClick={onOpenAudits}>See them in Audits</button>}
         </article>
-
-        <article className={`trace-callout ${topOverlap ? 'is-amber' : 'is-muted'}`}>
-          <span className={`callout-kicker ${topOverlap ? 'is-amber' : 'is-muted'}`}>Overlap</span>
+        <article className={`trace-callout ${topOverlap ? 'is-amber' : 'is-green'}`}>
+          <span className={`callout-kicker ${topOverlap ? 'is-amber' : 'is-green'}`}><span className="callout-dot" aria-hidden="true" />Overlap</span>
           <strong className="callout-title">{overlapHeadline}</strong>
           <p className="callout-body">{overlapDetail}</p>
-          <button
-            type="button"
-            className="callout-link"
-            onClick={() => topOverlap ? onSelectFile(topOverlap.path, 1) : onOpenAudits()}
-          >
-            Open in Audits →
-          </button>
+          {topOverlap && <button type="button" className="callout-link" onClick={() => onSelectFile(topOverlap.path, 1)}>Open {topOverlap.path}</button>}
         </article>
       </div>
     </section>

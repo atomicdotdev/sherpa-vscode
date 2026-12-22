@@ -134,7 +134,9 @@ try {
     await page.click('header button[data-action="runReview"]');
     await page.waitForFunction(() => window.__acknowledged.some((message) => message.action === 'runReview'));
     assert.deepEqual(reviewOpened.at(-1), { action: 'runReview', id: Buffer.from(bytes(1)).toString('hex') });
-    assert.equal(await page.$eval('.request-title', (node) => node.textContent), 'Start work on src/greeting.ts');
+    assert.equal(await page.$eval('.request-title', (node) => node.textContent), 'Make hello interactive');
+    assert.equal(await page.$eval('.request-text', (node) => node.textContent), 'Start work on src/greeting.ts');
+    assert.equal(await page.$eval('.draft-metrics', (node) => node.hidden), true);
     assert.match(await page.$eval('.trust-state', (node) => node.textContent), /verification incomplete/);
     if (process.env.ATOMIC_DRAFT_SCREENSHOT) {
       await page.evaluate(() => window.scrollTo(0, 0)); await page.screenshot({ path: process.env.ATOMIC_DRAFT_SCREENSHOT });

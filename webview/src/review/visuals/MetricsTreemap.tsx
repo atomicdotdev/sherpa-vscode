@@ -79,9 +79,23 @@ const TILE_STYLE: Record<MetricSeverity, { fill: string; stroke: string; dashed?
 
 const PREFERRED_ADD_METRIC_ORDER = ['method_length', 'class_length', 'public_surface', 'dependency_fan_out', 'cyclomatic_complexity'];
 
-function buildMetricBlocks(snapshot: ReviewDisplay): { blocks: MetricTreemapBlock[]; allChangedBySubject: Map<string, MetricTreemapBlock[]>; measuredTotal: number } {
+function buildMetricBlocks(snapshot: ReviewDisplay): {
+  blocks: MetricTreemapBlock[];
+  baselineObservations: ReviewComparison[];
+  allChangedBySubject: Map<string, MetricTreemapBlock[]>;
+  measuredTotal: number;
+} {
   const comps = (snapshot.sourceReview?.analysis?.comparisons || []).filter(c => !isVaultPath(c.path));
-  const measuredTotal = comps.filter(c => c.before.status === 'measured' || c.after.status === 'measured').length;
+  const baselineObservations = comps
+    .filter(c => c.before.status === 'measured' || c.after.status === 'measured')
+    .sort((a, b) => {
+      const aRank = PREFERRED_ADD_METRIC_ORDER.indexOf(a.metric);
+      const bRank = PREFERRED_ADD_METRIC_ORDER.indexOf(b.metric);
+      return a.path.localeCompare(b.path)
+        || (aRank === -1 ? 99 : aRank) - (bRank === -1 ? 99 : bRank)
+        || a.metric.localeCompare(b.metric);
+    });
+  const measuredTotal = baselineObservations.length;
 
   const deltaBlocks: MetricTreemapBlock[] = [];
   const removedBySubject = new Map<string, ReviewComparison>();
@@ -213,7 +227,7 @@ function buildMetricBlocks(snapshot: ReviewDisplay): { blocks: MetricTreemapBloc
     allChangedBySubject.set(b.subjectKey, arr);
   }
 
-  return { blocks, allChangedBySubject, measuredTotal };
+  return { blocks, baselineObservations, allChangedBySubject, measuredTotal };
 }
 
 type Props = {
@@ -223,11 +237,12 @@ type Props = {
 };
 
 export function MetricsTreemap({ snapshot, onOpenInAudits, onOpenLocation }: Props) {
-  const { blocks, allChangedBySubject, measuredTotal } = buildMetricBlocks(snapshot);
+  const { blocks, baselineObservations, allChangedBySubject, measuredTotal } = buildMetricBlocks(snapshot);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const defs = snapshot.sourceReview?.analysis?.metricDefinitions || [];
 
   const activeBlock = blocks.find(b => b.id === selectedId) || blocks[0];
+  const baselineFiles = [...new Set(baselineObservations.map(c => c.path))];
 
   const top = blocks[0];
   const second = blocks[1];
@@ -237,7 +252,17 @@ export function MetricsTreemap({ snapshot, onOpenInAudits, onOpenLocation }: Pro
       ? `${top.subjectLabel}${top.isFileLevel ? '' : ` in ${top.path}`} has the biggest change: ${top.shortHeadline} (${top.deltaText}).`
       : blocks.length > 0
         ? `${blocks.length} measured ${blocks.length === 1 ? 'addition or removal' : 'additions and removals'} across this change.`
-        : 'No measured metric changes beyond baseline.';
+        : baselineObservations.length > 0
+          ? baselineFiles.length === 1
+            ? `${baselineFiles[0]} stays at baseline across ${baselineObservations.length} measured ${baselineObservations.length === 1 ? 'observation' : 'observations'}.`
+            : `${baselineObservations.length} measured observations stay at baseline across ${baselineFiles.length} files.`
+          : 'No measurable code metrics returned for this change.';
+
+  const subtitle = blocks.length > 0
+    ? 'One block per measured change. Size is the change relative to its large threshold, so different measures compare fairly. Colour is severity.'
+    : baselineObservations.length > 0
+      ? 'Every measured code metric is zero or unchanged against the baseline. Unavailable and not-applicable checks are listed separately below and are never treated as zero.'
+      : 'No supported code subjects returned a measurement for this change. Unavailable and not-applicable checks are listed separately below and are never treated as zero.';
 
   const W = 1120, H = 430, PAD = 6;
   const rects = blocks.length ? squarifyTreemap(blocks, PAD, PAD, W - PAD * 2, H - PAD * 2) : [];
@@ -251,12 +276,91 @@ export function MetricsTreemap({ snapshot, onOpenInAudits, onOpenLocation }: Pro
   return (
     <section className="metrics-treemap-section" data-viz="metrics-treemap" aria-label="Metrics treemap">
       <div className="metrics-hero-head">
-        <span className="ov-kicker">Metrics · {measuredTotal} measured observations</span>
+        <span className="ov-kicker">Metrics · {measuredTotal} measured {measuredTotal === 1 ? 'observation' : 'observations'}</span>
         <h2 className="metrics-headline">{headline}</h2>
-        <p className="metrics-subtitle">
-          One block per measured change. Size is the change relative to its large threshold, so different measures compare fairly. Colour is severity.
-        </p>
+        <p className="metrics-subtitle">{subtitle}</p>
       </div>
+
+      {blocks.length === 0 && (
+        <div className="ov-card metrics-baseline-card" data-viz="metrics-baseline" aria-label="Baseline metrics summary">
+          <div className="metrics-card-bar">
+            <span className="ov-kicker" style={{ marginBottom: 0 }}>
+              {baselineObservations.length > 0
+                ? `Baseline observations · ${baselineObservations.length} measured`
+                : '0 measured code observations'}
+            </span>
+            <span className={`cf-stat-box ${baselineObservations.length > 0 ? 'is-green' : 'is-muted'}`}>
+              {baselineObservations.length > 0 ? '0 threshold exceedances' : 'No supported code metrics'}
+            </span>
+          </div>
+
+          {baselineObservations.length > 0 ? (
+            <>
+              <div className="mb-grid">
+                {baselineObservations.slice(0, 24).map(c => {
+                  const spec = specOf(c.metric);
+                  const isFileLevel = !c.subject.includes('#');
+                  const subjectLabel = isFileLevel ? c.path : subjectShortLabel(c.subject);
+                  const def = defs.find(d => d.metric === c.metric);
+                  const loc = c.afterLocation || c.beforeLocation;
+                  const line = loc?.startLine ?? 1;
+                  const beforeLabel = isAbsent(c.before) ? 'new' : describeVal(c.before);
+                  const afterLabel = describeVal(c.after);
+                  const pillLabel = c.delta === 0 ? 'UNCHANGED' : `BASELINE · ${afterLabel}`;
+                  return (
+                    <article className="mb-card" key={`${c.path}:${c.subject}:${c.metric}`}>
+                      <div className="mb-card-top">
+                        <span className="ov-kicker" style={{ marginBottom: 0 }}>{spec.title}</span>
+                        <span className="mb-pill">{pillLabel}</span>
+                      </div>
+                      <div className="mb-subject-row">
+                        <strong className="mb-subject">{subjectLabel}</strong>
+                        {!isFileLevel && <span className="mb-path">{c.path}</span>}
+                      </div>
+                      <div className="mb-val-row">
+                        <span className="mb-before">{beforeLabel}</span>
+                        <span className="mi-arrow" aria-hidden="true">→</span>
+                        <strong className="mb-after">{afterLabel}</strong>
+                        <span className="mb-unit">{spec.unit}</span>
+                      </div>
+                      <p className="mb-help">
+                        {def?.definition || metricHelp[c.metric] || 'Measured against the native source-syntax convention.'}
+                      </p>
+                      <div className="mb-actions">
+                        <button
+                          type="button"
+                          className="mi-primary-btn"
+                          onClick={() => onOpenInAudits(c.path, line)}
+                        >
+                          Open in What changed
+                        </button>
+                        <button
+                          type="button"
+                          className="mi-ghost-btn"
+                          onClick={() => onOpenLocation(c.path, line, loc?.endLine)}
+                        >
+                          Open in editor
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+              {baselineObservations.length > 24 && (
+                <p className="cf-omitted-note">
+                  Showing 24 of {baselineObservations.length} baseline observations. Expand “All measured observations” below to search the full list.
+                </p>
+              )}
+            </>
+          ) : (
+            <div className="cf-empty-frame">
+              <p className="cf-empty-desc">
+                None of the changed files produced a supported structural metric observation. Expand “Unavailable and not-applicable measurements” below to see which files were skipped and why.
+              </p>
+            </div>
+          )}
+        </div>
+      )}
 
       {blocks.length > 0 && (
         <div className="ov-card metrics-treemap-card">

@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'bun:test';
-import { SourceReviewOpening, findSourceReviews, inspectSourceReview, reviewSources, sourcePair } from '../src/atomic/sourceReview.ts';
+import { SourceReviewOpening, associatedReviewSources, findSourceReviews, inspectSourceReview, reviewSources, sourcePair } from '../src/atomic/sourceReview.ts';
 import { reviewDisplay } from '../src/atomic/reviewDisplay.ts';
 import { sourceClient, sourceReviewRecord, sourcePairFixture, changeBytes } from './sourceReviewFixture.mjs';
 
@@ -70,5 +70,58 @@ describe('Change / original-intent source reviews', () => {
     expect(Buffer.from(original).toString()).toContain('9007199254740993');
     expect(f.calls.filter(c => c[0] === 'prepare')).toHaveLength(1);
     opener.dispose(); await expect(opener.open(f.client, 'pair', prepared)).rejects.toThrow('preview changed');
+  });
+  test('associatedReviewSources + explicit view-snapshot pair previews without claiming change authorship', async () => {
+    const f = sourceClient();
+    const base = await f.client.change();
+    base.intentContext.status = 'missing';
+    delete base.intentContext.planId;
+    base.intentContext.plans = [];
+    base.intentContext.associatedIntents = [{
+      path: '.vault/intents/01M8SJD7CYV9EXDCR5K527H6TM/intent.md',
+      commitmentNodeIds: [],
+      patchNodeIds: [],
+      provenanceHashes: [],
+      intent: { id: f.pair.sourceId, uid: f.pair.sourceUid, title: 'Extract the answer', path: '.vault/intents/01M8SJD7CYV9EXDCR5K527H6TM/intent.md' },
+    }];
+    f.client.change = async () => base;
+    await expect(reviewSources(f.client, changeBytes)).rejects.toThrow('no resolved recorded governing');
+
+    const associated = await associatedReviewSources(f.client, changeBytes);
+    expect(associated.map(s => s.uid)).toEqual([f.pair.sourceUid]);
+
+    const viewPair = await sourcePair(f.client, f.pair.change, associated[0].id, associated[0].uid, 'view');
+    expect(viewPair.selectionKind).toBe('view');
+
+    const origPrepare = f.client.prepareSourceReview;
+    f.client.prepareSourceReview = async (sourceId, options) => {
+      expect(options).toBeUndefined();
+      const res = await origPrepare(sourceId, { change: f.pair.change });
+      const subj = JSON.parse(res.subject.payload.toString('utf8'));
+      subj.scope.selected_roots = [];
+      subj.report.schema_version = 3;
+      subj.report.selected_roots = [];
+      subj.report.graph.scope.selected_roots = [];
+      subj.report.selection = { kind: 'view', value: subj.scope.view, reason: 'Entire recorded view snapshot' };
+      const selected = subj.report.changes[0];
+      const snapRef = 'urn:atomic:view-snapshot:BTWVPPSQGIVBGQ44JBN6D6GYCSHNHKSTGNDDO4NNE6NLTMITLOGA';
+      selected.analysis.checks.forEach(c => { c.change = snapRef; });
+      subj.report.view_snapshot = {
+        source_ref: snapRef,
+        paths: selected.paths,
+        analysis: selected.analysis,
+        conformance: { intents: [{ id: `urn:atomic:intent:${f.pair.sourceUid}`, human_key: f.pair.sourceId, title: 'Extract the answer', status: 'needs-review', priority: 'medium' }] },
+      };
+      subj.report.changes = [];
+      subj.report.intents = [];
+      return { ...res, subject: { ...res.subject, payload: Buffer.from(JSON.stringify(subj)) } };
+    };
+
+    const opener = new SourceReviewOpening();
+    const prepared = await opener.preview(f.client, 'view-pair', viewPair);
+    expect(prepared.snapshot.sourceReview.analysis.title).toBe('Extract the answer');
+    expect(prepared.snapshot.warnings[0]).toContain('view-snapshot review');
+    expect(prepared.snapshot.warnings[0]).toContain('no change authorship is claimed');
+    opener.dispose();
   });
 });

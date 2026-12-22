@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { ReviewDisplay } from '../../../../src/shared/review';
-import { buildCallFlowModel, clip, subjectShortLabel, type CallFlowEdge, type CallFlowNode } from './visualModels';
+import { buildCallFlowModel, clip, subjectShortLabel, type CallFlowEdge, type CallFlowModel, type CallFlowNode } from './visualModels';
 
 type Mode = 'diff' | 'before' | 'after' | 'broken';
 export type HopMode = '1hop' | 'allhops' | 'all';
@@ -35,7 +35,18 @@ const numWord = (n: number) => (n >= 0 && n < NUMBER_WORDS.length ? NUMBER_WORDS
 
 export function blastRadiusHeadline(snapshot: ReviewDisplay): string {
   const cf = buildCallFlowModel(snapshot);
-  if (!cf) return 'What else might this change affect?';
+  if (!cf) {
+    const impact = snapshot.sourceReview?.analysis?.impact;
+    if (!impact) return 'What else might this change affect?';
+    const mods = impact.modulePaths || [];
+    if (mods.length === 1) {
+      return `Module-level change in ${mods[0]} — no function declarations or direct calls to trace.`;
+    }
+    if (mods.length > 1) {
+      return `Module-level change across ${mods.length} files — no function declarations or direct calls to trace.`;
+    }
+    return 'No changed function declarations or direct call edges reported.';
+  }
 
   const nodeById = new Map<string, CallFlowNode>();
   for (const list of [cf.callers, cf.changed, cf.callees]) {
@@ -97,15 +108,138 @@ export function blastRadiusHeadline(snapshot: ReviewDisplay): string {
   return `${cf.changed.length} changed ${cf.changed.length === 1 ? 'function' : 'functions'} — no statically bound direct calls shown.`;
 }
 
-export function CallFlowGraph({
-  snapshot, focusedNodeId, hopMode, onFocusNode, onHopModeChange, onOpenLocation, onOpenInAudits, onRefreshAnalysis,
-}: Props) {
-  const cf = useMemo(() => buildCallFlowModel(snapshot), [snapshot]);
+function CallFlowEmptyCard({
+  snapshot,
+  onOpenLocation,
+  onOpenInAudits,
+  onRefreshAnalysis,
+}: Pick<Props, 'snapshot' | 'onOpenLocation' | 'onOpenInAudits' | 'onRefreshAnalysis'>) {
+  const impact = snapshot.sourceReview?.analysis?.impact;
+  if (!impact) return null;
+  const modulePaths = impact.modulePaths || [];
+  const brokenCount = impact.issues.filter(issue => issue.introduced).length;
+
+  return (
+    <div className="call-flow-stack">
+      <section
+        className="ov-card call-flow-card"
+        data-viz="call-flow-empty"
+        aria-label="Module-level blast radius summary"
+      >
+        <div className="cf-topbar">
+          <div className="cf-stat-pills">
+            <span className="cf-stat-box">
+              {impact.checkedContracts} contract {impact.checkedContracts === 1 ? 'check' : 'checks'}
+            </span>
+            <span className={`cf-stat-box ${brokenCount > 0 ? 'is-danger' : 'is-green'}`}>
+              {brokenCount} broken
+            </span>
+            <span className="cf-stat-box is-muted">0 changed functions</span>
+            <span className="cf-stat-box">
+              {modulePaths.length} module {modulePaths.length === 1 ? 'file' : 'files'}
+            </span>
+            {(impact.unresolved ?? 0) > 0 && (
+              <span className="cf-stat-box is-muted">
+                {impact.unresolved} unresolved expressions
+              </span>
+            )}
+          </div>
+
+          {onRefreshAnalysis && (
+            <div className="cf-controls">
+              <button
+                type="button"
+                className="cf-refresh-btn"
+                data-call-refresh="true"
+                onClick={onRefreshAnalysis}
+                title="Recompute call graph with the installed Atomic runtime (preserves stored judgments)"
+              >
+                Refresh
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="cf-empty-frame">
+          <div className="cf-empty-header">
+            <span className="cf-empty-badge">
+              {modulePaths.length > 0 ? 'MODULE-LEVEL SCOPE' : 'NO FUNCTION CALL EDGES'}
+            </span>
+            <p className="cf-empty-desc">
+              {modulePaths.length > 0
+                ? 'Top-level module code changed without introducing, modifying, or removing function declarations. Direct call-graph tracing applies to function-level edges; inspect module side effects, exports, and runtime entrypoints directly.'
+                : 'No changed function definitions or module-level code boundaries were returned by the retained impact report.'}
+            </p>
+            <p className="cf-empty-meta">
+              {typeof impact.searchedAfter === 'number'
+                ? `${impact.searchedAfter} ${impact.searchedAfter === 1 ? 'file' : 'files'} scanned for callers`
+                : 'Caller-search coverage unavailable'}
+              {' · '}
+              {impact.callersAfter.length} bound caller {impact.callersAfter.length === 1 ? 'relationship' : 'relationships'} reported
+              {' · '}
+              Static call analysis does not cover dynamic imports or side-effect execution.
+            </p>
+          </div>
+
+          {modulePaths.length > 0 && (
+            <div className="cf-module-grid">
+              {modulePaths.map(modPath => (
+                <article className="cf-module-card" key={modPath}>
+                  <div className="cf-module-head">
+                    <span className="ov-kicker" style={{ marginBottom: 0 }}>Module boundary</span>
+                    <span className="cf-module-pill">TOP-LEVEL</span>
+                  </div>
+                  <strong className="cf-module-path">{modPath}</strong>
+                  <div className="cf-module-actions">
+                    {onOpenInAudits && (
+                      <button
+                        type="button"
+                        className="mi-primary-btn"
+                        onClick={() => onOpenInAudits(modPath, 1)}
+                      >
+                        Open in What changed
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="mi-ghost-btn"
+                      onClick={() => onOpenLocation(modPath, 1)}
+                    >
+                      Open in editor
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export function CallFlowGraph(props: Props) {
+  const cf = useMemo(() => buildCallFlowModel(props.snapshot), [props.snapshot]);
+  if (!cf) {
+    return (
+      <CallFlowEmptyCard
+        snapshot={props.snapshot}
+        onOpenLocation={props.onOpenLocation}
+        onOpenInAudits={props.onOpenInAudits}
+        onRefreshAnalysis={props.onRefreshAnalysis}
+      />
+    );
+  }
+  return <CallFlowInteractiveGraph {...props} cf={cf} />;
+}
+
+function CallFlowInteractiveGraph({
+  snapshot, cf, focusedNodeId, hopMode, onFocusNode, onHopModeChange, onOpenLocation, onOpenInAudits, onRefreshAnalysis,
+}: Props & { cf: CallFlowModel }) {
   const [mode, setMode] = useState<Mode>('diff');
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   const layout = useMemo(() => {
-    if (!cf) return null;
     const allNodes = new Map<string, CallFlowNode>();
     for (const list of [cf.callers, cf.changed, cf.callees]) {
       for (const n of list) if (!allNodes.has(n.id)) allNodes.set(n.id, n);
@@ -263,8 +397,6 @@ export function CallFlowGraph({
 
     return { W, H, TOP, allNodes, allEdges, pos, clusters, colMeta, noResolvedHeader, possibleMove, movePairs, callerIds, calleeIds, changedIds };
   }, [cf]);
-
-  if (!cf || !layout) return null;
 
   const { W, H, TOP, allNodes, allEdges, pos, clusters, colMeta, noResolvedHeader, possibleMove, movePairs, callerIds, calleeIds, changedIds } = layout;
   const brokenCount = allEdges.filter(e => e.status === 'removed_target' || e.status === 'inaccessible' || e.status === 'contract_issue').length;

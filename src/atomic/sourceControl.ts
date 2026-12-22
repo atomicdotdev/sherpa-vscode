@@ -14,7 +14,7 @@ import { AtomicDiffEditor } from './diffEditor';
 import { recordedFileDiff, revisionText } from './fileDiff';
 import type { Status } from './model';
 import type { ReviewRuntime } from './review';
-import { SourceReviewOpening, reviewSources, sourcePair, findSourceReviews, inspectSourceReview, type SourceReviewRecord } from './sourceReview';
+import { SourceReviewOpening, associatedReviewSources, reviewSources, sourcePair, findSourceReviews, inspectSourceReview, type SourceReviewRecord } from './sourceReview';
 import { AtomicReviewPanel } from './reviewPanel';
 import { AtomicIntentGraphPanel } from './intentGraphPanel';
 import { buildViewChangeGraph, readIntentGraph } from './intentGraph';
@@ -381,14 +381,41 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
       () => owner.session.run(async () => {
         const valid = () => this.isOwner(owner) && vscode.workspace.isTrusted;
         if (!valid()) return;
-        const sources = await reviewSources(owner.session.client, bytes);
+        let sources: { id: string; uid: string; title: string }[];
+        let selectionKind: 'change' | 'view' = 'change';
+        try {
+          sources = await reviewSources(owner.session.client, bytes);
+        } catch (err) {
+          if (!String(err).includes('no resolved recorded governing')) throw err;
+          const associated = await associatedReviewSources(owner.session.client, bytes);
+          if (!associated.length) throw err;
+          if (!valid()) return;
+          const target = associated.length === 1
+            ? associated[0]
+            : (await vscode.window.showQuickPick(
+                associated.map(source => ({ label: source.id, description: source.title, detail: 'Associated intent document edited in this change (no recorded plan_id)', source })),
+                { title: 'No recorded governing plan_id — review an associated intent against the view snapshot?', placeHolder: 'Choose an intent to review against the recorded view snapshot (no change authorship claimed).' },
+              ))?.source;
+          if (!target || !valid()) return;
+          if (associated.length === 1) {
+            const actionLabel = `Review ${target.id} (view snapshot)`;
+            const choice = await vscode.window.showInformationMessage(
+              `Change ${change.slice(0, 12)} has no recorded governing plan_id, so Atomic cannot bind a change-level review to it. Open a recorded view-snapshot review for ${target.id} (“${target.title}”) instead?`,
+              { modal: true, detail: 'The change edited this intent document, but its agent turn did not record a plan_id. A view-snapshot review inspects the recorded view without claiming change authorship.' },
+              actionLabel,
+            );
+            if (choice !== actionLabel || !valid()) return;
+          }
+          sources = [target];
+          selectionKind = 'view';
+        }
         if (!valid()) return;
         const selected = sources.length === 1 ? sources[0] : (await vscode.window.showQuickPick(sources.map(source => ({ label: source.id, description: source.title, source })),
           { title: 'Select the recorded source intent', placeHolder: 'No source intent is inferred from edited files.' }))?.source;
         if (!selected || !valid()) return;
-        const pair = await sourcePair(owner.session.client, change, selected.id, selected.uid);
+        const pair = await sourcePair(owner.session.client, change, selected.id, selected.uid, selectionKind);
         if (!valid()) return;
-        const key = JSON.stringify([owner.session.root, pair.sourceUid, change]);
+        const key = JSON.stringify([owner.session.root, pair.sourceUid, selectionKind === 'view' ? 'view' : change]);
         const inspectChange = async () => { if (valid()) this.openGraph(owner, bytes, viewName); };
         const openLocation = async (filePath: string, line: number, endLine?: number) => {
           if (!valid()) return;
@@ -441,7 +468,7 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
         this.reviews.show(prepared.snapshot, valid, { ownerKey: key, inspectChange, openLocation, openIntent: () => this.openReviewIntent(owner, pair.sourceUid), onClose: () => this.reviewOpening.releasePreview(key, prepared), beginReview: () => owner.session.run(async () => {
           if (!valid()) return;
           // Recheck absence immediately before an explicitly confirmed mutation.
-          const now = await sourcePair(owner.session.client, change, selected.id, selected.uid);
+          const now = await sourcePair(owner.session.client, change, selected.id, selected.uid, selectionKind);
           if (!valid()) return;
           const found = await findSourceReviews(owner.session.client, now, valid);
           if (!valid()) return;

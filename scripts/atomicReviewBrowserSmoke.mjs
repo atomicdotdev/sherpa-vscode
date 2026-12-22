@@ -469,6 +469,81 @@ try {
   assert.match(await page.$eval('.source-review', el => el.textContent), /Read-only preview/);
   await click('#begin-review'); assert.deepEqual(messages.at(-1), { type: 'review/action', revision: data.revision, action: 'beginReview' });
   assert.equal(source.calls.some(c => c[0] === 'open'), false, 'Browser only requests a fixed host action');
+
+  phase = 'small single-file change (baseline metrics & module-level blast radius)';
+  const smallSnap = structuredClone(sourcePreview.snapshot);
+  smallSnap.sourceReview.analysis.comparisons = [
+    {
+      path: 'src/index.ts',
+      subject: 'src/index.ts',
+      metric: 'dependency_fan_out',
+      convention: 'source-syntax',
+      before: { status: 'not_applicable', reason: 'File is absent before the change' },
+      after: { status: 'measured', value: 0 },
+      detail: '0 imports',
+      afterLocation: { path: 'src/index.ts', startLine: 1, endLine: 2 },
+    },
+    {
+      path: 'src/index.ts',
+      subject: 'src/index.ts',
+      metric: 'public_surface',
+      convention: 'source-syntax',
+      before: { status: 'not_applicable', reason: 'File is absent before the change' },
+      after: { status: 'measured', value: 0 },
+      detail: '0 exports',
+      afterLocation: { path: 'src/index.ts', startLine: 1, endLine: 2 },
+    },
+    {
+      path: 'src/index.ts',
+      subject: 'src/index.ts',
+      metric: 'duplicated_tokens',
+      convention: 'source-syntax',
+      before: { status: 'not_applicable', reason: 'File is absent before the change' },
+      after: { status: 'measured', value: 0 },
+      detail: '0 duplicated tokens',
+      afterLocation: { path: 'src/index.ts', startLine: 1, endLine: 2 },
+    },
+  ];
+  smallSnap.sourceReview.analysis.impact = {
+    ...smallSnap.sourceReview.analysis.impact,
+    functions: [],
+    modulePaths: ['src/index.ts'],
+    callersBefore: [],
+    callersAfter: [],
+    calleesAfter: [],
+    checkedContracts: 0,
+    compatibleContracts: 0,
+    unresolved: 0,
+    searchedAfter: 1,
+    sourceSelectionComplete: true,
+    issues: [],
+    gaps: [],
+  };
+  data = reviewDisplay(smallSnap, '/small-change', { openReview: false, chooseReview: false, beginReview: true });
+  await page.setViewport({ width: 1500, height: 1000 });
+  await page.reload();
+  await page.waitForSelector('.source-review');
+  await settle();
+  await select(2);
+  assert.ok(await page.$('#source-metrics [data-viz="metrics-baseline"]'), 'Small change with 0-value measured metrics must render baseline Metrics card');
+  assert.equal(await page.$$eval('#source-metrics .mb-card', els => els.length), 3);
+  assert.match(await page.$eval('#source-metrics [data-viz="metrics-baseline"]', el => el.textContent), /0 threshold exceedances/);
+  assert.match(await page.$eval('#source-metrics', el => el.textContent), /src\/index\.ts stays at baseline across 3 measured observations/);
+  await select(3);
+  assert.ok(await page.$('#source-impact [data-viz="call-flow-empty"]'), 'Zero-function module change must render framed module-level Blast Radius card');
+  assert.match(await page.$eval('#source-impact', el => el.textContent), /Module-level change in src\/index\.ts/);
+  assert.match(await page.$eval('#source-impact [data-viz="call-flow-empty"]', el => el.textContent), /0 changed functions/);
+  assert.match(await page.$eval('#source-impact [data-viz="call-flow-empty"]', el => el.textContent), /1 module file/);
+  assert.equal(await page.$eval('[data-signal-detail="source-impact-details"]', el => el.open), false, 'Impact details stays collapsed below module-level card');
+  for (const width of [1500, 360]) {
+    await page.setViewport({ width, height: 900 });
+    await settle();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `Small-change Blast radius overflow at ${width}`);
+  }
+  await select(2);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'Small-change Metrics overflow at 360');
+  await page.setViewport({ width: 1500, height: 1000 });
+
   if (process.env.ATOMIC_REVIEW_JSON) {
     phase = 'actual native snapshot';
     const raw = await readFile(process.env.ATOMIC_REVIEW_JSON), value = JSON.parse(raw);

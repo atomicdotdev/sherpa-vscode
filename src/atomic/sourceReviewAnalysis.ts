@@ -284,7 +284,24 @@ export function sourceReviewAnalysis(report: Obj, selected: Obj, change: string,
     const node = (value as Obj).current_document_criteria_and_tasks;
     return !!sourceUid && !!node && typeof node === 'object' && !Array.isArray(node) && (node as Obj)['@id'] === `urn:atomic:intent:${sourceUid}`;
   }) as Obj | undefined : undefined;
-  const { intentCard, tasks } = projectIntentAndTasks(source, sourceUid);
+  const { intentCard: rawIntentCard, tasks } = projectIntentAndTasks(source, sourceUid);
+  let intentCard = rawIntentCard;
+  if (!intentCard && sourceUid && selected.conformance && typeof selected.conformance === 'object' && !Array.isArray(selected.conformance)) {
+    const confIntents = (selected.conformance as Obj).intents;
+    if (Array.isArray(confIntents)) {
+      const matched = confIntents.find((v): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v) && (v as Obj).id === `urn:atomic:intent:${sourceUid}`);
+      if (matched) {
+        intentCard = {
+          id: `urn:atomic:intent:${sourceUid}`,
+          humanKey: optionalText(matched.human_key) || sourceUid,
+          title: optionalText(matched.title) || sourceUid,
+          ...(optionalText(matched.description) ? { description: optionalText(matched.description) } : {}),
+          status: optionalText(matched.status) || 'unknown',
+          ...(optionalText(matched.priority) ? { priority: optionalText(matched.priority) } : {}),
+        };
+      }
+    }
+  }
   const title = source && source.frontmatter && typeof object(source.frontmatter).title === 'string' ? text(object(source.frontmatter).title)
     : intentCard?.title ? intentCard.title
     : selected.metadata && typeof object(selected.metadata).message === 'string' ? text(object(selected.metadata).message) : 'Recorded change review';

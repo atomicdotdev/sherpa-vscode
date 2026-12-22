@@ -7,7 +7,7 @@ import { sourceReviewAnalysis } from './sourceReviewAnalysis';
 
 type Client = Pick<AtomicRepository, 'change' | 'vault' | 'prepareSourceReview' | 'openReview' | 'getReview' | 'inspectReviews'>;
 type Obj = Record<string, unknown>;
-export type SourcePair = { change: string; sourceId: string; sourceUid: string; sourceStatus: string; projectKey: string };
+export type SourcePair = { change: string; sourceId: string; sourceUid: string; sourceStatus: string; projectKey: string; selectionKind?: 'change' | 'view' };
 export type SourceReviewRecord = { snapshot: DraftReviewSnapshot; id: string; uid: string; status: string };
 export type PreparedSourceReview = { pair: SourcePair; subject: ReviewSubjectBytes; snapshot: DraftReviewSnapshot };
 const hash = (value: string | Uint8Array) => createHash('sha256').update(value).digest('hex');
@@ -47,19 +47,50 @@ export async function reviewSources(client: Client, bytes: Uint8Array): Promise<
   if (!refs.size) fail('this change has no resolved recorded governing source intent; shared paths do not establish a review subject');
   return [...refs.values()];
 }
-export async function sourcePair(client: Client, change: string, sourceId: string, expectedUid: string): Promise<SourcePair> {
+/** Associated (non-governing) intents touched by this change. Never used to claim change authorship;
+ * only surfaced for an explicit human-confirmed view-snapshot review when no governing plan_id exists. */
+export async function associatedReviewSources(client: Client, bytes: Uint8Array): Promise<{ id: string; uid: string; title: string }[]> {
+  if (!(bytes instanceof Uint8Array) || bytes.length !== 32) return [];
+  const detail = await client.change({ hash: bytes }, { includes: { metadata: true } });
+  if (!(detail.change?.hash?.value instanceof Uint8Array) || Buffer.compare(Buffer.from(detail.change.hash.value), Buffer.from(bytes))) return [];
+  const context = readChangeIntentContext(detail.intentContext, Buffer.from(bytes).toString('hex'));
+  if (!context || context.status === 'unavailable') return [];
+  const refs = new Map<string, { id: string; uid: string; title: string }>();
+  for (const assoc of context.associatedIntents) {
+    if (!assoc.intent) continue;
+    try {
+      const meta = await sourceMetadata(client, assoc.intent.id);
+      if (meta.kind === 'review') continue;
+      refs.set(uid(assoc.intent.uid), { id: assoc.intent.id, uid: assoc.intent.uid, title: assoc.intent.title });
+    } catch { /* Skip unreadable or non-source associated intents. */ }
+  }
+  return [...refs.values()];
+}
+export async function sourcePair(client: Client, change: string, sourceId: string, expectedUid: string, selectionKind?: 'change' | 'view'): Promise<SourcePair> {
   const metadata = await sourceMetadata(client, sourceId);
   if (metadata.uid !== expectedUid) fail('source intent identity changed');
-  return { change: changeId(change), sourceId, sourceUid: uid(metadata.uid), sourceStatus: text(metadata.status), projectKey: text(metadata.project) };
+  return {
+    change: changeId(change),
+    sourceId,
+    sourceUid: uid(metadata.uid),
+    sourceStatus: text(metadata.status),
+    projectKey: text(metadata.project),
+    ...(selectionKind === 'view' ? { selectionKind: 'view' as const } : {}),
+  };
 }
 
-function subjectPair(subject: Obj): { change?: string; sourceId: string; sourceUid: string } {
+function subjectPair(subject: Obj): { change?: string; view?: string; sourceId: string; sourceUid: string } {
   const work = list(subject.work);
   if (work.length !== 1) fail('review must bind exactly one original source intent');
   const source = obj(work[0]), intent = text(source.intent);
   if (!intent.startsWith('urn:atomic:intent:')) fail('missing canonical source intent binding');
   const report = obj(subject.report), selection = obj(report.selection);
-  return { change: selection.kind === 'change' ? changeId(selection.value) : undefined, sourceId: text(source.key), sourceUid: uid(intent.slice('urn:atomic:intent:'.length)) };
+  return {
+    change: selection.kind === 'change' ? changeId(selection.value) : undefined,
+    view: selection.kind === 'view' ? text(selection.value) : undefined,
+    sourceId: text(source.key),
+    sourceUid: uid(intent.slice('urn:atomic:intent:'.length)),
+  };
 }
 /** Display-only JSON. Unsafe integer values are never displayed as rounded facts.
  * Original opaque subject/detail bytes are retained separately for transport/export.
@@ -71,12 +102,22 @@ function resultText(value: unknown): string {
 function projectSubject(subject: Obj, pair: SourcePair, subjectRef: string, exact: string): DraftReviewSnapshot {
   if (subject.schema !== 'atomic.review-workflow.v3') fail('unsupported source review schema');
   const bound = subjectPair(subject);
-  if (bound.change !== pair.change || bound.sourceUid !== pair.sourceUid) fail('retained source/change pair does not match the selection');
+  const isViewReview = pair.selectionKind === 'view';
+  if (isViewReview) {
+    if (bound.change !== undefined || !bound.view || bound.sourceUid !== pair.sourceUid) fail('retained view-snapshot source review does not match the selection');
+  } else {
+    if (bound.change !== pair.change || bound.sourceUid !== pair.sourceUid) fail('retained source/change pair does not match the selection');
+  }
   const report = obj(subject.report), scope = obj(subject.scope), graph = obj(report.graph), graphScope = obj(graph.scope);
-  if (report.schema_version !== 2 || report.independent_approval !== false || graph.schema !== 'atomic.review-graph.v1') fail('unsupported change review report');
+  if ((report.schema_version !== 2 && report.schema_version !== 3) || report.independent_approval !== false || graph.schema !== 'atomic.review-graph.v1') fail('unsupported change review report');
   for (const key of ['project', 'view', 'view_state', 'source_membership_hash']) if (!text(scope[key]) || scope[key] !== graphScope[key]) fail('subject/report scope pins disagree');
   for (const roots of [scope.selected_roots, graphScope.selected_roots, report.selected_roots]) {
-    const values = strings(roots); if (values.length !== 1 || values[0] !== pair.change) fail('selected root does not match the exact change');
+    const values = strings(roots);
+    if (isViewReview) {
+      if (values.length !== 0) fail('view-snapshot review must not assert selected change roots');
+    } else if (values.length !== 1 || values[0] !== pair.change) {
+      fail('selected root does not match the exact change');
+    }
   }
   if (!/^urn:atomic:review-subject:[A-Z2-7]{52}$/.test(subjectRef)) fail('invalid retained subject reference');
   const work = obj(list(subject.work)[0]), worklist = obj(subject.criterion_review);
@@ -97,15 +138,29 @@ function projectSubject(subject: Obj, pair: SourcePair, subjectRef: string, exac
   const sourceReview: SourceReviewDisplay = { change: pair.change, sourceId: pair.sourceId, sourceUid: pair.sourceUid, sourceStatus: pair.sourceStatus,
     sourceHash: text(work.source_hash), stage: 'preview', subjectRef, signature: 'not-verified', criteria, cards,
     omissions: list(worklist.diagnostics).map(value => { const d = obj(value); return { reference: text(d.reference), reason: text(d.reason) }; }) };
-  const selected = list(report.changes).map(obj).find(c => c.hash === pair.change && c.selected_root === true);
-  if (!selected) fail('selected recorded change is absent from retained evidence');
-  const paths = strings(selected.paths);
-  const signals = sourceReviewAnalysis(report, selected, pair.change, paths, pair.sourceUid);
+
+  let paths: string[];
+  let signals: ReturnType<typeof sourceReviewAnalysis>;
+  const extraWarnings: string[] = [];
+  if (isViewReview) {
+    const viewSnapshot = obj(report.view_snapshot);
+    paths = strings(viewSnapshot.paths);
+    const snapshotSourceRef = text(viewSnapshot.source_ref);
+    signals = sourceReviewAnalysis(report, viewSnapshot, snapshotSourceRef, paths, pair.sourceUid);
+    extraWarnings.push(
+      `Recorded view-snapshot review for ${pair.sourceId} on view "${text(scope.view)}": change ${pair.change.slice(0, 12)} had no recorded governing plan_id, so no change authorship is claimed.`,
+    );
+  } else {
+    const selected = list(report.changes).map(obj).find(c => c.hash === pair.change && c.selected_root === true);
+    if (!selected) fail('selected recorded change is absent from retained evidence');
+    paths = strings(selected.paths);
+    signals = sourceReviewAnalysis(report, selected, pair.change, paths, pair.sourceUid);
+  }
   sourceReview.analysis = signals.analysis;
-  return { view: text(scope.view), state: text(scope.view_state), membership: text(scope.source_membership_hash), sourceRef: pair.change,
+  return { view: text(scope.view), state: text(scope.view_state), membership: text(scope.source_membership_hash), sourceRef: isViewReview ? text(scope.view) : pair.change,
     project: text(scope.project), reportHash: hash(exact), json: exact, paths, excludedPaths: signals.excludedPaths, rules: signals.rules, checks: signals.checks, findings: signals.findings,
     criteria: [], metrics: signals.metrics, measured: signals.measured, risk: signals.risk,
-    passes: [], intents: [], inventoryHash: text(work.source_hash), warnings: [...strings(report.warnings), ...signals.warnings], generatedAt: new Date().toISOString(),
+    passes: [], intents: [], inventoryHash: text(work.source_hash), warnings: [...extraWarnings, ...strings(report.warnings), ...signals.warnings], generatedAt: new Date().toISOString(),
     exportKind: 'source-review-subject', sourceReview };
 }
 
@@ -114,7 +169,8 @@ function readStored(response: Awaited<ReturnType<Client['getReview']>>, pair: So
   if (['atomic.review-workflow.v1', 'atomic.review-workflow.v2'].includes(text(subject.schema))) return undefined; // Retained legacy work is not a new pair review.
   if (subject.schema !== 'atomic.review-workflow.v3') fail('unknown retained review schema; lookup is incomplete');
   const bound = subjectPair(subject);
-  if (bound.sourceUid !== pair.sourceUid || bound.change !== pair.change) return undefined;
+  const matchesScope = pair.selectionKind === 'view' ? bound.change === undefined : bound.change === pair.change;
+  if (bound.sourceUid !== pair.sourceUid || !matchesScope) return undefined;
   const metadata = obj(detail.frontmatter), node = obj(detail.node), status = text(node.status);
   if (detail.intent !== id || metadata.id !== id || node.kind !== 'review' || metadata.kind !== 'review' || metadata.status !== status || metadata.project !== pair.projectKey) fail('stored review identity mismatch');
   const reviewUid = uid(metadata.uid);
@@ -174,7 +230,9 @@ export class SourceReviewOpening {
   async preview(client: Client, key: string, pair: SourcePair): Promise<PreparedSourceReview> {
     const pending = this.pending.get(key); if (pending?.meta) return pending.prepared;
     if (!pending && this.pending.size >= 8) fail('eight previews/opening requests are retained; resolve those before preparing more review work');
-    const response = await client.prepareSourceReview(pair.sourceId, { change: pair.change });
+    const response = pair.selectionKind === 'view'
+      ? await client.prepareSourceReview(pair.sourceId)
+      : await client.prepareSourceReview(pair.sourceId, { change: pair.change });
     const decoded = bundle(response.subject, 'atomic.review.subject.v1');
     const snapshot = projectSubject(obj(decoded.value), pair, text(response.subjectRef), decoded.json);
     if (text(response.reportHash) !== obj(decoded.value).report_hash) fail('prepared native report pins disagree');

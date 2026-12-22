@@ -7,7 +7,7 @@ import { computeFileDiff } from './diffLines';
 import { displayChangeHash } from '../shared/atomicHash';
 import { sourceReviewAnalysis } from './sourceReviewAnalysis';
 import { intentReferences } from '../shared/changeIntentContext';
-import { readIntentGraph } from './intentGraph';
+import { buildViewChangeGraph, readIntentGraph } from './intentGraph';
 
 type Client = Pick<AtomicRepository, 'status' | 'log' | 'change' | 'views' | 'vault'> & Partial<Pick<AtomicRepository, 'generateReview' | 'getReview' | 'inspectReviews'>>;
 type Run = <T>(operation: () => Promise<T>) => Promise<T>;
@@ -102,9 +102,11 @@ export class EvidenceExplorer {
   private async enrichIntentGraph(change: ChangeEvidence, token: number): Promise<void> {
     const refs = intentReferences(change);
     const primary = refs.find((r) => r.governing) || refs[0];
-    if (!primary) return;
     try {
-      const graph = await readIntentGraph(this.repository, primary.id);
+      const intentGraph = primary ? await readIntentGraph(this.repository, primary.id) : undefined;
+      if (token !== this.generation) return;
+      const activeView = this.requestedView || this.state?.view;
+      const graph = await buildViewChangeGraph(this.client, activeView, change.id, intentGraph);
       if (token !== this.generation || !graph) return;
       change.intentGraph = graph;
     } catch { /* Intent graph enrichment is optional; omit cleanly when unavailable. */ }

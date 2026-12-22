@@ -82,6 +82,9 @@ export type IntentGraphData = {
   root: string;
   scope: string;
   summaryTitle: string;
+  viewName?: string;
+  viewChangeIds?: string[];
+  selectedChangeId?: string;
   truncated: boolean;
   counts: { implementing: number; recording: number; dependency: number; reviewed: number };
   notes: string[];

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { Window } from 'happy-dom';
 import { actionDetail, mountAtomicGraph } from '../webview/src/atomicGraphView.ts';
+import { computeTransitiveReduction } from '../webview/src/atomicIntentGraph.ts';
 import { activityGroups, isVaultPath, recordedActivityCount, recordedRequest } from '../webview/src/changeNarrative.ts';
 
 const node = (id, kind, label = id, extra = {}) => ({ id, kind, label, loaded: true, ...extra });
@@ -196,21 +197,37 @@ describe('Reference-led selected-change dashboard', () => {
     expect(vaultOnly.root.querySelector('[data-viz="wc-file-diff"]').textContent).toContain('kind: review');
     vaultOnly.close();
   });
-  test('opens full-screen semantic lineage graph from Open change graph without adding a Graph tab', () => {
+  test('opens full-screen semantic lineage graph in Transitive reduction mode and reveals all relationships on click', () => {
+    // 1. Verify exact transitive reduction removes shortcut edges (c3 -> c1 when c3 -> c2 -> c1 exists)
+    const reduced = computeTransitiveReduction(
+      ['c3', 'c2', 'c1'],
+      [
+        { from: 'c3', to: 'c2', kind: 'directlyDependsOnChange' },
+        { from: 'c2', to: 'c1', kind: 'directlyDependsOnChange' },
+        { from: 'c3', to: 'c1', kind: 'directlyDependsOnChange' },
+      ],
+    );
+    expect(reduced.map((e) => `${e.from}->${e.to}`)).toEqual(['c3->c2', 'c2->c1']);
+
     const sampleGraph = {
       intentId: 'DEMO::lee::1',
       root: 'urn:atomic:intent:root',
-      scope: 'intent_lineage',
-      summaryTitle: 'Intent DEMO::lee::1 — 1 implementing',
+      scope: 'view_last_10_changes',
+      viewName: 'feature',
+      viewChangeIds: ['urn:atomic:change:2', 'urn:atomic:change:1'],
+      selectedChangeId: 'urn:atomic:change:2',
+      summaryTitle: 'feature · last 2 changes (DEMO::lee::1)',
       truncated: false,
-      counts: { implementing: 1, recording: 0, dependency: 0, reviewed: 0 },
-      notes: ['Stored semantic graph facts.'],
+      counts: { implementing: 1, recording: 0, dependency: 1, reviewed: 0 },
+      notes: ['Transitive reduction shows the last 2 change records.'],
       nodes: [
         { id: 'urn:atomic:intent:root', type: 'atomic:FeatureIntent', types: ['atomic:FeatureIntent'], label: 'DEMO::lee::1', summary: 'Add unit tests' },
-        { id: 'urn:atomic:change:1', type: 'atomic:Change', types: ['atomic:Change'], label: 'IYOGPUMGY5TC', summary: 'Recorded change', aiUsage: { costUsd: '0.93', model: 'gemini-4-neon', inputTokens: 1000, outputTokens: 200 } },
+        { id: 'urn:atomic:change:2', type: 'atomic:Change', types: ['atomic:Change'], label: 'IYOGPUMGY5TC', summary: 'Recorded change', aiUsage: { costUsd: '0.93', model: 'gemini-4-neon', inputTokens: 1000, outputTokens: 200 } },
+        { id: 'urn:atomic:change:1', type: 'atomic:Change', types: ['atomic:Change'], label: 'JL247KT5LUKE', summary: 'Earlier change' },
       ],
       edges: [
-        { from: 'urn:atomic:change:1', to: 'urn:atomic:intent:root', kind: 'implementsIntent' },
+        { from: 'urn:atomic:change:2', to: 'urn:atomic:change:1', kind: 'directlyDependsOnChange' },
+        { from: 'urn:atomic:change:2', to: 'urn:atomic:intent:root', kind: 'implementsIntent' },
       ],
     };
     const withGraph = setup(change({ intentGraph: sampleGraph }));
@@ -219,17 +236,24 @@ describe('Reference-led selected-change dashboard', () => {
     withGraph.root.querySelector('[data-action="openIntentGraph"]').click();
     expect(withGraph.sent).toContainEqual({ action: 'openIntentGraph', id: '01'.repeat(32), intentId: 'DEMO::lee::1' });
 
-    // Standalone full-screen panel receives the intentGraph event directly
+    // Standalone full-screen panel starts in Transitive reduction (changes only) and reveals relationships when selected
     withGraph.ui.receive({ type: 'intentGraph', graph: sampleGraph });
-    expect(withGraph.root.querySelector('[data-viz="intent-lineage-graph"]')).not.toBeNull();
-    expect(withGraph.root.querySelector('.ig-stats').textContent).toBe('2 nodes · 1 edges');
+    const shell = withGraph.root.querySelector('[data-viz="intent-lineage-graph"]');
+    expect(shell).not.toBeNull();
+    expect(shell.dataset.graphMode).toBe('transitive_reduction');
+    expect(withGraph.root.querySelector('.ig-stats').textContent).toContain('2 changes · 1 reduced edge');
     const select = withGraph.root.querySelector('#ig-node-select');
-    select.value = 'urn:atomic:change:1';
+    select.value = 'urn:atomic:change:2';
     select.dispatchEvent(new select.ownerDocument.defaultView.Event('change'));
+    expect(withGraph.root.querySelector('.ig-stats').textContent).toContain('2 changes + 1 relationships');
     expect(withGraph.root.querySelector('.ig-det-label').textContent).toBe('IYOGPUMGY5TC');
     expect(withGraph.root.querySelector('.ig-usage-card').textContent).toContain('$0.93 USD');
-    withGraph.root.querySelector('.ig-rel-btn').click();
+    withGraph.root.querySelectorAll('.ig-rel-btn')[1].click();
     expect(withGraph.root.querySelector('.ig-det-label').textContent).toBe('DEMO::lee::1');
+    // Toggle to Full graph mode shows all nodes & edges
+    withGraph.root.querySelector('[data-graph-mode="full"]').click();
+    expect(shell.dataset.graphMode).toBe('full');
+    expect(withGraph.root.querySelector('.ig-stats').textContent).toBe('3 nodes · 2 edges');
     withGraph.close();
   });
 });

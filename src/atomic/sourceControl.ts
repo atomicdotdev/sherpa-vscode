@@ -17,7 +17,7 @@ import type { ReviewRuntime } from './review';
 import { SourceReviewOpening, reviewSources, sourcePair, findSourceReviews, inspectSourceReview, type SourceReviewRecord } from './sourceReview';
 import { AtomicReviewPanel } from './reviewPanel';
 import { AtomicIntentGraphPanel } from './intentGraphPanel';
-import { readIntentGraph } from './intentGraph';
+import { buildViewChangeGraph, readIntentGraph } from './intentGraph';
 import { trackTelemetry } from '../telemetry';
 
 type Consumer = { openRepository(root: string): Promise<AtomicRepository>; resolveRuntime(): unknown };
@@ -230,7 +230,9 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
         targetId = listing.entries.find((e) => e.vaultPath?.includes(uid))?.id || uid;
       }
       if (!targetId) return;
-      const graph = await readIntentGraph(owner.session.root, targetId);
+      const intentGraph = await readIntentGraph(owner.session.root, targetId);
+      const activeView = owner.session.status?.view;
+      const graph = await buildViewChangeGraph(owner.session.client, activeView, undefined, intentGraph);
       if (!graph) {
         void vscode.window.showWarningMessage(`Atomic: could not load intent graph for ${targetId}. Ensure the atomic CLI is on PATH and the repository graph is indexed.`);
         return;
@@ -471,7 +473,12 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
       },
       async (intentId, preloaded) => {
         if (!this.isOwner(owner) || !vscode.workspace.isTrusted) return;
-        const graph = preloaded ?? await readIntentGraph(owner.session.root, intentId);
+        const graph = preloaded ?? await buildViewChangeGraph(
+          owner.session.client,
+          viewName ?? owner.session.status?.view,
+          undefined,
+          await readIntentGraph(owner.session.root, intentId),
+        );
         if (!graph) {
           void vscode.window.showWarningMessage(`Atomic: could not load intent graph for ${intentId}. Ensure the atomic CLI is on PATH and the repository graph is indexed.`);
           return;

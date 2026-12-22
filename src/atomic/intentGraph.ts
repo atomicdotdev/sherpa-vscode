@@ -1,5 +1,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import type { AtomicRepository } from '@atomicdotdev/nodeatomic' with { 'resolution-mode': 'import' };
+import { displayChangeHash } from '../shared/atomicHash';
 import type { IntentGraphData, IntentGraphEdge, IntentGraphNode } from '../shared/atomicEvidence';
 
 const execFileAsync = promisify(execFile);
@@ -7,6 +9,7 @@ const execFileAsync = promisify(execFile);
 const SAFE_INTENT_ID = /^[A-Za-z0-9][A-Za-z0-9:._-]{0,160}$/;
 const MAX_GRAPH_NODES = 250;
 const MAX_GRAPH_EDGES = 600;
+export const VIEW_GRAPH_CHANGE_LIMIT = 10;
 
 function shortenIri(iri: string): string {
   const hash = iri.lastIndexOf('#');
@@ -187,4 +190,158 @@ export async function readIntentGraph(repoRoot: string, intentId: string): Promi
   } catch {
     return undefined;
   }
+}
+
+type ViewGraphClient = Pick<AtomicRepository, 'log' | 'change'>;
+
+function changeUrnFromBytes(bytes: Uint8Array): { urn: string; base32: string; short: string } {
+  const hex = Buffer.from(bytes).toString('hex');
+  const base32 = displayChangeHash(hex);
+  return { urn: `urn:atomic:change:blake3-256:${base32}`, base32, short: base32.slice(0, 12) };
+}
+
+function formatTimestamp(ts: unknown): string | undefined {
+  if (!ts) return undefined;
+  if (typeof ts === 'string' && ts.trim()) return ts.trim();
+  if (typeof ts === 'object' && ts !== null && 'seconds' in ts) {
+    const sec = Number((ts as { seconds?: unknown }).seconds);
+    if (Number.isFinite(sec) && sec > 0) return new Date(sec * 1000).toISOString();
+  }
+  return undefined;
+}
+
+/**
+ * Scope the change graph to at most the last 10 changes in the given view (O(10) RPCs even on
+ * shared views with 1,000+ changes), merging any semantic lineage from `intentGraph`.
+ */
+export async function buildViewChangeGraph(
+  client: ViewGraphClient,
+  viewName: string | undefined,
+  selectedChangeHex?: string,
+  intentGraph?: IntentGraphData,
+): Promise<IntentGraphData | undefined> {
+  const nodesById = new Map<string, IntentGraphNode>();
+  const edges: IntentGraphEdge[] = [];
+  const edgeKeys = new Set<string>();
+  const addEdge = (from: string, to: string, kind: string) => {
+    if (!from || !to || from === to) return;
+    const key = `${from}\0${to}\0${kind}`;
+    if (edgeKeys.has(key)) return;
+    edgeKeys.add(key);
+    edges.push({ from, to, kind });
+  };
+
+  if (intentGraph) {
+    for (const n of intentGraph.nodes) nodesById.set(n.id, n);
+    for (const e of intentGraph.edges) addEdge(e.from, e.to, e.kind);
+  }
+
+  const selectedBase32 = selectedChangeHex ? displayChangeHash(selectedChangeHex) : undefined;
+  const selectedChangeId = selectedBase32 ? `urn:atomic:change:blake3-256:${selectedBase32}` : undefined;
+  const viewChangeIds: string[] = [];
+
+  if (viewName && typeof client.log === 'function' && typeof client.change === 'function') {
+    try {
+      const log = await client.log({ view: viewName, allViews: false, budget: { maxItems: VIEW_GRAPH_CHANGE_LIMIT } });
+      const recentHashes: Uint8Array[] = [];
+      const seenHex = new Set<string>();
+      for (const entry of (log.entries || []).slice(0, VIEW_GRAPH_CHANGE_LIMIT)) {
+        const val = entry?.hash?.value;
+        if (!(val instanceof Uint8Array) || val.length !== 32) continue;
+        const hex = Buffer.from(val).toString('hex');
+        if (seenHex.has(hex)) continue;
+        seenHex.add(hex);
+        recentHashes.push(val);
+      }
+      if (selectedChangeHex && /^[a-f0-9]{64}$/i.test(selectedChangeHex) && !seenHex.has(selectedChangeHex.toLowerCase())) {
+        seenHex.add(selectedChangeHex.toLowerCase());
+        recentHashes.unshift(Uint8Array.from(Buffer.from(selectedChangeHex, 'hex')));
+        if (recentHashes.length > VIEW_GRAPH_CHANGE_LIMIT) recentHashes.pop();
+      }
+
+      const details = await Promise.all(
+        recentHashes.map((hash) => client.change({ hash }).catch(() => undefined)),
+      );
+
+      const pendingDeps: { from: string; depUrn: string }[] = [];
+      for (const detail of details) {
+        const ch = detail?.change;
+        const rawHash = ch?.hash?.value;
+        if (!ch || !(rawHash instanceof Uint8Array) || rawHash.length !== 32) continue;
+        const { urn, base32, short } = changeUrnFromBytes(rawHash);
+        viewChangeIds.push(urn);
+
+        const existing = nodesById.get(urn);
+        const messageLine = typeof ch.message === 'string' ? ch.message.split(/\r?\n/)[0].trim() : undefined;
+        const authors = Array.isArray(ch.authors)
+          ? ch.authors.map((a) => a?.name || a?.email).filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+          : [];
+        const createdAt = formatTimestamp(ch.recordedAt);
+        const depCount = Array.isArray(ch.dependencies) ? ch.dependencies.length : 0;
+
+        if (!existing) {
+          const facts: { key: string; value: string }[] = [
+            { key: 'hash', value: base32 },
+            { key: 'view', value: viewName },
+            { key: 'dependencies', value: String(depCount) },
+          ];
+          if (createdAt) facts.push({ key: 'created at', value: createdAt });
+          if (authors.length) facts.push({ key: 'authors', value: authors.join(', ') });
+          nodesById.set(urn, {
+            id: urn,
+            type: 'atomic:Change',
+            types: ['atomic:Change'],
+            label: short,
+            ...(messageLine ? { summary: messageLine } : {}),
+            source: 'vcs',
+            facts,
+          });
+        }
+
+        for (const dep of ch.dependencies || []) {
+          if (dep?.value instanceof Uint8Array && dep.value.length === 32) {
+            const { urn: depUrn } = changeUrnFromBytes(dep.value);
+            pendingDeps.push({ from: urn, depUrn });
+          }
+        }
+      }
+
+      const viewChangeSet = new Set(viewChangeIds);
+      for (const { from, depUrn } of pendingDeps) {
+        if (viewChangeSet.has(depUrn) || nodesById.has(depUrn)) {
+          addEdge(from, depUrn, 'directlyDependsOnChange');
+        }
+      }
+    } catch { /* Fall back cleanly to intentGraph alone if view log fails. */ }
+  }
+
+  if (!nodesById.size) return undefined;
+
+  const nodes = [...nodesById.values()];
+  const validIds = new Set(nodes.map((n) => n.id));
+  const filteredEdges = edges.filter((e) => validIds.has(e.from) && validIds.has(e.to));
+
+  const viewNote = viewName && viewChangeIds.length
+    ? `Transitive reduction shows the last ${viewChangeIds.length} change ${viewChangeIds.length === 1 ? 'record' : 'records'} in view "${viewName}" (capped at ${VIEW_GRAPH_CHANGE_LIMIT} to stay fast on large shared views). Click any change node to reveal all of its relationships.`
+    : 'Transitive reduction shows change records only. Click any node to reveal all of its relationships.';
+
+  const notes = [viewNote, ...(intentGraph?.notes || [])];
+  const summaryTitle = viewName && viewChangeIds.length
+    ? `${viewName} · last ${viewChangeIds.length} ${viewChangeIds.length === 1 ? 'change' : 'changes'}${intentGraph?.intentId ? ` (${intentGraph.intentId})` : ''}`
+    : intentGraph?.summaryTitle || 'Atomic change graph';
+
+  return {
+    intentId: intentGraph?.intentId || viewName || 'view',
+    root: intentGraph?.root || selectedChangeId || viewChangeIds[0] || nodes[0].id,
+    scope: intentGraph?.scope || 'view_last_10_changes',
+    summaryTitle,
+    ...(viewName ? { viewName } : {}),
+    ...(viewChangeIds.length ? { viewChangeIds } : {}),
+    ...(selectedChangeId ? { selectedChangeId } : {}),
+    truncated: intentGraph?.truncated === true,
+    counts: intentGraph?.counts || { implementing: 0, recording: 0, dependency: 0, reviewed: 0 },
+    notes,
+    nodes,
+    edges: filteredEdges,
+  };
 }

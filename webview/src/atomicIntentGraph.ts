@@ -24,10 +24,62 @@ export const INTENT_GRAPH_COLORS: Record<string, string> = {
   'atomic:View': '#8c2eff',
 };
 
+export type GraphViewMode = 'transitive_reduction' | 'full';
+
+/**
+ * Compute the exact cycle-safe transitive reduction over directed edges within `nodeIds`.
+ * Drops any direct edge (u -> v) whenever v is reachable from u via an alternate path of length >= 2.
+ */
+export function computeTransitiveReduction(nodeIds: string[], edges: IntentGraphEdge[]): IntentGraphEdge[] {
+  const allowed = new Set(nodeIds);
+  const deduped: IntentGraphEdge[] = [];
+  const seen = new Set<string>();
+  const adj = new Map<string, string[]>();
+
+  for (const id of allowed) adj.set(id, []);
+  for (const e of edges) {
+    if (!allowed.has(e.from) || !allowed.has(e.to) || e.from === e.to) continue;
+    const key = `${e.from}\0${e.to}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    deduped.push(e);
+    adj.get(e.from)!.push(e.to);
+  }
+
+  const reachableWithoutDirect = (start: string, target: string): boolean => {
+    const visited = new Set<string>([start]);
+    const queue: string[] = [];
+    for (const next of adj.get(start) || []) {
+      if (next === target) continue; // skip the direct edge start -> target
+      if (!visited.has(next)) {
+        visited.add(next);
+        queue.push(next);
+      }
+    }
+    while (queue.length) {
+      const cur = queue.shift()!;
+      if (cur === target) return true;
+      for (const next of adj.get(cur) || []) {
+        if (!visited.has(next)) {
+          visited.add(next);
+          queue.push(next);
+        }
+      }
+    }
+    return false;
+  };
+
+  return deduped.filter((e) => !reachableWithoutDirect(e.from, e.to));
+}
+
 type SimNode = IntentGraphNode & SimulationNodeDatum & {
   r: number;
   homeX: number;
   homeY: number;
+  fullX: number;
+  fullY: number;
+  trX: number;
+  trY: number;
   targetX: number;
   targetY: number;
   svx: number;
@@ -40,22 +92,23 @@ type SimNode = IntentGraphNode & SimulationNodeDatum & {
   relHint: string;
   pillRect?: { x: number; y: number; w: number; h: number };
 };
-type SimLink = { source: SimNode; target: SimNode; kind: string };
+type SimLink = { source: SimNode; target: SimNode; kind: string; reduced?: boolean };
 
 export type IntentGraphController = {
   destroy(): void;
   resize(): void;
   selectNode(id: string | null): void;
+  setMode(mode: GraphViewMode): void;
 };
 
 function nodeColor(type: string): string {
   return INTENT_GRAPH_COLORS[type] || '#94a3b8';
 }
 
-function nodeRadius(node: IntentGraphNode, isRoot: boolean): number {
-  if (isRoot) return 8.5;
-  if (node.type === 'atomic:Change' || node.type === 'atomic:ReviewIntent' || node.type === 'atomic:FeatureIntent') return 6.5;
-  if (node.type === 'atomic:Task' || node.type === 'atomic:AcceptanceCriterion') return 5.5;
+function nodeRadius(node: IntentGraphNode, isHighlighted: boolean): number {
+  if (isHighlighted) return 8.5;
+  if (node.type === 'atomic:Change' || node.type === 'atomic:ReviewIntent' || node.type === 'atomic:FeatureIntent') return 6.8;
+  if (node.type === 'atomic:Task' || node.type === 'atomic:AcceptanceCriterion') return 5.6;
   return 4.8;
 }
 
@@ -73,9 +126,27 @@ export function mountIntentGraph(
     return item;
   };
 
+  const primaryChangeId = graph.selectedChangeId && graph.nodes.some((n) => n.id === graph.selectedChangeId)
+    ? graph.selectedChangeId
+    : undefined;
+
+  // Determine the scoped <= 10 change records for Transitive Reduction mode
+  const allChangeNodes = graph.nodes.filter((n) => n.type === 'atomic:Change');
+  const changeIdSet = new Set(allChangeNodes.map((n) => n.id));
+  const trChangeIds = (graph.viewChangeIds?.filter((id) => changeIdSet.has(id)) || allChangeNodes.map((n) => n.id)).slice(0, 10);
+  const trChangeIdSet = new Set(trChangeIds);
+  const hasChangeBackbone = trChangeIds.length > 0;
+  let mode: GraphViewMode = hasChangeBackbone ? 'transitive_reduction' : 'full';
+
+  // Compute exact transitive reduction over dependency edges between scoped changes
+  const changeDepEdges = graph.edges.filter((e) => trChangeIdSet.has(e.from) && trChangeIdSet.has(e.to));
+  const reducedChangeEdges = computeTransitiveReduction(trChangeIds, changeDepEdges);
+  const reducedEdgeKeySet = new Set(reducedChangeEdges.map((e) => `${e.from}\0${e.to}`));
+
   container.replaceChildren();
   const rootEl = el('section', undefined, options?.standalone ? 'ig-shell is-standalone' : 'ig-shell');
   rootEl.dataset.viz = 'intent-lineage-graph';
+  rootEl.dataset.graphMode = mode;
   rootEl.setAttribute('aria-label', `Atomic intent graph for ${graph.intentId}`);
 
   // 1. Header Bar
@@ -86,7 +157,21 @@ export function mountIntentGraph(
     el('span', `"${graph.summaryTitle}"`, 'ig-title'),
   );
   const headRight = el('div', undefined, 'ig-header-right');
-  headRight.append(el('span', `${graph.nodes.length} nodes · ${graph.edges.length} edges`, 'ig-stats'));
+  const statsEl = el('span', '', 'ig-stats');
+  headRight.append(statsEl);
+
+  const modeToggle = el('div', undefined, 'ig-mode-toggle');
+  modeToggle.setAttribute('role', 'group');
+  modeToggle.setAttribute('aria-label', 'Graph display mode');
+  const trBtn = el('button', 'Transitive reduction', 'ig-mode-btn');
+  trBtn.type = 'button';
+  trBtn.dataset.graphMode = 'transitive_reduction';
+  const fullBtn = el('button', 'Full graph', 'ig-mode-btn');
+  fullBtn.type = 'button';
+  fullBtn.dataset.graphMode = 'full';
+  modeToggle.append(trBtn, fullBtn);
+  if (hasChangeBackbone) headRight.append(modeToggle);
+
   const fitBtn = el('button', 'Reset view', 'ig-mini-btn');
   fitBtn.type = 'button';
   headRight.append(fitBtn);
@@ -96,7 +181,6 @@ export function mountIntentGraph(
   const split = el('div', undefined, 'ig-split');
   const stage = el('div', undefined, 'ig-stage');
 
-  // Top-left Scope & Evidence Notes overlay
   const notesBox = el('details', undefined, 'ig-notes');
   notesBox.append(el('summary', 'Scope and evidence notes'));
   const notesBody = el('div', undefined, 'ig-notes-body');
@@ -105,11 +189,10 @@ export function mountIntentGraph(
 
   const canvas = el('canvas', undefined, 'ig-canvas');
   canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', `Interactive force-directed semantic lineage graph with ${graph.nodes.length} nodes and ${graph.edges.length} edges`);
+  canvas.setAttribute('aria-label', `Interactive semantic lineage graph with ${graph.nodes.length} total nodes and ${graph.edges.length} edges`);
 
-  const hint = el('div', 'Hover a node to expand titles · Click for details · Scroll to zoom', 'ig-hint');
+  const hint = el('div', '', 'ig-hint');
 
-  // Bottom-right collapsible NODE TYPES legend (matches Scope and evidence notes)
   const legend = el('details', undefined, 'ig-legend');
   legend.append(el('summary', `Node types (${new Set(graph.nodes.map(n => n.type)).size})`, 'ig-legend-title'));
   const legendList = el('div', undefined, 'ig-legend-list');
@@ -144,7 +227,9 @@ export function mountIntentGraph(
   select.append(placeholderOpt);
 
   const sortedForSelect = [...graph.nodes].sort((a, b) =>
-    Number(b.id === graph.root) - Number(a.id === graph.root)
+    Number(b.id === primaryChangeId) - Number(a.id === primaryChangeId)
+    || Number(b.type === 'atomic:Change') - Number(a.type === 'atomic:Change')
+    || Number(b.id === graph.root) - Number(a.id === graph.root)
     || a.type.localeCompare(b.type)
     || a.label.localeCompare(b.label));
   for (const n of sortedForSelect) {
@@ -161,27 +246,36 @@ export function mountIntentGraph(
   rootEl.append(head, split);
   container.append(rootEl);
 
-  // Graph data & resting force layout
+  // Graph data & both resting layouts (Full force cloud + Transitive Reduction topological DAG)
   const simNodes: SimNode[] = graph.nodes.map(n => ({
     ...n,
-    r: nodeRadius(n, n.id === graph.root),
+    r: nodeRadius(n, n.id === primaryChangeId || n.id === graph.root),
     homeX: 0,
     homeY: 0,
+    fullX: 0,
+    fullY: 0,
+    trX: 0,
+    trY: 0,
     targetX: 0,
     targetY: 0,
     svx: 0,
     svy: 0,
     scale: 1,
     targetScale: 1,
-    labelAlpha: n.id === graph.root ? 1 : 0,
-    targetLabelAlpha: n.id === graph.root ? 1 : 0,
+    labelAlpha: 0,
+    targetLabelAlpha: 0,
     labelSide: 'top',
     relHint: '',
   }));
   const byId = new Map(simNodes.map(n => [n.id, n]));
   const simLinks: SimLink[] = graph.edges
     .filter(e => byId.has(e.from) && byId.has(e.to))
-    .map(e => ({ source: byId.get(e.from)!, target: byId.get(e.to)!, kind: e.kind }));
+    .map(e => ({
+      source: byId.get(e.from)!,
+      target: byId.get(e.to)!,
+      kind: e.kind,
+      reduced: reducedEdgeKeySet.has(`${e.from}\0${e.to}`),
+    }));
 
   const outgoingById = new Map<string, { edge: IntentGraphEdge; peer: SimNode }[]>();
   const incomingById = new Map<string, { edge: IntentGraphEdge; peer: SimNode }[]>();
@@ -208,6 +302,7 @@ export function mountIntentGraph(
   const reducedMotion = typeof win.matchMedia === 'function'
     && win.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  // 1) Full-graph force layout
   const simulation = forceSimulation(simNodes)
     .force('link', forceLink<SimNode, SimLink>(simLinks).id(n => n.id).distance(82).strength(0.45))
     .force('charge', forceManyBody().strength(-190).distanceMax(420))
@@ -217,8 +312,78 @@ export function mountIntentGraph(
   simulation.tick(300);
 
   for (const n of simNodes) {
-    n.homeX = n.x ?? width / 2;
-    n.homeY = n.y ?? height / 2;
+    n.fullX = n.x ?? width / 2;
+    n.fullY = n.y ?? height / 2;
+  }
+
+  // 2) Clean topological DAG layout for Transitive Reduction (oldest visible change left -> newest right)
+  const computeTrDagPositions = () => {
+    const depParents = new Map<string, string[]>(trChangeIds.map(id => [id, []]));
+    for (const e of reducedChangeEdges) {
+      depParents.get(e.from)?.push(e.to);
+    }
+    const depth = new Map<string, number>();
+    const visiting = new Set<string>();
+    const depthOf = (id: string): number => {
+      if (depth.has(id)) return depth.get(id)!;
+      if (visiting.has(id)) return 0;
+      visiting.add(id);
+      let d = 0;
+      for (const p of depParents.get(id) || []) {
+        d = Math.max(d, depthOf(p) + 1);
+      }
+      visiting.delete(id);
+      depth.set(id, d);
+      return d;
+    };
+    for (const id of trChangeIds) depthOf(id);
+
+    const layers = new Map<number, string[]>();
+    let maxDepth = 0;
+    for (const id of trChangeIds) {
+      const d = depth.get(id) ?? 0;
+      maxDepth = Math.max(maxDepth, d);
+      const list = layers.get(d) || [];
+      list.push(id);
+      layers.set(d, list);
+    }
+
+    const colSpacing = Math.max(150, Math.min(220, (width - 180) / Math.max(1, maxDepth)));
+    const totalW = maxDepth * colSpacing;
+    const startX = width / 2 - totalW / 2;
+    const rowSpacing = 96;
+
+    for (let d = 0; d <= maxDepth; d++) {
+      const bucket = layers.get(d) || [];
+      const totalH = (bucket.length - 1) * rowSpacing;
+      const startY = height / 2 - totalH / 2;
+      bucket.forEach((id, idx) => {
+        const node = byId.get(id);
+        if (!node) return;
+        node.trX = startX + d * colSpacing;
+        node.trY = startY + idx * rowSpacing;
+      });
+    }
+    // Non-change nodes inherit a sensible resting anchor near their connected change (for smooth bloom-out!)
+    for (const n of simNodes) {
+      if (trChangeIdSet.has(n.id)) continue;
+      const connectedChange = [...(outgoingById.get(n.id) || []), ...(incomingById.get(n.id) || [])]
+        .find((rel) => trChangeIdSet.has(rel.peer.id))?.peer;
+      n.trX = connectedChange ? connectedChange.trX : width / 2;
+      n.trY = connectedChange ? connectedChange.trY : height / 2;
+    }
+  };
+
+  computeTrDagPositions();
+
+  function applyHomeCoordinates() {
+    for (const n of simNodes) {
+      n.homeX = mode === 'transitive_reduction' ? n.trX : n.fullX;
+      n.homeY = mode === 'transitive_reduction' ? n.trY : n.fullY;
+    }
+  }
+  applyHomeCoordinates();
+  for (const n of simNodes) {
     n.x = n.homeX;
     n.y = n.homeY;
     n.targetX = n.homeX;
@@ -249,19 +414,74 @@ export function mountIntentGraph(
   }
 
   function activeHubId(): string | null {
-    return expandedHubId ?? selectedId;
+    // In Transitive Reduction mode, clicking a node expands all relationships (hover stays calm & clean).
+    return mode === 'transitive_reduction' ? selectedId : (expandedHubId ?? selectedId);
+  }
+
+  function visibleNodeIds(): Set<string> {
+    if (mode === 'full') return new Set(simNodes.map(n => n.id));
+    const vis = new Set<string>(trChangeIds);
+    if (selectedId && byId.has(selectedId)) {
+      vis.add(selectedId);
+      for (const rel of neighborEntries(selectedId)) vis.add(rel.peer.id);
+    }
+    return vis;
+  }
+
+  function visibleLinksFor(visNodes: Set<string>): SimLink[] {
+    if (mode === 'full') return simLinks;
+    const out: SimLink[] = [];
+    const seen = new Set<string>();
+    for (const link of simLinks) {
+      const s = link.source.id, t = link.target.id;
+      if (!visNodes.has(s) || !visNodes.has(t)) continue;
+      const isSelectedSpoke = !!selectedId && (s === selectedId || t === selectedId);
+      const isReducedChangeEdge = link.reduced === true && trChangeIdSet.has(s) && trChangeIdSet.has(t);
+      if (!isReducedChangeEdge && !isSelectedSpoke) continue;
+      const key = `${s}\0${t}\0${link.kind}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(link);
+    }
+    return out;
+  }
+
+  function updateChrome() {
+    rootEl.dataset.graphMode = mode;
+    trBtn.setAttribute('aria-pressed', String(mode === 'transitive_reduction'));
+    fullBtn.setAttribute('aria-pressed', String(mode === 'full'));
+    const visNodes = visibleNodeIds();
+    const visLinks = visibleLinksFor(visNodes);
+    if (mode === 'transitive_reduction') {
+      const extraCount = Math.max(0, visNodes.size - trChangeIds.length);
+      const viewTag = graph.viewName ? ` · ${graph.viewName}` : '';
+      statsEl.textContent = extraCount > 0
+        ? `${trChangeIds.length} changes + ${extraCount} relationships · ${visLinks.length} edges${viewTag}`
+        : `${trChangeIds.length} ${trChangeIds.length === 1 ? 'change' : 'changes'} · ${visLinks.length} reduced ${visLinks.length === 1 ? 'edge' : 'edges'}${viewTag}`;
+      hint.textContent = selectedId
+        ? 'Showing all relationships for selected node · Click another node or press Escape to collapse'
+        : 'Transitive reduction (change records only) · Click any change node to reveal all relationships';
+      hint.hidden = false;
+    } else {
+      statsEl.textContent = `${graph.nodes.length} nodes · ${graph.edges.length} edges`;
+      hint.textContent = 'Hover a node to expand titles · Click for details · Scroll to zoom';
+      hint.hidden = !!activeHubId();
+    }
   }
 
   function recomputeTargets(snap = false) {
     const hubId = activeHubId();
     const hub = hubId ? byId.get(hubId) ?? null : null;
+    const visNodes = visibleNodeIds();
 
     if (!hub) {
       for (const n of simNodes) {
         n.targetX = n.homeX;
         n.targetY = n.homeY;
         n.targetScale = 1;
-        n.targetLabelAlpha = n.id === graph.root ? 1 : 0;
+        n.targetLabelAlpha = mode === 'transitive_reduction'
+          ? (trChangeIdSet.has(n.id) ? 1 : 0)
+          : (n.id === graph.root ? 1 : 0);
         n.labelSide = 'top';
         n.relHint = '';
       }
@@ -270,7 +490,6 @@ export function mountIntentGraph(
       const neighbors = neighborEntries(hub.id);
       const neighborMap = new Map(neighbors.map(entry => [entry.peer.id, entry]));
 
-      // Keep the focused hub anchored under the pointer so it never runs away.
       hub.targetX = hub.homeX;
       hub.targetY = hub.homeY;
       hub.targetScale = 1.48;
@@ -282,8 +501,6 @@ export function mountIntentGraph(
       const roomLeft = Math.max(0, hubScreenX - 16);
       const roomRight = Math.max(0, width - hubScreenX - 16);
 
-      // Partition neighbors into left and right fans preserving spatial intuition,
-      // while favoring the roomier side when the hub sits near a viewport edge.
       const left: { peer: SimNode; rel: string; dx: number; dy: number }[] = [];
       const right: { peer: SimNode; rel: string; dx: number; dy: number }[] = [];
       for (const entry of neighbors) {
@@ -308,9 +525,9 @@ export function mountIntentGraph(
 
       const rowStep = 28 / k;
       const maxSideCount = Math.max(left.length, right.length, 1);
-      const baseRx = Math.max(105 / k, Math.min(185 / k, (88 + maxSideCount * 6) / k));
-      const leftRx = Math.min(baseRx, Math.max(58 / k, (roomLeft - 170) / k));
-      const rightRx = Math.min(baseRx, Math.max(58 / k, (roomRight - 170) / k));
+      const baseRx = Math.max(110 / k, Math.min(195 / k, (92 + maxSideCount * 6) / k));
+      const leftRx = Math.min(baseRx, Math.max(60 / k, (roomLeft - 170) / k));
+      const rightRx = Math.min(baseRx, Math.max(60 / k, (roomRight - 170) / k));
       const ry = Math.max(baseRx * 0.85, ((maxSideCount - 1) * rowStep) / 2 + 16 / k);
 
       const layoutSide = (list: typeof left, sign: -1 | 1, sideRx: number) => {
@@ -333,11 +550,17 @@ export function mountIntentGraph(
       layoutSide(left, -1, leftRx);
       layoutSide(right, 1, rightRx);
 
-      // Part non-neighbor nodes smoothly outside the expanded halo so titles sit on clean canvas.
       const clearRx = Math.max(leftRx, rightRx) + 110 / k;
       const clearRy = ry + 48 / k;
       for (const n of simNodes) {
         if (n.id === hub.id || neighborMap.has(n.id)) continue;
+        if (!visNodes.has(n.id)) {
+          n.targetX = n.homeX;
+          n.targetY = n.homeY;
+          n.targetScale = 0.5;
+          n.targetLabelAlpha = 0;
+          continue;
+        }
         const dx = n.homeX - hub.homeX;
         const dy = n.homeY - hub.homeY;
         const ellipDist = Math.hypot(dx / clearRx, dy / clearRy);
@@ -383,7 +606,6 @@ export function mountIntentGraph(
     const STIFFNESS = 0.18;
     const DAMPING = 0.72;
     let settled = true;
-
     for (const n of simNodes) {
       const dx = n.targetX - (n.x ?? n.homeX);
       const dy = n.targetY - (n.y ?? n.homeY);
@@ -397,11 +619,7 @@ export function mountIntentGraph(
       const da = n.targetLabelAlpha - n.labelAlpha;
       n.labelAlpha += da * 0.26;
 
-      if (
-        Math.abs(dx) > 0.15 || Math.abs(dy) > 0.15
-        || Math.abs(n.svx) > 0.08 || Math.abs(n.svy) > 0.08
-        || Math.abs(ds) > 0.01 || Math.abs(da) > 0.015
-      ) {
+      if (Math.abs(dx) > 0.25 || Math.abs(dy) > 0.25 || Math.abs(n.svx) > 0.15 || Math.abs(n.svy) > 0.15 || Math.abs(ds) > 0.01 || Math.abs(da) > 0.015) {
         settled = false;
       } else {
         n.x = n.targetX;
@@ -412,7 +630,6 @@ export function mountIntentGraph(
         n.labelAlpha = n.targetLabelAlpha;
       }
     }
-
     draw();
     if (!settled) ensureAnimating();
   }
@@ -424,7 +641,13 @@ export function mountIntentGraph(
     if (!node) {
       detailBody.append(
         el('p', 'No node selected.', 'ig-empty-title'),
-        el('p', 'Hover any node to spring-expand its connected titles. Click a node to pin it and inspect its details here. Escape or Clear resets selection.', 'ig-empty-copy'),
+        el(
+          'p',
+          mode === 'transitive_reduction'
+            ? `Showing the transitively reduced DAG of the last ${trChangeIds.length} change ${trChangeIds.length === 1 ? 'record' : 'records'}. Click any change node to expand all of its relationships and inspect details.`
+            : 'Click a node to pin its details here. Follow a relationship to inspect its other endpoint. Escape or Clear resets selection.',
+          'ig-empty-copy',
+        ),
       );
       return;
     }
@@ -454,18 +677,14 @@ export function mountIntentGraph(
       }
       if (u.cacheReadTokens) lines.push(['Cache read', u.cacheReadTokens.toLocaleString()]);
       const dl = el('dl', undefined, 'ig-fact-grid');
-      for (const [k, v] of lines) {
-        dl.append(el('dt', k), el('dd', v));
-      }
+      for (const [k, v] of lines) dl.append(el('dt', k), el('dd', v));
       box.append(dl);
       detailBody.append(box);
     }
 
     if (node.facts?.length) {
       const dl = el('dl', undefined, 'ig-fact-grid');
-      for (const f of node.facts) {
-        dl.append(el('dt', f.key), el('dd', f.value));
-      }
+      for (const f of node.facts) dl.append(el('dt', f.key), el('dd', f.value));
       detailBody.append(dl);
     }
 
@@ -478,11 +697,7 @@ export function mountIntentGraph(
         rowBtn.type = 'button';
         const dot = el('span', undefined, 'ig-legend-dot');
         dot.style.backgroundColor = nodeColor(peer.type);
-        rowBtn.append(
-          dot,
-          el('span', edge.kind, 'ig-rel-kind'),
-          el('span', peer.label, 'ig-rel-peer'),
-        );
+        rowBtn.append(dot, el('span', edge.kind, 'ig-rel-kind'), el('span', peer.label, 'ig-rel-peer'));
         rowBtn.addEventListener('click', () => selectNode(peer.id));
         group.append(rowBtn);
       }
@@ -494,18 +709,23 @@ export function mountIntentGraph(
   }
 
   function fitToStage() {
-    if (!simNodes.length) return;
+    const visNodes = visibleNodeIds();
+    const fitList = simNodes.filter(n => visNodes.has(n.id));
+    if (!fitList.length) return;
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-    for (const n of simNodes) {
+    for (const n of fitList) {
       const x = n.homeX, y = n.homeY;
       if (x < minX) minX = x;
       if (x > maxX) maxX = x;
       if (y < minY) minY = y;
       if (y > maxY) maxY = y;
     }
-    const spanX = Math.max(100, maxX - minX + 120);
-    const spanY = Math.max(100, maxY - minY + 120);
-    const scale = Math.min(1.45, Math.max(0.35, Math.min((width - 96) / spanX, (height - 96) / spanY)));
+    const padX = mode === 'transitive_reduction' ? 180 : 120;
+    const padY = mode === 'transitive_reduction' ? 150 : 120;
+    const spanX = Math.max(120, maxX - minX + padX);
+    const spanY = Math.max(120, maxY - minY + padY);
+    const maxScale = mode === 'transitive_reduction' ? 1.15 : 1.45;
+    const scale = Math.min(maxScale, Math.max(0.35, Math.min((width - 80) / spanX, (height - 80) / spanY)));
     const cx = (minX + maxX) / 2;
     const cy = (minY + maxY) / 2;
     transform = zoomIdentity.translate(width / 2 - cx * scale, height / 2 - cy * scale).scale(scale);
@@ -538,52 +758,79 @@ export function mountIntentGraph(
 
     const hubId = activeHubId();
     const activeNeighbors = neighborSet(hubId);
+    const visNodes = visibleNodeIds();
+    const visLinks = visibleLinksFor(visNodes);
 
     context.save();
     context.translate(transform.x, transform.y);
     context.scale(transform.k, transform.k);
 
-    // 1. Draw background edges first, then active spokes on top
+    // 1. Draw visible edges (with crisp arrowheads in Transitive Reduction backbone)
     for (const pass of ['bg', 'fg'] as const) {
-      for (const link of simLinks) {
+      for (const link of visLinks) {
         const s = link.source, t = link.target;
         if (s.x === undefined || s.y === undefined || t.x === undefined || t.y === undefined) continue;
         const isSpoke = !!hubId && (s.id === hubId || t.id === hubId);
         const inFocus = !activeNeighbors || (activeNeighbors.has(s.id) && activeNeighbors.has(t.id));
         if ((pass === 'fg') !== isSpoke) continue;
         const isHighlightedSpoke = isSpoke && hoveredNode && (s.id === hoveredNode.id || t.id === hoveredNode.id) && hoveredNode.id !== hubId;
+        const isTrBackbone = mode === 'transitive_reduction' && !hubId;
+
         context.beginPath();
         context.moveTo(s.x, s.y);
         context.lineTo(t.x, t.y);
         context.strokeStyle = isHighlightedSpoke
           ? '#f4eefe'
-          : inFocus ? nodeColor(s.id === hubId ? t.type : s.type) : '#6d648c';
-        context.globalAlpha = !activeNeighbors ? 0.32
+          : isTrBackbone
+            ? '#ff5a5f'
+            : inFocus ? nodeColor(s.id === hubId ? t.type : s.type) : '#6d648c';
+        context.globalAlpha = isTrBackbone ? 0.65
+          : !activeNeighbors ? 0.34
           : isHighlightedSpoke ? 0.95
-          : isSpoke ? 0.65
+          : isSpoke ? 0.68
           : inFocus ? 0.25
           : 0.08;
-        context.lineWidth = (isHighlightedSpoke ? 2.0 : isSpoke ? 1.3 : 0.85) / Math.max(0.55, transform.k);
+        context.lineWidth = (isHighlightedSpoke ? 2.0 : isTrBackbone ? 1.5 : isSpoke ? 1.3 : 0.85) / Math.max(0.55, transform.k);
         context.stroke();
+
+        // Draw subtle directional chevron along reduced dependency edges (from newer change -> dependency)
+        if (isTrBackbone || (isSpoke && link.kind === 'directlyDependsOnChange')) {
+          const dx = t.x - s.x, dy = t.y - s.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 24) {
+            const ux = dx / dist, uy = dy / dist;
+            const tipX = t.x - ux * (t.r * t.scale + 5 / Math.max(0.55, transform.k));
+            const tipY = t.y - uy * (t.r * t.scale + 5 / Math.max(0.55, transform.k));
+            const arrowLen = 7 / Math.max(0.55, transform.k);
+            const arrowW = 3.5 / Math.max(0.55, transform.k);
+            context.beginPath();
+            context.moveTo(tipX, tipY);
+            context.lineTo(tipX - ux * arrowLen - uy * arrowW, tipY - uy * arrowLen + ux * arrowW);
+            context.lineTo(tipX - ux * arrowLen + uy * arrowW, tipY - uy * arrowLen - ux * arrowW);
+            context.closePath();
+            context.fillStyle = context.strokeStyle;
+            context.fill();
+          }
+        }
       }
     }
 
-    // 2. Draw nodes (dimmed background first, then focused neighbors, then hub)
+    // 2. Draw visible nodes
     const drawDot = (n: SimNode) => {
       const x = n.x ?? n.homeX, y = n.y ?? n.homeY;
       const inFocus = !activeNeighbors || activeNeighbors.has(n.id);
       const isSelected = n.id === selectedId;
       const isHub = n.id === hubId;
       const isHovered = n === hoveredNode;
-      const isRoot = n.id === graph.root;
+      const isPinnedPrimary = n.id === primaryChangeId || n.id === graph.root;
       const r = n.r * n.scale;
 
       context.globalAlpha = inFocus ? 1 : 0.16;
-      if (isHub || isHovered) {
+      if (isHub || isHovered || (mode === 'transitive_reduction' && n.id === primaryChangeId)) {
         context.beginPath();
         context.arc(x, y, r + 5 / Math.max(0.6, transform.k), 0, Math.PI * 2);
         context.fillStyle = nodeColor(n.type);
-        context.globalAlpha = 0.2;
+        context.globalAlpha = 0.22;
         context.fill();
         context.globalAlpha = 1;
       }
@@ -593,30 +840,30 @@ export function mountIntentGraph(
       context.fillStyle = nodeColor(n.type);
       context.fill();
 
-      if (isSelected || isHub || isRoot || isHovered) {
+      if (isSelected || isHub || isPinnedPrimary || isHovered) {
         context.beginPath();
-        context.arc(x, y, r + (isSelected || isHub ? 3.2 : 2.2) / Math.max(0.65, transform.k), 0, Math.PI * 2);
+        context.arc(x, y, r + (isSelected || isHub ? 3.2 : 2.4) / Math.max(0.65, transform.k), 0, Math.PI * 2);
         context.strokeStyle = isSelected ? '#ffffff' : isHovered ? '#f4eefe' : '#ff0a8c';
-        context.lineWidth = (isSelected || isHub ? 1.9 : 1.3) / Math.max(0.65, transform.k);
+        context.lineWidth = (isSelected || isHub ? 1.9 : 1.4) / Math.max(0.65, transform.k);
         context.stroke();
       }
     };
 
-    for (const n of simNodes) if (activeNeighbors && !activeNeighbors.has(n.id)) drawDot(n);
-    for (const n of simNodes) if ((!activeNeighbors || activeNeighbors.has(n.id)) && n.id !== hubId) drawDot(n);
-    if (hubId && byId.has(hubId)) drawDot(byId.get(hubId)!);
+    const visibleList = simNodes.filter(n => visNodes.has(n.id));
+    for (const n of visibleList) if (activeNeighbors && !activeNeighbors.has(n.id)) drawDot(n);
+    for (const n of visibleList) if ((!activeNeighbors || activeNeighbors.has(n.id)) && n.id !== hubId) drawDot(n);
+    if (hubId && visNodes.has(hubId) && byId.has(hubId)) drawDot(byId.get(hubId)!);
 
     context.restore();
 
-    // 3. Draw crisp screen-space pill labels (never scaled to blurry sizes, never colliding)
+    // 3. Draw crisp screen-space pill labels
     context.save();
     for (const n of simNodes) n.pillRect = undefined;
 
-    const labeled = simNodes
+    const labeled = visibleList
       .filter(n => n.labelAlpha > 0.04)
       .sort((a, b) => Number(a.id === hubId || a === hoveredNode) - Number(b.id === hubId || b === hoveredNode));
 
-    // Compute the top of the expanded fan in screen space so the hub title pill floats cleanly above all spokes
     let fanTopScreenY = Infinity;
     if (hubId) {
       for (const n of labeled) {
@@ -646,6 +893,7 @@ export function mountIntentGraph(
       const screenR = n.r * n.scale * transform.k;
       const isHub = n.id === hubId;
       const isHovered = n === hoveredNode;
+      const isTrCard = mode === 'transitive_reduction' && !hubId;
       const fontSize = isHub ? 12 : 11;
       const padX = 8;
       const pillH = isHub ? 24 : 21;
@@ -655,22 +903,19 @@ export function mountIntentGraph(
         ? Math.max(70, sx - gap - 10)
         : n.labelSide === 'right'
           ? Math.max(70, width - (sx + gap) - 10)
-          : Math.max(140, width - 32);
+          : isTrCard ? 168 : Math.max(140, width - 32);
 
       let relTag = !isHub && n.relHint ? n.relHint.replace(/^atomic:/, '') : '';
       let tagW = 0;
       if (relTag) {
         context.font = `500 9.5px "GT America Mono", Menlo, monospace`;
         const measuredTag = context.measureText(relTag).width + 10;
-        if (availW - measuredTag - padX * 2 >= 90) {
-          tagW = measuredTag;
-        } else {
-          relTag = '';
-        }
+        if (availW - measuredTag - padX * 2 >= 90) tagW = measuredTag;
+        else relTag = '';
       }
 
-      context.font = `${isHub || isHovered ? 600 : 500} ${fontSize}px "GT America Mono", Menlo, monospace`;
-      const maxChars = isHub || isHovered ? 52 : 38;
+      context.font = `${isHub || isHovered || n.id === primaryChangeId ? 600 : 500} ${fontSize}px "GT America Mono", Menlo, monospace`;
+      const maxChars = isHub || isHovered ? 52 : isTrCard ? 18 : 38;
       const clipped = n.label.length > maxChars ? `${n.label.slice(0, maxChars - 1)}…` : n.label;
       const rawTitle = fitText(clipped, Math.max(48, availW - tagW - padX * 2));
       const titleW = context.measureText(rawTitle).width;
@@ -686,8 +931,7 @@ export function mountIntentGraph(
         py = Math.max(8, Math.min(height - pillH - 8, sy - pillH / 2));
       } else {
         px = Math.max(12, Math.min(width - pillW - 12, sx - pillW / 2));
-        const defaultTop = sy - screenR - pillH - 10;
-        // When expanded with neighbors, float the hub pill cleanly above the top spoke so it never covers neighbors
+        const defaultTop = sy - screenR - pillH - 8;
         const clearTop = isHub && Number.isFinite(fanTopScreenY)
           ? Math.min(defaultTop, fanTopScreenY - pillH - 18)
           : defaultTop;
@@ -711,8 +955,8 @@ export function mountIntentGraph(
       roundRectPath(context, px, py, pillW, pillH, 4);
       context.fillStyle = isHub ? 'rgba(18, 10, 48, 0.96)' : isHovered ? 'rgba(24, 14, 62, 0.96)' : 'rgba(11, 6, 34, 0.92)';
       context.fill();
-      context.strokeStyle = isHub || isHovered ? nodeColor(n.type) : `${nodeColor(n.type)}77`;
-      context.lineWidth = isHub || isHovered ? 1.5 : 1;
+      context.strokeStyle = isHub || isHovered || (isTrCard && n.id === primaryChangeId) ? nodeColor(n.type) : `${nodeColor(n.type)}77`;
+      context.lineWidth = isHub || isHovered || (isTrCard && n.id === primaryChangeId) ? 1.5 : 1;
       context.stroke();
 
       context.textBaseline = 'middle';
@@ -740,12 +984,13 @@ export function mountIntentGraph(
   }
 
   function hitTest(px: number, py: number): { node: SimNode; viaPill: boolean } | null {
-    // 1. Check node circles first so moving onto any dot directly expands that node
+    const visNodes = visibleNodeIds();
     const [gx, gy] = transform.invert([px, py]);
     let best: SimNode | null = null;
     let bestDist = Infinity;
     const hitPad = 9 / Math.max(0.5, transform.k);
     for (const n of simNodes) {
+      if (!visNodes.has(n.id)) continue;
       const dx = (n.x ?? n.homeX) - gx, dy = (n.y ?? n.homeY) - gy;
       const d = Math.hypot(dx, dy);
       if (d <= n.r * n.scale + hitPad && d < bestDist) {
@@ -754,19 +999,15 @@ export function mountIntentGraph(
       }
     }
     if (best) return { node: best, viaPill: false };
-    // 2. Check visible screen-space pill labels (reading/clicking a neighbor title keeps the bloom steady)
     for (let i = simNodes.length - 1; i >= 0; i--) {
       const n = simNodes[i];
+      if (!visNodes.has(n.id)) continue;
       const rect = n.pillRect;
       if (rect && n.labelAlpha > 0.35 && px >= rect.x && px <= rect.x + rect.w && py >= rect.y && py <= rect.y + rect.h) {
         return { node: n, viaPill: true };
       }
     }
     return null;
-  }
-
-  function updateHint() {
-    hint.hidden = !!activeHubId();
   }
 
   function cancelCollapse() {
@@ -782,7 +1023,7 @@ export function mountIntentGraph(
       collapseTimer = null;
       if (!hoveredNode && expandedHubId !== selectedId) {
         expandedHubId = selectedId;
-        updateHint();
+        updateChrome();
         recomputeTargets();
       }
     }, 150);
@@ -792,9 +1033,37 @@ export function mountIntentGraph(
     cancelCollapse();
     selectedId = id && byId.has(id) ? id : null;
     expandedHubId = selectedId;
+    // When clicking a node in Transitive Reduction mode, seed newly revealed non-change neighbors at the hub so they bloom outward!
+    if (mode === 'transitive_reduction' && selectedId) {
+      const hub = byId.get(selectedId);
+      if (hub) {
+        for (const rel of neighborEntries(selectedId)) {
+          if (!trChangeIdSet.has(rel.peer.id)) {
+            rel.peer.x = hub.x ?? hub.homeX;
+            rel.peer.y = hub.y ?? hub.homeY;
+            rel.peer.homeX = hub.homeX;
+            rel.peer.homeY = hub.homeY;
+          }
+        }
+      }
+    }
     renderDetails();
-    updateHint();
+    updateChrome();
     recomputeTargets();
+  }
+
+  function setMode(next: GraphViewMode) {
+    if (next === 'transitive_reduction' && !hasChangeBackbone) return;
+    if (mode === next) return;
+    cancelCollapse();
+    mode = next;
+    selectedId = null;
+    expandedHubId = null;
+    hoveredNode = null;
+    applyHomeCoordinates();
+    renderDetails();
+    updateChrome();
+    fitToStage();
   }
 
   function resize() {
@@ -808,6 +1077,8 @@ export function mountIntentGraph(
     canvas.height = Math.round(height * dpr);
     canvas.style.width = `${width}px`;
     canvas.style.height = `${height}px`;
+    computeTrDagPositions();
+    applyHomeCoordinates();
     fitToStage();
   }
 
@@ -831,6 +1102,8 @@ export function mountIntentGraph(
         const [gx, gy] = transform.invert([event.x, event.y]);
         subj.homeX = gx;
         subj.homeY = gy;
+        if (mode === 'transitive_reduction') { subj.trX = gx; subj.trY = gy; }
+        else { subj.fullX = gx; subj.fullY = gy; }
         subj.x = gx;
         subj.y = gy;
         subj.targetX = gx;
@@ -847,37 +1120,32 @@ export function mountIntentGraph(
       hoveredNode = hit?.node ?? null;
       canvas.style.cursor = hit ? 'pointer' : 'grab';
 
+      if (mode === 'transitive_reduction') {
+        draw();
+        return;
+      }
+
       if (hit) {
         cancelCollapse();
         const currentHub = activeHubId();
         const currentSet = neighborSet(currentHub);
-        // Hovering a neighbor's title pill keeps the bloom steady for effortless reading & clicking.
-        // Hovering any node dot directly always expands that node's neighborhood (when nothing is pinned).
         const keepSteady = hit.viaPill && !!currentHub && currentSet?.has(hit.node.id);
         if (!selectedId && !keepSteady && hit.node.id !== expandedHubId) {
           expandedHubId = hit.node.id;
           recomputeTargets();
         }
-        updateHint();
+        updateChrome();
         draw();
       } else {
-        if (!selectedId && expandedHubId) {
-          scheduleCollapse();
-        } else {
-          updateHint();
-          draw();
-        }
+        if (!selectedId && expandedHubId) scheduleCollapse();
+        else { updateChrome(); draw(); }
       }
     });
 
     canvas.addEventListener('mouseleave', () => {
       hoveredNode = null;
-      if (!selectedId && expandedHubId) {
-        scheduleCollapse();
-      } else {
-        updateHint();
-        draw();
-      }
+      if (mode === 'full' && !selectedId && expandedHubId) scheduleCollapse();
+      else { updateChrome(); draw(); }
     });
 
     canvas.addEventListener('click', (event) => {
@@ -887,6 +1155,8 @@ export function mountIntentGraph(
     });
   }
 
+  trBtn.addEventListener('click', () => setMode('transitive_reduction'));
+  fullBtn.addEventListener('click', () => setMode('full'));
   select.addEventListener('change', () => selectNode(select.value || null));
   clearBtn.addEventListener('click', () => selectNode(null));
   fitBtn.addEventListener('click', () => fitToStage());
@@ -903,6 +1173,7 @@ export function mountIntentGraph(
   }
 
   renderDetails();
+  updateChrome();
   resize();
 
   return {
@@ -918,5 +1189,6 @@ export function mountIntentGraph(
     },
     resize,
     selectNode,
+    setMode,
   };
 }

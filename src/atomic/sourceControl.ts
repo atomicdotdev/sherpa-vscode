@@ -14,7 +14,7 @@ import { AtomicDiffEditor } from './diffEditor';
 import { recordedFileDiff, revisionText } from './fileDiff';
 import type { Status } from './model';
 import type { ReviewRuntime } from './review';
-import { SourceReviewOpening, associatedReviewSources, reviewSources, sourcePair, findSourceReviews, inspectSourceReview, type SourceReviewRecord } from './sourceReview';
+import { SourceReviewOpening, associatedReviewSources, reviewSources, sourcePair, findSourceReviews, inspectSourceReview, sourceAttestation, withAttestation, type SourceReviewRecord } from './sourceReview';
 import { readDraftViewReview } from './reviewSnapshot';
 import { AtomicReviewPanel } from './reviewPanel';
 import { AtomicIntentGraphPanel } from './intentGraphPanel';
@@ -497,11 +497,11 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
                     analysis: fresh.snapshot.sourceReview!.analysis,
                   },
                 };
-                this.reviews.show(merged, valid, { ownerKey: key, inspectChange, openLocation, refreshAnalysis, openIntent: () => this.openReviewIntent(owner, pair.sourceUid), openReview: () => this.openReviewIntent(owner, record.uid) });
+                this.reviews.show(withAttestation(merged, await sourceAttestation(owner.session.client, pair.sourceId)), valid, { ownerKey: key, inspectChange, openLocation, refreshAnalysis, openIntent: () => this.openReviewIntent(owner, pair.sourceUid), openReview: () => this.openReviewIntent(owner, record.uid) });
               }),
             );
           };
-          this.reviews.show(record.snapshot, valid, { ownerKey: key, inspectChange, openLocation, refreshAnalysis, openIntent: () => this.openReviewIntent(owner, pair.sourceUid), openReview: () => this.openReviewIntent(owner, record.uid) });
+          this.reviews.show(withAttestation(record.snapshot, await sourceAttestation(owner.session.client, pair.sourceId)), valid, { ownerKey: key, inspectChange, openLocation, refreshAnalysis, openIntent: () => this.openReviewIntent(owner, pair.sourceUid), openReview: () => this.openReviewIntent(owner, record.uid) });
         };
         const existing = await findSourceReviews(owner.session.client, pair, valid);
         if (!valid()) return;
@@ -509,7 +509,7 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
         if (pair.sourceStatus === 'done') throw new Error('The source intent is done, but no retained review matches this exact change. Completion is not inferred and no replacement review was created.');
         const prepared = await this.reviewOpening.preview(owner.session.client, key, pair);
         if (!valid()) return;
-        this.reviews.show(prepared.snapshot, valid, { ownerKey: key, inspectChange, openLocation, openIntent: () => this.openReviewIntent(owner, pair.sourceUid), onClose: () => this.reviewOpening.releasePreview(key, prepared), beginReview: () => owner.session.run(async () => {
+        this.reviews.show(withAttestation(prepared.snapshot, await sourceAttestation(owner.session.client, pair.sourceId)), valid, { ownerKey: key, inspectChange, openLocation, openIntent: () => this.openReviewIntent(owner, pair.sourceUid), onClose: () => this.reviewOpening.releasePreview(key, prepared), beginReview: () => owner.session.run(async () => {
           if (!valid()) return;
           // Recheck absence immediately before an explicitly confirmed mutation.
           const now = await sourcePair(owner.session.client, change, selected.id, selected.uid, selectionKind);

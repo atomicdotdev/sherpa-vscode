@@ -53,6 +53,12 @@ try {
   const state = () => page.evaluate(() => JSON.parse(localStorage.getItem('state')));
   const visible = selector => page.$$eval(selector, els => els.filter(el => el.getClientRects().length > 0).length);
   await page.setViewport({ width: 1700, height: 1000 }); await page.goto(server.url.href); await loaded();
+  // The editor injects its theme as inline custom properties on <html>, which outrank :root rules. A light theme must not reach the tabs of this dark page.
+  const editorTheme = { '--vscode-panelTitle-inactiveForeground': '#616161', '--vscode-panelTitle-activeForeground': '#424242', '--vscode-foreground': '#616161', '--vscode-settings-headerBorder': '#e5e5e5' };
+  await page.evaluate(theme => { for (const [name, value] of Object.entries(theme)) document.documentElement.style.setProperty(name, value); }, editorTheme);
+  assert.deepEqual(await page.$eval('vscode-tab-header', (el, names) => names.map(name => getComputedStyle(el).getPropertyValue(name).trim()), Object.keys(editorTheme).slice(0, 3)),
+    ['#c4b9da', '#f4eefe', '#f4eefe'], 'Tab colours must come from the page, not from the editor theme');
+  await page.evaluate(theme => { for (const name of Object.keys(theme)) document.documentElement.style.removeProperty(name); }, editorTheme);
   if (process.env.ATOMIC_REVIEW_SCREENSHOT) { await page.evaluate(() => document.fonts.ready); await page.screenshot({ path: process.env.ATOMIC_REVIEW_SCREENSHOT, fullPage: true }); }
   assert.equal(await page.$eval('.review-intro h1', el => el.textContent), `Review ${snapshot.view}`);
   assert.equal(await page.$$eval('.source-tabs > vscode-tab-header', els => els.length), 4, 'Draft review must share the exact 4-tab Atomic Review layout');
@@ -352,6 +358,52 @@ try {
   assert.equal(themeCheck.paper, '#0c0726');
   assert.equal(themeCheck.accent, '#ff0a8c');
   assert.ok(themeCheck.minPillContrast >= 4.5, `Expected WCAG AA >= 4.5 contrast, got ${themeCheck.minPillContrast}`);
+
+  // A light editor theme turns the whole page light. Every piece of HTML text is measured against what is painted behind it.
+  await page.evaluate(() => { document.body.className = 'vscode-light'; });
+  const lightCheck = await page.evaluate(() => {
+    const parse = value => { const m = value.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[,\s/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p[3] ?? 1 }; };
+    const over = (top, under) => ({ r: top.r * top.a + under.r * (1 - top.a), g: top.g * top.a + under.g * (1 - top.a), b: top.b * top.a + under.b * (1 - top.a), a: 1 });
+    const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
+    const backdrop = el => {
+      const layers = [];
+      for (let node = el; node; node = node.parentElement || (node.getRootNode() instanceof ShadowRoot ? node.getRootNode().host : null)) {
+        const style = getComputedStyle(node), color = parse(style.backgroundColor), gradient = style.backgroundImage.match(/rgba?\([^)]+\)/);
+        if (gradient) layers.push(parse(gradient[0]));
+        if (color && color.a > 0) layers.push(color);
+        if (layers.at(-1)?.a === 1) break;
+      }
+      return layers.reverse().reduce((under, layer) => over(layer, under), { r: 255, g: 255, b: 255, a: 1 });
+    };
+    const weak = [];
+    const walk = root => {
+      for (const el of root.querySelectorAll('*')) {
+        if (el.shadowRoot) walk(el.shadowRoot);
+        if (el instanceof SVGElement || !el.checkVisibility()) continue;
+        const text = [...el.childNodes].filter(node => node.nodeType === 3).map(node => node.textContent.trim()).join(' ').trim();
+        const color = parse(getComputedStyle(el).color);
+        if (!text || !color) continue;
+        const behind = backdrop(el), ink = over(color, behind), [hi, lo] = [lum(ink), lum(behind)].sort((a, b) => b - a), ratio = (hi + 0.05) / (lo + 0.05);
+        if (ratio < 4.5) weak.push(`${ratio.toFixed(2)} "${text.slice(0, 30)}" .${[...el.classList].join('.')}`);
+      }
+    };
+    walk(document);
+    return {
+      canvas: getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim(),
+      page: getComputedStyle(document.body).backgroundColor,
+      scheme: getComputedStyle(document.documentElement).colorScheme,
+      tab: getComputedStyle(document.querySelector('vscode-tab-header')).getPropertyValue('--vscode-panelTitle-inactiveForeground').trim(),
+      chartText: getComputedStyle(document.querySelector('[data-viz="intent-conformance"] svg text')).fill,
+      weak,
+    };
+  });
+  assert.equal(lightCheck.canvas, '#f7f5fc');
+  assert.equal(lightCheck.page, 'rgb(247, 245, 252)', 'A light editor theme gets a light page');
+  assert.equal(lightCheck.scheme, 'light');
+  assert.equal(lightCheck.tab, '#5b5475', 'Tabs follow the page theme, not the dark one');
+  assert.notEqual(lightCheck.chartText, 'rgb(244, 238, 254)', 'Chart text follows the theme');
+  assert.deepEqual(lightCheck.weak, [], 'Light theme text below WCAG AA 4.5:1');
+  await page.evaluate(() => { document.body.className = ''; });
 
   // Interactive click on Overview footprint segment jumps to Audits + emits review/openLocation
   await click('#source-overview [data-viz="component-treemap"] .footprint-seg');

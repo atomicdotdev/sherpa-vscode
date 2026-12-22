@@ -70,11 +70,11 @@ const SEVERITY_RANK: Record<MetricSeverity, number> = {
 };
 
 const TILE_STYLE: Record<MetricSeverity, { fill: string; stroke: string; dashed?: boolean; kicker: string; title: string; val: string }> = {
-  large: { fill: '#ff3300', stroke: '#ff5c33', kicker: '#3d0a00', title: '#140400', val: '#140400' },
-  notable: { fill: '#f59e0b', stroke: '#fbbf24', kicker: '#3d2200', title: '#140a00', val: '#140a00' },
-  small: { fill: '#6b4c18', stroke: '#8c6523', kicker: '#e2c997', title: '#f8eed6', val: '#f8eed6' },
-  new: { fill: '#3b3286', stroke: '#584cb5', kicker: '#c7c1ff', title: '#f4eefe', val: '#e3dfff' },
-  removed: { fill: '#0e0722', stroke: '#9b2c49', dashed: true, kicker: '#e86886', title: '#ff8ea6', val: '#e86886' },
+  large: { fill: 'var(--red-bg-1)', stroke: 'var(--red-line-5)', kicker: 'var(--on-fill-4)', title: 'var(--on-fill-1)', val: 'var(--on-fill-1)' },
+  notable: { fill: 'var(--amber-bg-4)', stroke: 'var(--amber-line-9)', kicker: 'var(--on-fill-5)', title: 'var(--on-fill-2)', val: 'var(--on-fill-2)' },
+  small: { fill: 'var(--amber-bg-3)', stroke: 'var(--amber-line-3)', kicker: 'var(--amber-text-3)', title: 'var(--amber-text-5)', val: 'var(--amber-text-5)' },
+  new: { fill: 'var(--violet-bg-1)', stroke: 'var(--base-line-10)', kicker: 'var(--violet-text-2)', title: 'var(--base-text-9)', val: 'var(--base-text-8)' },
+  removed: { fill: 'var(--base-bg-5)', stroke: 'var(--red-line-1)', dashed: true, kicker: 'var(--red-text-1)', title: 'var(--red-text-3)', val: 'var(--red-text-1)' },
 };
 
 const PREFERRED_ADD_METRIC_ORDER = ['method_length', 'class_length', 'public_surface', 'dependency_fan_out', 'cyclomatic_complexity'];
@@ -415,7 +415,7 @@ export function MetricsTreemap({ snapshot, onOpenInAudits, onOpenLocation }: Pro
                       height={h}
                       rx={2}
                       fill={style.fill}
-                      stroke={isSelected ? '#ffffff' : style.stroke}
+                      stroke={isSelected ? 'var(--base-line-16)' : style.stroke}
                       strokeWidth={isSelected ? 2.2 : 1.15}
                       strokeDasharray={style.dashed && !isSelected ? '4 3' : undefined}
                     />

@@ -218,7 +218,7 @@ export function ConformanceTrace({ snapshot, onSelectFile, onOpenIntent, onOpenA
               key={col.title}
               x={col.x}
               y={18}
-              fill="#a69cc2"
+              fill="var(--base-text-4)"
               fontSize={10.5}
               fontWeight={600}
               letterSpacing="0.08em"
@@ -237,10 +237,10 @@ export function ConformanceTrace({ snapshot, onSelectFile, onOpenIntent, onOpenA
               const d = `M ${sx} ${sy} C ${sx + dx} ${sy}, ${tx - dx} ${ty}, ${tx} ${ty}`;
               const isSharedWrite = e.kind === 'task_file' && sharedFileIds.has(e.to);
               const stroke = isSharedWrite
-                ? '#f59e0b'
+                ? 'var(--amber-line-7)'
                 : e.kind === 'task_file'
-                  ? '#e11d74'
-                  : '#6d45c2';
+                  ? 'var(--pink-line-7)'
+                  : 'var(--base-line-11)';
               const isHighlighted = !chain || chain.edgeKeys.has(`${e.from}\0${e.to}`);
               return (
                 <path
@@ -260,15 +260,15 @@ export function ConformanceTrace({ snapshot, onSelectFile, onOpenIntent, onOpenA
               const isActive = !chain || chain.nodes.has(item.id);
               const isSelected = selectedId === item.id;
               const stroke = item.unmet
-                ? '#ff4ea8'
+                ? 'var(--pink-line-11)'
                 : item.unlinked
-                  ? '#a69cc2'
+                  ? 'var(--base-line-14)'
                   : item.col === 'file'
-                  ? (item.shared ? '#d9982b' : '#b81c74')
-                  : '#5c3d99';
+                  ? (item.shared ? 'var(--amber-line-8)' : 'var(--pink-line-6)')
+                  : 'var(--base-line-8)';
               const fill = item.col === 'file' && item.shared
-                ? '#161124'
-                : '#0e0828';
+                ? 'var(--base-bg-15)'
+                : 'var(--base-bg-9)';
               const badgeW = item.badge ? item.badge.length * 6.4 + 14 : 0;
               const titleMaxPx = w - 22 - (badgeW ? badgeW + 8 : 0);
               const titleMaxChars = Math.max(10, Math.floor(titleMaxPx / 6.8));
@@ -301,14 +301,14 @@ export function ConformanceTrace({ snapshot, onSelectFile, onOpenIntent, onOpenA
                     height={h}
                     rx={3}
                     fill={fill}
-                    stroke={isSelected ? '#ff0a8c' : stroke}
+                    stroke={isSelected ? 'var(--pink-line-8)' : stroke}
                     strokeWidth={isSelected ? 2 : 1.15}
                     strokeDasharray={item.unlinked && !isSelected ? '4 3' : undefined}
                   />
                   <text
                     x={x + 11}
                     y={y + 22}
-                    fill="#f4eefe"
+                    fill="var(--base-text-9)"
                     fontSize={11.5}
                     fontWeight={600}
                     fontFamily={item.col === 'intent' || item.col === 'file' ? 'var(--code)' : 'var(--sans)'}
@@ -317,11 +317,11 @@ export function ConformanceTrace({ snapshot, onSelectFile, onOpenIntent, onOpenA
                   </text>
                   {item.badge && (
                     <g transform={`translate(${x + w - badgeW - 9}, ${y + 10})`}>
-                      <rect x={0} y={0} width={badgeW} height={16} rx={2} fill="#f59e0b" />
+                      <rect x={0} y={0} width={badgeW} height={16} rx={2} fill="var(--amber-bg-4)" />
                       <text
                         x={badgeW / 2}
                         y={11.5}
-                        fill="#07041a"
+                        fill="var(--on-fill-3)"
                         fontSize={9.2}
                         fontWeight={700}
                         fontFamily="var(--code)"
@@ -335,7 +335,7 @@ export function ConformanceTrace({ snapshot, onSelectFile, onOpenIntent, onOpenA
                   <text
                     x={x + 11}
                     y={y + 40}
-                    fill={item.col === 'file' && item.shared ? '#e8c47a' : '#a69cc2'}
+                    fill={item.col === 'file' && item.shared ? 'var(--amber-text-1)' : 'var(--base-text-4)'}
                     fontSize={10}
                     fontFamily="var(--code)"
                   >

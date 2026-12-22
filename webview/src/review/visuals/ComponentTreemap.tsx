@@ -2,11 +2,11 @@ import type { ReviewDisplay } from '../../../../src/shared/review';
 import { buildTreemapModel } from './visualModels';
 
 const COMPONENT_PALETTES: string[][] = [
-  ['#ff0a8c', '#ff6bb5', '#ffa6d2', '#d90479'], // 1st component (e.g. src): vibrant pink tones
-  ['#4ade80', '#86efac', '#22c55e', '#bbf7d0'], // 2nd component (e.g. tests): bright green tones
-  ['#8c2eff', '#b37aff', '#d8b4fe', '#6b21a8'], // 3rd component: violet tones
-  ['#60a5fa', '#93c5fd', '#3b82f6', '#bfdbfe'], // 4th component: blue tones
-  ['#ffd166', '#ffe299', '#f59e0b', '#fef08a'], // 5th component: amber tones
+  ['var(--series-1-1)', 'var(--series-1-2)', 'var(--series-1-3)', 'var(--series-1-4)'], // 1st component (e.g. src): vibrant pink tones
+  ['var(--series-2-1)', 'var(--series-2-2)', 'var(--series-2-3)', 'var(--series-2-4)'], // 2nd component (e.g. tests): bright green tones
+  ['var(--series-3-1)', 'var(--series-3-2)', 'var(--series-3-3)', 'var(--series-3-4)'], // 3rd component: violet tones
+  ['var(--series-4-1)', 'var(--series-4-2)', 'var(--series-4-3)', 'var(--series-4-4)'], // 4th component: blue tones
+  ['var(--series-5-1)', 'var(--series-5-2)', 'var(--series-5-3)', 'var(--series-5-4)'], // 5th component: amber tones
 ];
 
 export function ComponentTreemap({ snapshot, onSelectFile }: { snapshot: ReviewDisplay; onSelectFile: (path: string) => void }) {

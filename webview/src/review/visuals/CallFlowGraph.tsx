@@ -662,10 +662,10 @@ function CallFlowInteractiveGraph({
           >
             {colMeta.map((cm, i) => (
               <g key={i}>
-                <text x={cm.x} y={18} fill="#d6cde8" fontSize={10} fontWeight={700} letterSpacing="0.06em" fontFamily="var(--code)">
+                <text x={cm.x} y={18} fill="var(--base-text-7)" fontSize={10} fontWeight={700} letterSpacing="0.06em" fontFamily="var(--code)">
                   {cm.title} ({cm.count})
                 </text>
-                <text x={cm.x} y={32} fill="#9c92b8" fontSize={9.2} fontFamily="var(--sans)">
+                <text x={cm.x} y={32} fill="var(--base-text-3)" fontSize={9.2} fontFamily="var(--sans)">
                   {cm.subtitle}
                 </text>
               </g>
@@ -673,10 +673,10 @@ function CallFlowInteractiveGraph({
 
             {noResolvedHeader && (
               <g>
-                <text x={noResolvedHeader.x} y={noResolvedHeader.y} fill="#c4b9da" fontSize={9.5} fontWeight={700} letterSpacing="0.06em" fontFamily="var(--code)">
+                <text x={noResolvedHeader.x} y={noResolvedHeader.y} fill="var(--base-text-5)" fontSize={9.5} fontWeight={700} letterSpacing="0.06em" fontFamily="var(--code)">
                   {noResolvedHeader.text}
                 </text>
-                <text x={noResolvedHeader.x} y={noResolvedHeader.y + 14} fill="#9c92b8" fontSize={9} fontFamily="var(--sans)">
+                <text x={noResolvedHeader.x} y={noResolvedHeader.y + 14} fill="var(--base-text-3)" fontSize={9} fontFamily="var(--sans)">
                   {noResolvedHeader.note}
                 </text>
               </g>
@@ -686,8 +686,8 @@ function CallFlowInteractiveGraph({
             <g>
               {clusters.map((c, i) => (
                 <g key={i}>
-                  <rect x={c.x} y={c.y} width={c.w} height={c.h} rx={2} fill="#0c0723" stroke="#221948" strokeWidth={1} />
-                  <text x={c.x + 9} y={c.y + 15} fill="#8a80a8" fontSize={9} fontFamily="var(--code)">{clip(c.label, 28)}</text>
+                  <rect x={c.x} y={c.y} width={c.w} height={c.h} rx={2} fill="var(--base-bg-6)" stroke="var(--base-line-3)" strokeWidth={1} />
+                  <text x={c.x + 9} y={c.y + 15} fill="var(--base-text-1)" fontSize={9} fontFamily="var(--code)">{clip(c.label, 28)}</text>
                 </g>
               ))}
             </g>
@@ -708,7 +708,7 @@ function CallFlowInteractiveGraph({
                 return (
                   <g key={`mv-${idx}`} className={`svg-edge${faded ? ' faded' : ''}${active ? ' active' : ''}`}>
                     <title>{`Possible move: ${mp.label} removed from ${a.node.path} and added in ${b.node.path}`}</title>
-                    <path d={d} fill="none" stroke="#ffd166" strokeWidth={1.15} strokeDasharray="3 3" opacity={0.75} />
+                    <path d={d} fill="none" stroke="var(--amber-line-10)" strokeWidth={1.15} strokeDasharray="3 3" opacity={0.75} />
                   </g>
                 );
               })}
@@ -719,7 +719,7 @@ function CallFlowInteractiveGraph({
                 const broken = edge.status === 'removed_target' || edge.status === 'inaccessible' || edge.status === 'contract_issue';
                 const added = edge.status === 'added_edge';
                 const removed = edge.status === 'removed_edge';
-                const color = broken ? '#ff4ea8' : added ? '#4ade80' : removed ? '#e04f5f' : '#c4b9da';
+                const color = broken ? 'var(--pink-line-11)' : added ? 'var(--green-line-4)' : removed ? 'var(--red-line-4)' : 'var(--base-line-15)';
                 const inFocus = !focusSet || (focusSet.has(edge.from) && focusSet.has(edge.to));
                 const hoverActive = hoveredId !== null && (edge.from === hoveredId || edge.to === hoveredId);
                 const touchesFocus = validFocusId !== null && (edge.from === validFocusId || edge.to === validFocusId);
@@ -766,8 +766,8 @@ function CallFlowInteractiveGraph({
                     />
                     {edge.label && (broken || removed) && (
                       <>
-                        <rect x={lx - lw / 2} y={ly - 7.5} width={lw} height={15} rx={2} fill={broken ? '#2c1028' : '#130a36'} stroke={color} strokeWidth={0.85} />
-                        <text x={lx} y={ly + 3} fill={broken ? '#ff8ec9' : '#f4eefe'} fontSize={8.5} fontWeight={600} textAnchor="middle" fontFamily="var(--code)">
+                        <rect x={lx - lw / 2} y={ly - 7.5} width={lw} height={15} rx={2} fill={broken ? 'var(--pink-bg-3)' : 'var(--base-bg-20)'} stroke={color} strokeWidth={0.85} />
+                        <text x={lx} y={ly + 3} fill={broken ? 'var(--pink-text-3)' : 'var(--base-text-9)'} fontSize={8.5} fontWeight={600} textAnchor="middle" fontFamily="var(--code)">
                           {edge.label}
                         </text>
                       </>
@@ -787,16 +787,16 @@ function CallFlowInteractiveGraph({
                 const hoverActive = !!hoverNeighbors?.has(node.id);
                 const mv = possibleMove.get(node.id);
                 const isRemoved = node.change === 'removed';
-                const stroke = node.hasIssue ? '#ff4ea8'
-                  : isRemoved ? '#c83b4a'
-                  : node.change === 'added' ? '#4ade80'
-                  : node.change === 'modified' ? '#ff0a8c'
-                  : '#6254c4';
-                const fill = focused ? '#1b1140'
-                  : node.hasIssue ? '#250e28'
-                  : node.change === 'modified' ? '#160b2e'
-                  : node.change === 'added' ? '#0b191d'
-                  : '#0f0a28';
+                const stroke = node.hasIssue ? 'var(--pink-line-11)'
+                  : isRemoved ? 'var(--red-line-3)'
+                  : node.change === 'added' ? 'var(--green-line-4)'
+                  : node.change === 'modified' ? 'var(--pink-line-8)'
+                  : 'var(--base-line-12)';
+                const fill = focused ? 'var(--base-bg-26)'
+                  : node.hasIssue ? 'var(--pink-bg-1)'
+                  : node.change === 'modified' ? 'var(--base-bg-17)'
+                  : node.change === 'added' ? 'var(--green-bg-1)'
+                  : 'var(--base-bg-11)';
                 const displayLabel = node.label === '<module>' ? 'top-level' : node.label;
                 const peerBase = mv ? (mv.peer.path.split('/').pop() || mv.peer.path) : '';
                 const subText = mv
@@ -833,14 +833,14 @@ function CallFlowInteractiveGraph({
                       height={h}
                       rx={2}
                       fill={fill}
-                      stroke={focused ? '#ffffff' : stroke}
+                      stroke={focused ? 'var(--base-line-16)' : stroke}
                       strokeWidth={focused ? 1.9 : 1.15}
                       strokeDasharray={isRemoved && !focused ? '4 3' : undefined}
                     />
                     <text
                       x={x + 10}
                       y={y + 18}
-                      fill={isRemoved ? '#a69cc2' : '#f4eefe'}
+                      fill={isRemoved ? 'var(--base-text-4)' : 'var(--base-text-9)'}
                       fontSize={11}
                       fontWeight={600}
                       fontFamily="var(--code)"
@@ -850,7 +850,7 @@ function CallFlowInteractiveGraph({
                     <text
                       x={x + 10}
                       y={y + 34}
-                      fill={mv ? '#ffd97d' : node.change === 'added' ? '#6ee7b7' : node.change === 'modified' ? '#ff8ec9' : '#9c92b8'}
+                      fill={mv ? 'var(--amber-text-4)' : node.change === 'added' ? 'var(--green-text-2)' : node.change === 'modified' ? 'var(--pink-text-3)' : 'var(--base-text-3)'}
                       fontSize={8.8}
                       fontFamily="var(--code)"
                     >
@@ -858,8 +858,8 @@ function CallFlowInteractiveGraph({
                     </text>
                     {tag && (
                       <g transform={`translate(${x + w - tw - 7}, ${y + 7})`}>
-                        <rect x={0} y={0} width={tw} height={15} rx={2} fill={node.hasIssue || node.signatureChanged ? '#d40075' : '#26144d'} />
-                        <text x={tw / 2} y={10.8} fill="#ffffff" fontSize={8.5} fontWeight={700} textAnchor="middle" fontFamily="var(--code)">
+                        <rect x={0} y={0} width={tw} height={15} rx={2} fill={node.hasIssue || node.signatureChanged ? 'var(--pink-bg-6)' : 'var(--base-bg-34)'} />
+                        <text x={tw / 2} y={10.8} fill={node.hasIssue || node.signatureChanged ? 'var(--on-fill-6)' : 'var(--base-text-10)'} fontSize={8.5} fontWeight={700} textAnchor="middle" fontFamily="var(--code)">
                           {tag}
                         </text>
                       </g>
@@ -870,7 +870,7 @@ function CallFlowInteractiveGraph({
             </g>
 
             {!activeEdges.length && mode === 'broken' && (
-              <text x={W / 2} y={H - 6} fill="#6ee7b7" fontSize={10} textAnchor="middle" fontFamily="var(--code)">
+              <text x={W / 2} y={H - 6} fill="var(--green-text-2)" fontSize={10} textAnchor="middle" fontFamily="var(--code)">
                 No statically bound direct-call contract breaks in this scope.
               </text>
             )}

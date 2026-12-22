@@ -51,12 +51,12 @@ export function MetricDeltas({ snapshot, onSelectFile }: { snapshot: ReviewDispl
 
       <div className="viz-frame">
         <svg className="viz-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${series.title} bar chart`}>
-          <text x={8} y={16} fill="#c4b9da" fontSize={10.5} fontWeight={600}>SUBJECT</text>
-          <text x={zeroX} y={16} fill="#c4b9da" fontSize={10.5} textAnchor={hasNeg ? 'middle' : 'start'}>
+          <text x={8} y={16} fill="var(--base-text-5)" fontSize={10.5} fontWeight={600}>SUBJECT</text>
+          <text x={zeroX} y={16} fill="var(--base-text-5)" fontSize={10.5} textAnchor={hasNeg ? 'middle' : 'start'}>
             {hasNeg ? '− IMPROVED   |   + GREW' : `DELTA / VALUE (${series.unit.toUpperCase()})`}
           </text>
-          <text x={W - 8} y={16} fill="#c4b9da" fontSize={10.5} fontWeight={600} textAnchor="end">BEFORE → AFTER</text>
-          <line x1={zeroX} y1={TOP - 4} x2={zeroX} y2={H - BOT + 2} stroke="#ffffff38" strokeDasharray="3 3" />
+          <text x={W - 8} y={16} fill="var(--base-text-5)" fontSize={10.5} fontWeight={600} textAnchor="end">BEFORE → AFTER</text>
+          <line x1={zeroX} y1={TOP - 4} x2={zeroX} y2={H - BOT + 2} stroke="var(--base-line-19)" strokeDasharray="3 3" />
 
           {rows.map((row, index) => {
             const y = TOP + index * ROW_H;
@@ -65,9 +65,9 @@ export function MetricDeltas({ snapshot, onSelectFile }: { snapshot: ReviewDispl
               : row.status === 'new' ? `New · ${row.after}`
               : row.status === 'removed' ? `Removed · ${row.before}`
               : `${row.before} → ${row.after} (${(row.delta ?? 0) > 0 ? '+' : ''}${row.delta ?? 0})`;
-            const rColor = row.status === 'delta' && (row.delta ?? 0) > 0 ? '#ff8ec9'
-              : (row.status === 'delta' && (row.delta ?? 0) < 0) || row.status === 'removed' ? '#6ee7b7'
-              : row.status === 'new' ? '#d8b4fe' : '#c4b9da';
+            const rColor = row.status === 'delta' && (row.delta ?? 0) > 0 ? 'var(--pink-text-3)'
+              : (row.status === 'delta' && (row.delta ?? 0) < 0) || row.status === 'removed' ? 'var(--green-text-2)'
+              : row.status === 'new' ? 'var(--violet-text-1)' : 'var(--base-text-5)';
 
             return (
               <g
@@ -80,19 +80,19 @@ export function MetricDeltas({ snapshot, onSelectFile }: { snapshot: ReviewDispl
                 onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelectFile(row.path, row.line); } }}
               >
                 <title>{`${row.subject} (${row.path}) · before=${shown(row.before)} · after=${shown(row.after)} · status=${row.status}`}</title>
-                <rect className="row-hit" x={0} y={y} width={W} height={ROW_H - 2} rx={4} fill={index % 2 ? '#ffffff05' : 'transparent'} />
-                <text x={8} y={y + 19} fill="#f4eefe" fontSize={11.5} fontFamily="var(--code)">
+                <rect className="row-hit" x={0} y={y} width={W} height={ROW_H - 2} rx={4} fill={index % 2 ? 'var(--base-bg-41)' : 'transparent'} />
+                <text x={8} y={y + 19} fill="var(--base-text-9)" fontSize={11.5} fontFamily="var(--code)">
                   {clip(row.subject, 29)}
                 </text>
 
                 {row.status === 'unavailable' ? (
                   <>
-                    <rect x={zeroX + 4} y={barY - 1} width={122} height={barH + 2} rx={4} fill="#22183a" stroke="#8c7aa8" strokeDasharray="3 2" />
-                    <text x={zeroX + 10} y={y + 18} fill="#d8b4fe" fontSize={10}>Unavailable (not 0)</text>
+                    <rect x={zeroX + 4} y={barY - 1} width={122} height={barH + 2} rx={4} fill="var(--base-bg-29)" stroke="var(--base-line-13)" strokeDasharray="3 2" />
+                    <text x={zeroX + 10} y={y + 18} fill="var(--violet-text-1)" fontSize={10}>Unavailable (not 0)</text>
                   </>
                 ) : row.status === 'delta' ? (
                   (row.delta ?? 0) > 0 ? (
-                    <rect x={zeroX} y={barY} width={Math.max(4, ((row.delta ?? 0) / maxAbs) * posSpan)} height={barH} rx={3} fill="#ff4ea8" />
+                    <rect x={zeroX} y={barY} width={Math.max(4, ((row.delta ?? 0) / maxAbs) * posSpan)} height={barH} rx={3} fill="var(--pink-bg-10)" />
                   ) : (row.delta ?? 0) < 0 ? (
                     <rect
                       x={zeroX - Math.max(4, (Math.abs(row.delta ?? 0) / maxAbs) * negSpan)}
@@ -100,17 +100,17 @@ export function MetricDeltas({ snapshot, onSelectFile }: { snapshot: ReviewDispl
                       width={Math.max(4, (Math.abs(row.delta ?? 0) / maxAbs) * negSpan)}
                       height={barH}
                       rx={3}
-                      fill="#4ade80"
+                      fill="var(--green-bg-7)"
                     />
                   ) : (
-                    <circle cx={zeroX} cy={barY + barH / 2} r={3.5} fill="#8a82a6" />
+                    <circle cx={zeroX} cy={barY + barH / 2} r={3.5} fill="var(--base-bg-40)" />
                   )
                 ) : row.status === 'new' ? (
-                  <rect x={zeroX} y={barY} width={Math.max(4, ((row.after ?? 0) / maxAbs) * posSpan)} height={barH} rx={3} fill="#8c2eff" />
+                  <rect x={zeroX} y={barY} width={Math.max(4, ((row.after ?? 0) / maxAbs) * posSpan)} height={barH} rx={3} fill="var(--violet-bg-2)" />
                 ) : (
                   (() => {
                     const bw = Math.max(4, ((row.before ?? 0) / maxAbs) * (hasNeg ? negSpan : posSpan));
-                    return <rect x={hasNeg ? zeroX - bw : zeroX} y={barY} width={bw} height={barH} rx={3} fill="#4ade80" />;
+                    return <rect x={hasNeg ? zeroX - bw : zeroX} y={barY} width={bw} height={barH} rx={3} fill="var(--green-bg-7)" />;
                   })()
                 )}
 

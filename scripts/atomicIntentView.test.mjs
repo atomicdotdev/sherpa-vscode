@@ -326,6 +326,25 @@ test('the actual MEO editor preserves the supplied fixture through live/source s
   expect(outgoing).toEqual([]);
 });
 
+test('Open review CTA is shown on source intents and hidden on review intents', () => {
+  const { view: sourceView } = createView();
+  const sourceButtons = [...sourceView.dom.querySelectorAll('.atomic-ticket-hero-actions button')].map(b => b.textContent);
+  expect(sourceButtons).toEqual(['Edit intent', 'Open review', 'Intent graph']);
+
+  const reviewByKind = `---\nentry_type: intent\nkind: review\nuid: 01M8S35CKZ3NC20XEBSR72VMGT\nid: TEST::review::1\ntitle: Review change\nstatus: in_progress\n---\n:::why\nReview recorded change.\n:::\n`;
+  const { view: kindView } = createView({ text: reviewByKind });
+  const kindButtons = [...kindView.dom.querySelectorAll('.atomic-ticket-hero-actions button')].map(b => b.textContent);
+  expect(kindButtons).toEqual(['Edit intent', 'Intent graph']);
+
+  const sourceUid = '01M8T17H8WWBA4Z0YQ3MF9WZ6P';
+  const reference = `urn:atomic:ac:${sourceUid}-ac-1`;
+  const reviewByCard = `---\nentry_type: intent\nuid: 01M8S35CKZ3NC20XEBSR72VMGT\nid: TEST::review::2\ntitle: Review\nstatus: done\n---\n:::task{#review-task status=done criteria=${reference}}\nInspect the original criterion.\n::review-card{intent=urn:atomic:intent:${sourceUid} criterion=${reference} card=pinned result=pin outcome=met}\n:::\n`;
+  const { view: cardView } = createView({ text: reviewByCard, readOnly: true });
+  const cardButtons = [...cardView.dom.querySelectorAll('.atomic-ticket-hero-actions button')].map(b => b.textContent);
+  expect(cardButtons).toEqual(['Edit intent', 'Intent graph']);
+});
+
+
 test('the actual MEO synchronization callback receives only the targeted status edit', async () => {
   const { createEditor } = await import('../webview/src/editor.ts');
   const outgoing = [];

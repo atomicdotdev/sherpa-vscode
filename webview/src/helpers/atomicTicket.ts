@@ -450,7 +450,7 @@ export function createAtomicTicketPanel(
     return section;
   }
 
-  function header(intent: AtomicIntentDocument, rootSections: AtomicDirective[]): HTMLElement {
+  function header(intent: AtomicIntentDocument, rootSections: AtomicDirective[], isReviewIntent: boolean): HTMLElement {
     const headerWrap = element('header', 'atomic-ticket-header');
 
     // 1. Flush Top Breadcrumb Bar
@@ -523,10 +523,12 @@ export function createAtomicTicketPanel(
     editTitle.disabled = view.state.readOnly;
     heroActions.append(editTitle);
 
-    const openReviewBtn = action('Open review', () => {
-      onOpenLink(`atomic-open-review:${encodeURIComponent(intent.id || intent.metadata.uid || 'current')}`);
-    }, 'atomic-ticket-hero-review-btn');
-    heroActions.append(openReviewBtn);
+    if (!isReviewIntent) {
+      const openReviewBtn = action('Open review', () => {
+        onOpenLink(`atomic-open-review:${encodeURIComponent(intent.id || intent.metadata.uid || 'current')}`);
+      }, 'atomic-ticket-hero-review-btn');
+      heroActions.append(openReviewBtn);
+    }
 
     const openGraphBtn = action('Intent graph', () => {
       onOpenLink(`atomic-open-intent-graph:${encodeURIComponent(intent.id || intent.metadata.uid || 'current')}`);
@@ -631,9 +633,10 @@ export function createAtomicTicketPanel(
     const fragment = document.createDocumentFragment();
     const rootSections = intent.directives.filter((item) => item.parentFrom === undefined && item.name !== 'file-ref');
     const isReviewIntent = intent.metadata.kind === 'review'
+      || intent.directives.some(d => d.name === 'review-card')
       || (rootSections.some(d => d.name === 'task' && taskCriteria(d.attributes).length > 0) && !rootSections.some(d => d.name === 'acceptance-criterion'));
 
-    fragment.append(header(intent, rootSections));
+    fragment.append(header(intent, rootSections, isReviewIntent));
     const layout = element('div', 'atomic-ticket-layout');
     const main = element('main', 'atomic-ticket-main');
     for (const [name, label] of SECTIONS) {

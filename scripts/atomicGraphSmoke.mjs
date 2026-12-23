@@ -8,7 +8,7 @@ import { EvidenceExplorer } from '../src/atomic/evidenceExplorer.ts';
 
 const bytes = (n) => new Uint8Array(32).fill(n);
 const files = ['src/greeting.ts', 'src/index.ts', 'tests/greeting.test.ts', 'docs/README.md'];
-const calls = [], snapshots = [], opened = [], diffOpened = [];
+const calls = [], snapshots = [], opened = [], diffOpened = [], reviewOpened = [];
 const viewList = [
   { name: 'main', scope: 2, current: true, changeCount: 1000 },
   { name: 'hello-draft', scope: 1, parent: 'main', changeCount: 1004, ownChangeCount: 4, inheritedChangeCount: 1000 },
@@ -62,6 +62,7 @@ try {
   await page.exposeFunction('__atomicPost', async (message) => {
      if (message?.action === 'openIntent') { opened.push(message); return; }
      if (message?.action === 'openDiff') { if (explorer.fileDiff(message.id, message.path)) diffOpened.push(message); return; }
+     if (message?.action === 'runReview') { reviewOpened.push(message); return; }
     return explorer.handle(message);
   });
   await page.setContent('<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'nonce-fixture\'; style-src \'nonce-fixture\'; base-uri \'none\'; form-action \'none\'"><div id="atomic-graph"></div>');
@@ -97,6 +98,7 @@ try {
    assert.equal(await page.$('aside, canvas, [aria-label="Evidence inspector"]'), null);
 
    phase = 'module by hop blast-radius matrix';
+   await page.click('[data-tab="changed"]');
    await page.click('button.impact-path');
    await page.waitForFunction(() => window.__acknowledged.some((message) => message.action === 'openDiff'));
    assert.deepEqual(diffOpened.at(-1), { action: 'openDiff', id: Buffer.from(bytes(1)).toString('hex'), path: files[0] });
@@ -118,10 +120,24 @@ try {
     await page.click('.blast-footer > button');
 
     phase = 'dashboard hierarchy and raw ledger';
-    assert.equal(await page.$$eval('.dashboard-card', (nodes) => nodes.length), 5);
-    assert.equal(await page.$eval('.request-title', (node) => node.textContent), 'Start work on src/greeting.ts');
+    await page.click('[data-tab="provenance"]');
+    const graphTheme = await page.evaluate(() => {
+      const root = getComputedStyle(document.documentElement);
+      return { canvas: root.getPropertyValue('--canvas').trim(), paper: root.getPropertyValue('--paper').trim(), accent: root.getPropertyValue('--accent').trim() };
+    });
+    assert.deepEqual(graphTheme, { canvas: '#07041a', paper: '#0c0726', accent: '#ff0a8c' });
+    assert.equal(await page.$$eval('.hero-kpi', (nodes) => nodes.length), 4);
+    assert.equal(await page.$$eval('.telemetry-cell', (nodes) => nodes.length), 5);
+    assert.equal(await page.$$eval('.provenance-tab', (nodes) => nodes.length), 3);
+    assert.ok((await page.$$('[data-viz="journey-history"] svg g.duration-bar')).length >= 3);
+    assert.equal(await page.$eval('body', (node) => parseFloat(getComputedStyle(node).fontSize)), 14);
+    await page.click('header button[data-action="runReview"]');
+    await page.waitForFunction(() => window.__acknowledged.some((message) => message.action === 'runReview'));
+    assert.deepEqual(reviewOpened.at(-1), { action: 'runReview', id: Buffer.from(bytes(1)).toString('hex') });
+    assert.equal(await page.$eval('.request-title', (node) => node.textContent), 'Make hello interactive');
+    assert.equal(await page.$eval('.request-text', (node) => node.textContent), 'Start work on src/greeting.ts');
+    assert.equal(await page.$eval('.draft-metrics', (node) => node.hidden), true);
     assert.match(await page.$eval('.trust-state', (node) => node.textContent), /verification incomplete/);
-    assert.equal(await page.$eval('.raw-ledger', (node) => node.open), false);
     if (process.env.ATOMIC_DRAFT_SCREENSHOT) {
       await page.evaluate(() => window.scrollTo(0, 0)); await page.screenshot({ path: process.env.ATOMIC_DRAFT_SCREENSHOT });
     }
@@ -142,10 +158,9 @@ try {
      assert.equal(await page.$eval('.ledger-metadata', (node) => node.open), false);
    await page.setViewport({ width: 360, height: 800 });
    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
-   await page.evaluate(() => { document.querySelector('.raw-ledger').open = false; });
-   await page.focus('.journey-group > summary'); await page.keyboard.press('Enter');
-   assert.equal(await page.$eval('.journey-group', (node) => node.open), true);
+   await page.click('[data-tab="provenance"]');
    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+   await page.click('[data-tab="changed"]');
    await page.click('[data-filter="vault"]');
    assert.match(await page.$eval('.changed-file-list', (node) => node.textContent), /No returned paths/);
    await page.click('[data-filter="all"]');
@@ -164,7 +179,8 @@ try {
      for (const [key, value] of Object.entries(values)) document.documentElement.style.setProperty(key, value);
    });
    await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
-   assert.equal(await page.$eval('.dashboard-card', (node) => getComputedStyle(node).backgroundColor), 'rgb(243, 244, 247)');
+   assert.equal(await page.$eval('.provenance-frame', (node) => getComputedStyle(node).backgroundColor), 'rgb(11, 6, 34)');
+   assert.equal(await page.$eval('body', (node) => getComputedStyle(node).backgroundColor), 'rgb(7, 4, 26)');
    assert.equal(await page.$eval('.blast-cell', (node) => getComputedStyle(node).transitionDuration), '0s');
    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
    if (process.env.ATOMIC_DRAFT_SCREENSHOT) {
@@ -172,10 +188,14 @@ try {
      await page.screenshot({ path: process.env.ATOMIC_DRAFT_SCREENSHOT.replace(/\.png$/, '-light.png'), fullPage: true });
    }
    await page.evaluate(() => { document.documentElement.removeAttribute('style'); });
+   await page.setViewport({ width: 1920, height: 1100 });
+   assert.ok(await page.$eval('.view-overview', (node) => node.getBoundingClientRect().width) > 1800, 'Change webview must fill full viewport width on wide screens');
+   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
    await page.setViewport({ width: 1450, height: 1100 });
   assert.equal(await page.$$eval('img', (nodes) => nodes.length), 0);
 
    phase = 'inline attestation and invalidation';
+    await page.click('[data-tab="trust"]');
     await page.click('details.native-supplement:not(.ledger-metadata) > summary');
    await page.evaluate(() => [...document.querySelectorAll('button')].find((button) => button.textContent === 'Open linked intent').click());
   await page.waitForFunction(() => window.__acknowledged.some((message) => message.action === 'openIntent'));

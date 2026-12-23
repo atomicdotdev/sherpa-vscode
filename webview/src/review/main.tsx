@@ -11,9 +11,12 @@ class ReviewError extends Component<{ children: ReactNode }, { failed: boolean }
 }
 const root = createRoot(document.getElementById('root')!);
 root.render(<p role="status">Loading recorded review evidence…</p>);
+let lastScope: string | null = null;
 window.addEventListener('message', event => {
   if (!isReviewData(event.data)) return;
   const data = event.data;
-  root.render(<ReviewError key={`${data.scope}:${data.revision}`}><ReviewApp key={`${data.scope}:${data.revision}`} data={data} /></ReviewError>);
+  const sameScope = lastScope === data.scope;
+  lastScope = data.scope;
+  root.render(<ReviewError key={`${data.scope}:${data.revision}`}><ReviewApp key={`${data.scope}:${data.revision}`} data={data} preserveTab={sameScope} /></ReviewError>);
 });
 bridge.post({ type: 'review/ready' });

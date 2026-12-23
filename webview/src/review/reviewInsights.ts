@@ -33,7 +33,8 @@ export function observationKind(m: ReviewComparison): 'changed' | 'new' | 'remov
 export function rankedMeasurements(s: ReviewDisplay): ReviewComparison[] {
   const rank = { changed: 0, new: 1, removed: 1, uncompared: 2, unchanged: 3 };
   const priority: Record<string, number> = { method_length: 0, cyclomatic_complexity: 1, parameter_count: 2, nesting_depth: 3, public_surface: 4, dependency_fan_out: 5 };
-  return (s.sourceReview?.analysis?.comparisons || []).filter(m => m.before.status === 'measured' || m.after.status === 'measured')
+  const comps = (s.sourceReview?.analysis ?? s.analysis)?.comparisons || [];
+  return comps.filter(m => m.before.status === 'measured' || m.after.status === 'measured')
     .sort((a, b) => rank[observationKind(a)] - rank[observationKind(b)] || a.path.localeCompare(b.path) || (priority[a.metric] ?? 9) - (priority[b.metric] ?? 9) || a.metric.localeCompare(b.metric));
 }
 export function auditCounts(s: ReviewDisplay) {

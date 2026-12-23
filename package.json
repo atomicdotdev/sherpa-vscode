@@ -115,6 +115,12 @@
         "icon": "$(checklist)"
       },
       {
+        "command": "sherpaAtomic.reviewView",
+        "title": "Atomic: Review View Snapshot",
+        "shortTitle": "Review View",
+        "icon": "$(checklist)"
+      },
+      {
         "command": "sherpaAtomic.refresh",
         "title": "Atomic: Refresh Version Control",
         "icon": "$(refresh)"
@@ -304,6 +310,11 @@
         {
           "command": "sherpaAtomic.reviewChange",
           "when": "view == sherpaAtomic.repository && viewItem == atomicChange",
+          "group": "atomic@1"
+        },
+        {
+          "command": "sherpaAtomic.reviewView",
+          "when": "view == sherpaAtomic.repository && viewItem == atomicDraftView",
           "group": "atomic@1"
         },
         {

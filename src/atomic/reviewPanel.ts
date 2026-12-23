@@ -6,9 +6,9 @@ import { isReviewRequest, type ReviewData } from '../shared/review';
 import { trackTelemetry } from '../telemetry';
 
 export { reviewDashboardHtml as reviewPanelHtml } from './reviewDashboard';
-type ReviewActions = { ownerKey?: string; openReview?: () => Promise<void>; chooseReview?: () => Promise<void>; beginReview?: () => Promise<void>; inspectChange?: () => Promise<void>; onClose?: () => void };
+type ReviewActions = { ownerKey?: string; openReview?: () => Promise<void>; openIntent?: () => Promise<void>; chooseReview?: () => Promise<void>; beginReview?: () => Promise<void>; inspectChange?: () => Promise<void>; refreshAnalysis?: () => Promise<void>; openLocation?: (path: string, line: number, endLine?: number) => Promise<void>; onClose?: () => void };
 type ReviewPanelEntry = { panel: vscode.WebviewPanel; snapshot: DraftReviewSnapshot; valid: () => boolean;
-  actions: ReviewActions; revision: string; data: ReviewData; ready: boolean; opening: boolean; exporting: boolean; choosing: boolean };
+  actions: ReviewActions; revision: string; data: ReviewData; ready: boolean; opening: boolean; exporting: boolean; choosing: boolean; refreshing: boolean };
 
 /** One panel per repository/project/draft/review. No creation, signing or
  * repinning; the host keeps immutable export bytes and fixed-record actions.
@@ -21,7 +21,7 @@ export class AtomicReviewPanel implements vscode.Disposable {
     if (!isValid() || !vscode.workspace.isTrusted) return;
     const key = snapshot.sourceReview ? JSON.stringify([actions.ownerKey || snapshot.project, snapshot.sourceReview.change, snapshot.sourceReview.sourceUid])
       : JSON.stringify([actions.ownerKey || snapshot.project, snapshot.view, snapshot.reviewWork?.uid || 'inspection']);
-    const data = reviewDisplay(snapshot, actions.ownerKey || snapshot.project, { openReview: !!actions.openReview, chooseReview: !!actions.chooseReview, beginReview: !!actions.beginReview, inspectChange: !!actions.inspectChange });
+    const data = reviewDisplay(snapshot, actions.ownerKey || snapshot.project, { openReview: !!actions.openReview, openIntent: !!actions.openIntent, chooseReview: !!actions.chooseReview, beginReview: !!actions.beginReview, inspectChange: !!actions.inspectChange, openLocation: !!actions.openLocation, refreshAnalysis: !!actions.refreshAnalysis });
     const revision = data.revision;
     const previous = this.panels.get(key);
     if (previous) {
@@ -40,7 +40,7 @@ export class AtomicReviewPanel implements vscode.Disposable {
     const assetsRoot = vscode.Uri.joinPath(this.extensionUri, 'dist', 'review');
     const panel = vscode.window.createWebviewPanel('sherpaAtomic.review', snapshot.sourceReview ? `Atomic Review: ${snapshot.sourceReview.sourceId}` : `Atomic Draft Review: ${snapshot.view}`,
       vscode.ViewColumn.Active, { enableScripts: true, enableCommandUris: false, localResourceRoots: [assetsRoot] });
-    const entry: ReviewPanelEntry = { panel, snapshot, valid: isValid, actions, revision, data, ready: false, opening: true, exporting: false, choosing: false };
+    const entry: ReviewPanelEntry = { panel, snapshot, valid: isValid, actions, revision, data, ready: false, opening: true, exporting: false, choosing: false, refreshing: false };
     this.panels.set(key, entry);
     const active = () => this.panels.get(key) === entry && entry.valid() && vscode.workspace.isTrusted;
     const messages = panel.webview.onDidReceiveMessage(async (message: unknown) => {
@@ -56,13 +56,23 @@ export class AtomicReviewPanel implements vscode.Disposable {
         return;
       }
       if (m.revision !== entry.revision || !entry.ready) return;
+      if (m.type === 'review/openLocation') {
+        try {
+          if (entry.actions.openLocation) await entry.actions.openLocation(m.path, m.line, m.endLine);
+        } catch (error) { if (active()) void vscode.window.showErrorMessage(`Atomic review navigation did not complete: ${String(error)}`); }
+        return;
+      }
       const action = m.action;
       try {
         if (action === 'inspectChange' && entry.actions.inspectChange) await entry.actions.inspectChange();
-        else if (action === 'beginReview' && entry.actions.beginReview && !entry.choosing) {
+        else if (action === 'refreshAnalysis' && entry.actions.refreshAnalysis && !entry.refreshing) {
+          entry.refreshing = true;
+          try { await entry.actions.refreshAnalysis(); } finally { entry.refreshing = false; }
+        } else if (action === 'beginReview' && entry.actions.beginReview && !entry.choosing) {
           entry.choosing = true;
           try { await entry.actions.beginReview(); } finally { entry.choosing = false; }
         } else if (action === 'openReview' && entry.actions.openReview) await entry.actions.openReview();
+        else if (action === 'openIntent' && entry.actions.openIntent) await entry.actions.openIntent();
         else if (action === 'chooseReview' && entry.actions.chooseReview && !entry.choosing) {
           entry.choosing = true;
           try { await entry.actions.chooseReview(); } finally { entry.choosing = false; }

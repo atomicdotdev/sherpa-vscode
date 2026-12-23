@@ -1,5 +1,5 @@
 import * as path from 'node:path';
-import { stat, lstat, realpath } from 'node:fs/promises';
+import { stat, lstat, readFile, realpath } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import * as vscode from 'vscode';
 import { RepositorySession, resolveRepositoryPath, isRepositoryFilePath, statusIdentity, statusLabels, summarizeView, viewTreeDescription, partitionRepositoryFiles, type History } from './model';
@@ -11,11 +11,14 @@ import { insertResult, pullResult, pushResult, type OperationResult } from './op
 import { promptSyncIdentity, type SyncIdentityPreviewClient } from './syncIdentity';
 import type { AtomicRepository } from '@atomicdotdev/nodeatomic' with { 'resolution-mode': 'import' };
 import { AtomicDiffEditor } from './diffEditor';
-import { revisionText } from './fileDiff';
+import { recordedFileDiff, revisionText } from './fileDiff';
 import type { Status } from './model';
 import type { ReviewRuntime } from './review';
-import { SourceReviewOpening, reviewSources, sourcePair, findSourceReviews, inspectSourceReview, type SourceReviewRecord } from './sourceReview';
+import { SourceReviewOpening, associatedReviewSources, reviewSources, sourcePair, findSourceReviews, inspectSourceReview, sourceAttestation, withAttestation, type SourceReviewRecord } from './sourceReview';
+import { readDraftViewReview } from './reviewSnapshot';
 import { AtomicReviewPanel } from './reviewPanel';
+import { AtomicIntentGraphPanel } from './intentGraphPanel';
+import { buildViewChangeGraph, readIntentGraph } from './intentGraph';
 import { trackTelemetry } from '../telemetry';
 
 type Consumer = { openRepository(root: string): Promise<AtomicRepository>; resolveRuntime(): unknown };
@@ -48,11 +51,13 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
   private readonly diffs = new AtomicDiffEditor();
   private readonly installGuide = new AtomicInstallGuide();
   private readonly reviews: AtomicReviewPanel;
+  private readonly intentGraphs: AtomicIntentGraphPanel;
   private readonly reviewOpening = new SourceReviewOpening();
 
   constructor(private readonly context: vscode.ExtensionContext) {
     this.reviews = new AtomicReviewPanel(context.extensionUri);
-    this.disposables.push(this.output, this.diffs, this.installGuide, this.reviews, this.reviewOpening,
+    this.intentGraphs = new AtomicIntentGraphPanel(context.extensionUri);
+    this.disposables.push(this.output, this.diffs, this.installGuide, this.reviews, this.intentGraphs, this.reviewOpening,
       vscode.window.registerTreeDataProvider('sherpaAtomic.repository', this),
       vscode.workspace.onDidChangeWorkspaceFolders(() => { void this.discover(); }),
       vscode.workspace.onDidGrantWorkspaceTrust(() => { void this.discover(); })
@@ -162,58 +167,88 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
       const owner = node?.owner, bytes = node?.changeHash;
       if (!owner || !this.isOwner(owner)) return;
       if (node.contextValue !== 'atomicChange' || !(bytes instanceof Uint8Array) || bytes.length !== 32) throw new Error('Select a recorded change in Atomic History & Views to review. View-wide review work is no longer created.');
-      owner.session.client.requireReviewSupport();
-      const change = displayChangeHash(Buffer.from(bytes).toString('hex'));
-      await vscode.window.withProgress(
-        { location: vscode.ProgressLocation.Notification, title: `Atomic: Review change ${change.slice(0, 12)}`, cancellable: false },
-        () => owner.session.run(async () => {
-          const valid = () => this.isOwner(owner) && vscode.workspace.isTrusted;
-          if (!valid()) return;
-          const sources = await reviewSources(owner.session.client, bytes);
-          if (!valid()) return;
-          const selected = sources.length === 1 ? sources[0] : (await vscode.window.showQuickPick(sources.map(source => ({ label: source.id, description: source.title, source })),
-            { title: 'Select the recorded source intent', placeHolder: 'No source intent is inferred from edited files.' }))?.source;
-          if (!selected || !valid()) return;
-          const pair = await sourcePair(owner.session.client, change, selected.id, selected.uid);
-          if (!valid()) return;
-          const key = JSON.stringify([owner.session.root, pair.sourceUid, change]);
-          const inspectChange = async () => { if (valid()) this.openGraph(owner, bytes, node.viewName); };
-          const choose = async (records: SourceReviewRecord[]): Promise<SourceReviewRecord | undefined> => records.length === 1 ? records[0]
-            : (await vscode.window.showQuickPick(records.map(record => ({ label: record.id, description: record.status, record })),
-              { title: 'Choose retained review work for this exact change/intent pair', ignoreFocusOut: true }))?.record;
-          const display = async (record: SourceReviewRecord) => {
-            this.reviewOpening.resolved(key);
-            await inspectSourceReview(owner.session.client, record);
-            if (!valid()) return;
-            this.output.appendLine(`Reopen ${record.status === 'done' ? 'completed' : 'existing'} source review ${record.id} for ${pair.sourceId} / ${change}; no generation or opening`);
-            this.reviews.show(record.snapshot, valid, { ownerKey: key, inspectChange, openReview: () => this.openReviewIntent(owner, record.uid) });
-          };
-          const existing = await findSourceReviews(owner.session.client, pair, valid);
-          if (!valid()) return;
-          if (existing.length) { const record = await choose(existing); if (record && valid()) await display(record); return; }
-          if (pair.sourceStatus === 'done') throw new Error('The source intent is done, but no retained review matches this exact change. Completion is not inferred and no replacement review was created.');
-          const prepared = await this.reviewOpening.preview(owner.session.client, key, pair);
-          if (!valid()) return;
-          this.reviews.show(prepared.snapshot, valid, { ownerKey: key, inspectChange, onClose: () => this.reviewOpening.releasePreview(key, prepared), beginReview: () => owner.session.run(async () => {
-            if (!valid()) return;
-            // Recheck absence immediately before an explicitly confirmed mutation.
-            const now = await sourcePair(owner.session.client, change, selected.id, selected.uid);
-            if (!valid()) return;
-            const found = await findSourceReviews(owner.session.client, now, valid);
-            if (!valid()) return;
-            if (found.length) { const record = await choose(found); if (record && valid()) await display(record); return; }
-            if (now.sourceStatus === 'done') throw new Error('The source intent is now done. Reopen the change to inspect existing review work; no new work was created.');
-            const confirmation = await vscode.window.showWarningMessage(`Start a review for ${pair.sourceId} on change ${change.slice(0, 12)}?`,
-              { modal: true, detail: 'This creates review tasks from the exact displayed evidence. It does not approve, sign, complete, record or push work. If an opening outcome was uncertain, this retries the exact retained request.' }, 'Start review');
-            if (confirmation !== 'Start review' || !valid()) return;
-            const record = await this.reviewOpening.open(owner.session.client, key, prepared);
-            if (valid()) trackTelemetry('sherpa.review_started');
-            if (valid()) await display(record);
-          }) });
-        })
-      );
+      await this.openReviewForChange(owner, bytes, node.viewName);
     };
     command('reviewChange', (node?: Node) => openChangeReview(node));
+    command('reviewView', async (node?: Node) => {
+      this.requireTrusted();
+      const owner = node?.owner, viewName = node?.viewName;
+      if (!owner || !this.isOwner(owner)) return;
+      if (node.contextValue !== 'atomicDraftView' || !viewName) {
+        throw new Error('Select a draft view in Atomic History & Views to inspect a view snapshot.');
+      }
+      await this.openReviewForView(owner, viewName);
+    });
+    command('openReviewForIntent', async (documentUri?: vscode.Uri) => {
+      this.requireTrusted();
+      if (!documentUri) return;
+      const fsPath = documentUri.fsPath;
+      const owner = [...this.repositories.values()].find((repo) => fsPath.startsWith(repo.session.root + path.sep) || fsPath === repo.session.root);
+      if (!owner || !this.isOwner(owner)) {
+        void vscode.window.showWarningMessage('Atomic: open this intent inside a discovered Atomic repository to view its review.');
+        return;
+      }
+      const match = /[\\/]\.vault[\\/]intents[\\/]([0-9A-HJKMNP-TV-Z]{26})[\\/]intent\.md$/i.exec(fsPath);
+      const uid = match?.[1];
+      if (!uid) return;
+      await owner.session.run(async () => {
+        if (!this.isOwner(owner)) return;
+        const listing = await owner.session.client.vault.listIntents();
+        const self = listing.entries.find((e) => e.vaultPath?.includes(uid));
+        const candidates = self?.manifestKind === 'review' && self.id
+          ? [self]
+          : listing.entries.filter((e) => e.manifestKind === 'review').slice(0, 50);
+        for (const candidate of candidates) {
+          if (!candidate.id) continue;
+          try {
+            const rev = await owner.session.client.getReview(candidate.id);
+            if (!rev.detail?.payload) continue;
+            const det = JSON.parse(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(rev.detail.payload)) as Record<string, unknown>;
+            const subj = det.subject as Record<string, unknown> | undefined;
+            const rep = subj?.report as Record<string, unknown> | undefined;
+            const sel = rep?.selection as Record<string, unknown> | undefined;
+            const work = Array.isArray(subj?.work) ? subj.work[0] as Record<string, unknown> | undefined : undefined;
+            const revFm = det.frontmatter as Record<string, unknown> | undefined;
+            const isSelfReview = self?.manifestKind === 'review' && revFm?.uid === uid;
+            const isSourceReview = work?.intent === `urn:atomic:intent:${uid}` || (self?.id && work?.key === self.id);
+            if ((isSelfReview || isSourceReview) && sel?.kind === 'change' && typeof sel?.value === 'string') {
+              const ch = await owner.session.client.change({ prefix: sel.value.slice(0, 12) });
+              if (ch.change?.hash?.value) {
+                await this.openReviewForChange(owner, ch.change.hash.value);
+                return;
+              }
+            }
+          } catch { /* Continue checking candidates. */ }
+        }
+        void vscode.window.showInformationMessage('Atomic: no review found for this intent yet. Run a review from Atomic History & Views on the recorded change.');
+      });
+    });
+    command('openIntentGraph', async (documentUri?: vscode.Uri, intentId?: string) => {
+      this.requireTrusted();
+      if (!documentUri) return;
+      const fsPath = documentUri.fsPath;
+      const owner = [...this.repositories.values()].find((repo) => fsPath.startsWith(repo.session.root + path.sep) || fsPath === repo.session.root);
+      if (!owner || !this.isOwner(owner)) {
+        void vscode.window.showWarningMessage('Atomic: open this intent inside a discovered Atomic repository to view its semantic lineage graph.');
+        return;
+      }
+      const match = /[\\/]\.vault[\\/]intents[\\/]([0-9A-HJKMNP-TV-Z]{26})[\\/]intent\.md$/i.exec(fsPath);
+      const uid = match?.[1];
+      let targetId = typeof intentId === 'string' && intentId && intentId !== 'current' ? intentId : '';
+      if (!targetId && uid) {
+        const listing = await owner.session.client.vault.listIntents();
+        targetId = listing.entries.find((e) => e.vaultPath?.includes(uid))?.id || uid;
+      }
+      if (!targetId) return;
+      const intentGraph = await readIntentGraph(owner.session.root, targetId);
+      const activeView = owner.session.status?.view;
+      const graph = await buildViewChangeGraph(owner.session.client, activeView, undefined, intentGraph);
+      if (!graph) {
+        void vscode.window.showWarningMessage(`Atomic: could not load intent graph for ${targetId}. Ensure the atomic CLI is on PATH and the repository graph is indexed.`);
+        return;
+      }
+      this.intentGraphs.show(owner.session.root, graph);
+    });
     command('showChange', async (owner: RepositoryUI, hash: Uint8Array, viewName?: string) => {
       if (this.isOwner(owner)) this.openGraph(owner, hash, viewName);
     });
@@ -346,11 +381,232 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
     void this.discover();
   }
 
+  private async openReviewForView(owner: RepositoryUI, viewName: string): Promise<void> {
+    this.requireTrusted();
+    if (!this.isOwner(owner) || !viewName.trim()) return;
+    owner.session.client.requireReviewSupport();
+    await vscode.window.withProgress(
+      { location: vscode.ProgressLocation.Notification, title: `Atomic: Review draft view ${viewName}`, cancellable: false },
+      () => owner.session.run(async () => {
+        const valid = () => this.isOwner(owner) && vscode.workspace.isTrusted;
+        if (!valid()) return;
+        let parentView: string | undefined;
+        try {
+          const listing = await owner.session.client.views.list();
+          parentView = listing.views.find(v => v.name === viewName)?.parent || undefined;
+        } catch { /* Fall back to snapshot if view listing is unavailable. */ }
+        if (!valid()) return;
+        const snapshot = await readDraftViewReview(owner.session.client, viewName, parentView ? { parentView } : undefined);
+        if (!valid()) return;
+        const openLocation = async (filePath: string, line: number, endLine?: number) => {
+          if (!valid() || !Number.isSafeInteger(line) || line < 1) return;
+          const absolute = resolveRepositoryPath(owner.session.root, filePath);
+          const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(absolute));
+          const editor = await vscode.window.showTextDocument(doc, { preview: true });
+          const start = Math.max(0, Math.min(doc.lineCount - 1, line - 1));
+          const end = endLine !== undefined ? Math.max(start, Math.min(doc.lineCount - 1, endLine - 1)) : start;
+          const range = new vscode.Range(start, 0, end, doc.lineAt(end).text.length);
+          editor.selection = new vscode.Selection(range.start, range.start);
+          editor.revealRange(range, vscode.TextEditorRevealType.InCenter);
+        };
+        this.output.appendLine(`Opened read-only draft view review for ${viewName}${snapshot.parent ? ` vs ${snapshot.parent}` : ''} (${snapshot.paths.length} paths, ${snapshot.checks.length} checks, ${snapshot.criteria.length} criteria); no review intent created`);
+        this.reviews.show(snapshot, valid, { ownerKey: owner.session.root, openLocation });
+      }),
+    );
+  }
+
+  private async openReviewForChange(owner: RepositoryUI, bytes: Uint8Array, viewName?: string): Promise<void> {
+    this.requireTrusted();
+    if (!this.isOwner(owner) || !(bytes instanceof Uint8Array) || bytes.length !== 32) return;
+    owner.session.client.requireReviewSupport();
+    const change = displayChangeHash(Buffer.from(bytes).toString('hex'));
+    await vscode.window.withProgress(
+      { location: vscode.ProgressLocation.Notification, title: `Atomic: Review change ${change.slice(0, 12)}`, cancellable: false },
+      () => owner.session.run(async () => {
+        const valid = () => this.isOwner(owner) && vscode.workspace.isTrusted;
+        if (!valid()) return;
+        let sources: { id: string; uid: string; title: string }[];
+        let selectionKind: 'change' | 'view' = 'change';
+        try {
+          sources = await reviewSources(owner.session.client, bytes);
+        } catch (err) {
+          if (!String(err).includes('no resolved recorded governing')) throw err;
+          const associated = await associatedReviewSources(owner.session.client, bytes);
+          if (!associated.length) throw err;
+          if (!valid()) return;
+          const target = associated.length === 1
+            ? associated[0]
+            : (await vscode.window.showQuickPick(
+                associated.map(source => ({ label: source.id, description: source.title, detail: 'Associated intent document edited in this change (no recorded plan_id)', source })),
+                { title: 'No recorded governing plan_id — review an associated intent against the view snapshot?', placeHolder: 'Choose an intent to review against the recorded view snapshot (no change authorship claimed).' },
+              ))?.source;
+          if (!target || !valid()) return;
+          if (associated.length === 1) {
+            const actionLabel = `Review ${target.id} (view snapshot)`;
+            const choice = await vscode.window.showInformationMessage(
+              `Change ${change.slice(0, 12)} has no recorded governing plan_id, so Atomic cannot bind a change-level review to it. Open a recorded view-snapshot review for ${target.id} (“${target.title}”) instead?`,
+              { modal: true, detail: 'The change edited this intent document, but its agent turn did not record a plan_id. A view-snapshot review inspects the recorded view without claiming change authorship.' },
+              actionLabel,
+            );
+            if (choice !== actionLabel || !valid()) return;
+          }
+          sources = [target];
+          selectionKind = 'view';
+        }
+        if (!valid()) return;
+        const selected = sources.length === 1 ? sources[0] : (await vscode.window.showQuickPick(sources.map(source => ({ label: source.id, description: source.title, source })),
+          { title: 'Select the recorded source intent', placeHolder: 'No source intent is inferred from edited files.' }))?.source;
+        if (!selected || !valid()) return;
+        const pair = await sourcePair(owner.session.client, change, selected.id, selected.uid, selectionKind);
+        if (!valid()) return;
+        const key = JSON.stringify([owner.session.root, pair.sourceUid, selectionKind === 'view' ? 'view' : change]);
+        const inspectChange = async () => { if (valid()) this.openGraph(owner, bytes, viewName); };
+        const openLocation = async (filePath: string, line: number, endLine?: number) => {
+          if (!valid()) return;
+          await this.openReviewLocation(owner, bytes, filePath, line, endLine);
+        };
+        const choose = async (records: SourceReviewRecord[]): Promise<SourceReviewRecord | undefined> => records.length === 1 ? records[0]
+          : (await vscode.window.showQuickPick(records.map(record => ({ label: record.id, description: record.status, record })),
+            { title: 'Choose retained review work for this exact change/intent pair', ignoreFocusOut: true }))?.record;
+        const display = async (record: SourceReviewRecord) => {
+          this.reviewOpening.resolved(key);
+          await inspectSourceReview(owner.session.client, record);
+          if (!valid()) return;
+          this.output.appendLine(`Reopen ${record.status === 'done' ? 'completed' : 'existing'} source review ${record.id} for ${pair.sourceId} / ${change}; no generation or opening`);
+          const refreshAnalysis = async (): Promise<void> => {
+            await vscode.window.withProgress(
+              { location: vscode.ProgressLocation.Notification, title: `Atomic: Refreshing review analysis for ${change.slice(0, 12)}`, cancellable: false },
+              () => owner.session.run(async () => {
+                if (!valid()) return;
+                const refreshKey = `${key}:refresh`;
+                const fresh = await this.reviewOpening.preview(owner.session.client, refreshKey, pair);
+                this.reviewOpening.releasePreview(refreshKey, fresh);
+                if (!valid()) return;
+                const merged = {
+                  ...record.snapshot,
+                  paths: fresh.snapshot.paths,
+                  excludedPaths: fresh.snapshot.excludedPaths,
+                  rules: fresh.snapshot.rules,
+                  checks: fresh.snapshot.checks,
+                  findings: fresh.snapshot.findings,
+                  metrics: fresh.snapshot.metrics,
+                  measured: fresh.snapshot.measured,
+                  risk: fresh.snapshot.risk,
+                  sourceReview: {
+                    ...record.snapshot.sourceReview!,
+                    analysis: fresh.snapshot.sourceReview!.analysis,
+                  },
+                };
+                this.reviews.show(withAttestation(merged, await sourceAttestation(owner.session.client, pair.sourceId)), valid, { ownerKey: key, inspectChange, openLocation, refreshAnalysis, openIntent: () => this.openReviewIntent(owner, pair.sourceUid), openReview: () => this.openReviewIntent(owner, record.uid) });
+              }),
+            );
+          };
+          this.reviews.show(withAttestation(record.snapshot, await sourceAttestation(owner.session.client, pair.sourceId)), valid, { ownerKey: key, inspectChange, openLocation, refreshAnalysis, openIntent: () => this.openReviewIntent(owner, pair.sourceUid), openReview: () => this.openReviewIntent(owner, record.uid) });
+        };
+        const existing = await findSourceReviews(owner.session.client, pair, valid);
+        if (!valid()) return;
+        if (existing.length) { const record = await choose(existing); if (record && valid()) await display(record); return; }
+        if (pair.sourceStatus === 'done') throw new Error('The source intent is done, but no retained review matches this exact change. Completion is not inferred and no replacement review was created.');
+        const prepared = await this.reviewOpening.preview(owner.session.client, key, pair);
+        if (!valid()) return;
+        this.reviews.show(withAttestation(prepared.snapshot, await sourceAttestation(owner.session.client, pair.sourceId)), valid, { ownerKey: key, inspectChange, openLocation, openIntent: () => this.openReviewIntent(owner, pair.sourceUid), onClose: () => this.reviewOpening.releasePreview(key, prepared), beginReview: () => owner.session.run(async () => {
+          if (!valid()) return;
+          // Recheck absence immediately before an explicitly confirmed mutation.
+          const now = await sourcePair(owner.session.client, change, selected.id, selected.uid, selectionKind);
+          if (!valid()) return;
+          const found = await findSourceReviews(owner.session.client, now, valid);
+          if (!valid()) return;
+          if (found.length) { const record = await choose(found); if (record && valid()) await display(record); return; }
+          if (now.sourceStatus === 'done') throw new Error('The source intent is now done. Reopen the change to inspect existing review work; no new work was created.');
+          const confirmation = await vscode.window.showWarningMessage(`Start a review for ${pair.sourceId} on change ${change.slice(0, 12)}?`,
+            { modal: true, detail: 'This creates review tasks from the exact displayed evidence. It does not approve, sign, complete, record or push work. If an opening outcome was uncertain, this retries the exact retained request.' }, 'Start review');
+          if (confirmation !== 'Start review' || !valid()) return;
+          const record = await this.reviewOpening.open(owner.session.client, key, prepared);
+          if (valid()) trackTelemetry('sherpa.review_started');
+          if (valid()) await display(record);
+        }) });
+      }),
+    );
+  }
+
   private openGraph(owner: RepositoryUI, hash?: Uint8Array, viewName?: string): void {
     this.requireTrusted();
     if (!this.isOwner(owner)) return;
-    owner.graph ??= new AtomicGraphPanel(this.context, owner.session, () => this.isOwner(owner), () => { owner.graph = undefined; }, this.diffs);
+    owner.graph ??= new AtomicGraphPanel(
+      this.context,
+      owner.session,
+      () => this.isOwner(owner),
+      () => { owner.graph = undefined; },
+      this.diffs,
+      async (changeHex, currentView) => {
+        if (!this.isOwner(owner) || !vscode.workspace.isTrusted) return;
+        await this.openReviewForChange(owner, Uint8Array.from(Buffer.from(changeHex, 'hex')), currentView ?? viewName);
+      },
+      async (intentId, preloaded) => {
+        if (!this.isOwner(owner) || !vscode.workspace.isTrusted) return;
+        const graph = preloaded ?? await buildViewChangeGraph(
+          owner.session.client,
+          viewName ?? owner.session.status?.view,
+          undefined,
+          await readIntentGraph(owner.session.root, intentId),
+        );
+        if (!graph) {
+          void vscode.window.showWarningMessage(`Atomic: could not load intent graph for ${intentId}. Ensure the atomic CLI is on PATH and the repository graph is indexed.`);
+          return;
+        }
+        this.intentGraphs.show(owner.session.root, graph);
+      },
+    );
     owner.graph.reveal(hash, viewName ?? owner.session.status?.view);
+  }
+
+  private async openReviewLocation(owner: RepositoryUI, changeHash: Uint8Array, filePath: string, line: number, endLine?: number): Promise<void> {
+    this.requireTrusted();
+    if (!this.isOwner(owner) || !Number.isSafeInteger(line) || line < 1) return;
+    const absolute = resolveRepositoryPath(owner.session.root, filePath);
+    const verifiedWorkspaceFile = async (): Promise<string | undefined> => {
+      try {
+        const info = await lstat(absolute);
+        if (!info.isFile() || info.isSymbolicLink()) return undefined;
+        const [root, canonical] = await Promise.all([realpath(owner.session.root), realpath(absolute)]);
+        resolveRepositoryPath(root, path.relative(root, canonical));
+        return canonical;
+      } catch {
+        return undefined;
+      }
+    };
+    try {
+      const detail = await owner.session.client.change({ hash: changeHash }, { includes: { metadata: true }, includeFileContents: true });
+      if (!this.isOwner(owner) || !vscode.workspace.isTrusted) return;
+      const matched = (detail.fileContents || []).find(entry => entry.path === filePath);
+      if (matched) {
+        const diff = recordedFileDiff(matched);
+        let matchingWorkingFile: vscode.Uri | undefined;
+        if (diff.after !== '') {
+          const canonical = await verifiedWorkspaceFile();
+          if (canonical) {
+            try {
+              // Use the real workspace file:// URI on the right pane whenever on-disk bytes
+              // exactly match the recorded after snapshot so VS Code language features
+              // (Cmd-click Go to Definition, hover types, references) work natively.
+              const onDisk = await readFile(canonical, 'utf8');
+              if (onDisk === diff.after) matchingWorkingFile = vscode.Uri.file(canonical);
+            } catch { /* Fall back to immutable atomic-diff snapshot if unreadable. */ }
+          }
+        }
+        if (!this.isOwner(owner) || !vscode.workspace.isTrusted) return;
+        await this.diffs.change(diff, Buffer.from(changeHash).toString('hex'), line, endLine, matchingWorkingFile);
+        return;
+      }
+    } catch { /* Fall back to verified workspace file navigation when recorded diff bytes are unavailable. */ }
+    const canonical = await verifiedWorkspaceFile();
+    if (!canonical) throw new Error('Target location has no safe existing on-disk file.');
+    this.requireTrusted();
+    if (!this.isOwner(owner)) return;
+    const options: vscode.TextDocumentShowOptions = { preview: true, viewColumn: vscode.ViewColumn.Beside };
+    if (typeof vscode.Range === 'function') options.selection = new vscode.Range(line - 1, 0, line - 1, 0);
+    const editor = await vscode.window.showTextDocument(vscode.Uri.file(canonical), options);
+    if (editor) this.diffs.reveal(editor, line, endLine);
   }
 
   private async openReviewIntent(owner: RepositoryUI, uid: string): Promise<void> {

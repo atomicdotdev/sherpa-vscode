@@ -122,4 +122,76 @@ describe('Retained actionable source-review analysis', () => {
     const corrupt = structuredClone(data); corrupt.snapshot.sourceReview.analysis.comparisons[0].after.value = Infinity;
     expect(isReviewData(corrupt)).toBe(false);
   });
+  test('projects intentCard, tasks, riskModel, call-edge contract flags, unsupportedLanguages, and fileDiffs through the strict DTO', async () => {
+    const { s, a } = await snapshot((r, record) => {
+      const intentUid = record.detail.subject.work[0].intent.split(':').at(-1);
+      r.intents = [{
+        id: 'TEST::author::1',
+        frontmatter: { id: 'TEST::author::1', uid: intentUid, title: 'Extract answer cleanly', status: 'needs-review', priority: 'high' },
+        current_document_criteria_and_tasks: {
+          '@id': `urn:atomic:intent:${intentUid}`,
+          humanKey: 'TEST::author::1',
+          title: 'Extract answer cleanly',
+          status: 'needs-review',
+          priority: 'high',
+          why: 'Keep answer computation reusable and testable.',
+          hasTask: [
+            { '@id': `urn:atomic:task:${intentUid}-1`, text: 'Add answer helper', taskStatus: 'done', satisfies: [`urn:atomic:ac:${intentUid}-ac-1`], touchesFile: ['src/answer.ts', '.vault/intents/ignored/intent.md'] },
+            { '@id': `urn:atomic:task:${intentUid}-2`, text: 'Wire CLI callsite', taskStatus: 'open', satisfies: [], touchesFile: ['src/cli.ts'] },
+          ],
+        },
+      }];
+      r.changes[0].paths.push('scripts/deploy.rb', 'README.md', 'package.json');
+      r.changes[0].diff = [
+        'diff --git a/src/cli.ts b/src/cli.ts',
+        '--- a/src/cli.ts',
+        '+++ b/src/cli.ts',
+        '@@ -1,3 +1,4 @@',
+        ' import { run } from "./run";',
+        '+import { answer } from "./answer";',
+        '-export const old = 1;',
+        ' export const main = () => answer();',
+      ].join('\n');
+      r.graph.risk.model.profile = {
+        name: 'balanced', broad_functions: 50, broad_files: 5, broad_components: 2,
+        api_functions: 20, api_components: 3, api_growth: 10, propagation_callers: 25,
+        propagation_files: 5, moderate_functions: 10, moderate_files: 5, moderate_callers: 5,
+      };
+      r.graph.risk.model.facts = {
+        available: true, production_functions: 2, existing_production_functions: 1,
+        test_support_functions: 0, signature_changes: 1,
+        production_paths: ['src/answer.ts', 'src/cli.ts'], components: ['src'],
+        existing_production_callers: 1, existing_caller_files: 1, outside_change_callers: 0,
+        public_growth: 2, unresolved_references: 2, surface_measurements_complete: true,
+        dependency_growth: null,
+      };
+      r.graph.risk.impact[0].callers_after = [{
+        caller: 'src/cli.ts#<module>', callee: 'src/answer.ts#answer', binding: 'explicit_import',
+        target_present: true, visibility_compatible: false, configuration_dependent: true,
+        location: { path: 'src/cli.ts', start_line: 4, end_line: 4 },
+        declaration: { path: 'src/answer.ts', start_line: 1, end_line: 5 },
+      }];
+    });
+    expect(a.intentCard).toEqual({
+      id: 'urn:atomic:intent:01M8SJD7CYV9EXDCR5K527H6TM',
+      humanKey: 'TEST::author::1',
+      title: 'Extract answer cleanly',
+      description: 'Keep answer computation reusable and testable.',
+      status: 'needs-review',
+      priority: 'high',
+    });
+    expect(a.tasks).toHaveLength(2);
+    expect(a.tasks[0].files).toEqual(['src/answer.ts']);
+    expect(a.tasks[1].files).toEqual(['src/cli.ts']);
+    expect(a.riskModel?.profile.broadFunctions).toBe(50);
+    expect(a.riskModel?.facts.productionPathsCount).toBe(2);
+    expect(a.riskModel?.facts.dependencyGrowth).toBeUndefined();
+    expect(a.impact?.callersAfter[0]).toMatchObject({ targetPresent: true, visibilityCompatible: false, configurationDependent: true });
+    expect(a.unsupportedLanguages?.extensions).toContain('.rb');
+    expect(a.unsupportedLanguages?.samplePaths).not.toContain('README.md');
+    expect(a.unsupportedLanguages?.samplePaths).not.toContain('package.json');
+    expect(a.fileDiffs?.[0]).toMatchObject({ path: 'src/cli.ts', added: 1, removed: 1 });
+    const data = reviewDisplay(s, '/repo', { openReview: true, chooseReview: false, inspectChange: true, openLocation: true });
+    expect(isReviewData(data)).toBe(true);
+  });
 });

@@ -97,8 +97,8 @@ export function mountDependencyGraph(container: HTMLElement, nodes: EvidenceNode
   const context = canvas.getContext('2d')!;
   // Read the editor theme once so strokes and labels follow light/dark themes; node colors keep the CLI palette.
   const themeColor = (name: string, fallback: string) => (win.getComputedStyle(container).getPropertyValue(name) || '').trim() || fallback;
-  const themeForeground = themeColor('--vscode-editor-foreground', '#cccccc');
-  const themeBackground = themeColor('--vscode-editor-background', '#1e1e1e');
+  const themeForeground = themeColor('--atomic-fg', themeColor('--vscode-editor-foreground', '#f4eefe'));
+  const themeBackground = themeColor('--viz-bg', themeColor('--atomic-bg', '#09051f'));
   const labelAll = nodes.length <= 40;
   const data = { ...queryGraphData(nodes, edges), transform: zoomIdentity, destroyed: false, width, height };
   // D3's bound presentation data contains only display DTOs and simulated positions.

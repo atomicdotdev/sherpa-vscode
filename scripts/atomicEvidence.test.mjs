@@ -237,7 +237,8 @@ describe('Draft overview inline evidence', () => {
     expect(root.querySelector('.activity-row')).toBeNull();
     ui.receive({ type: 'selection', selection: changeEvidence(detail(), hex(1)) });
     expect(root.querySelectorAll('.activity-row')).toHaveLength(2);
-    expect(root.querySelector('canvas, svg, aside, [aria-label="Evidence inspector"]')).toBeNull();
+    expect(root.querySelector('canvas, aside, [aria-label="Evidence inspector"]')).toBeNull();
+    expect(root.querySelector('[data-viz="journey-history"] svg')).not.toBeNull();
     expect(root.querySelector('.change-files')).not.toBeNull();
     expect(root.querySelector('.linked-intent').textContent).toContain('Make recorded work understandable.');
     window.happyDOM.abort();

@@ -87,9 +87,19 @@ describe('Display bridge and static shell', () => {
       { ...data, snapshot: { ...data.snapshot, paths: Array(65537).fill('x') } }]) expect(isReviewData(invalid)).toBe(false);
     expect(isReviewRequest({ type: 'review/ready' })).toBe(true);
     expect(isReviewRequest({ type: 'review/action', action: 'exportJson', revision: data.revision })).toBe(true);
+    expect(isReviewRequest({ type: 'review/action', action: 'refreshAnalysis', revision: data.revision })).toBe(true);
+    expect(isReviewRequest({ type: 'review/openLocation', path: 'src/cli.ts', line: 12, revision: data.revision })).toBe(true);
+    expect(isReviewRequest({ type: 'review/openLocation', path: 'src/cli.ts', line: 12, endLine: 24, revision: data.revision })).toBe(true);
     for (const invalid of [null, [], { type: 'review/ready', path: '/x' }, { action: 'exportJson' },
       { type: 'review/action', action: 'approve', revision: data.revision },
-      { type: 'review/action', action: 'openReview', revision: data.revision, id: 'foreign' }]) expect(isReviewRequest(invalid)).toBe(false);
+      { type: 'review/action', action: 'openReview', revision: data.revision, id: 'foreign' },
+      { type: 'review/openLocation', path: '../outside.ts', line: 1, revision: data.revision },
+      { type: 'review/openLocation', path: '/abs/file.ts', line: 1, revision: data.revision },
+      { type: 'review/openLocation', path: 'src/cli.ts', line: 0, revision: data.revision },
+      { type: 'review/openLocation', path: 'src/cli.ts', line: 1.5, revision: data.revision },
+      { type: 'review/openLocation', path: 'src/cli.ts', line: 12, endLine: 11, revision: data.revision },
+      { type: 'review/openLocation', path: 'src/cli.ts', line: 12, endLine: 12.5, revision: data.revision },
+      { type: 'review/openLocation', path: 'src/cli.ts', line: 1, revision: data.revision, extra: true }]) expect(isReviewRequest(invalid)).toBe(false);
   });
 });
 

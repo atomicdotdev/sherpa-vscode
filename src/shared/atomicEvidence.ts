@@ -1,3 +1,5 @@
+import type { ReviewComparison, ReviewFileDiff, ReviewFinding, SourceAnalysis } from './review';
+
 // Presentation-only DTOs. No native objects, byte buffers, service methods, or filesystem access cross this boundary.
 export type EvidenceNode = { id: string; label: string; kind: string; loaded: boolean;
   timestamp?: number; toolName?: string; durationMs?: number; detail?: string };
@@ -51,6 +53,54 @@ export type ProvenanceEvidence = {
   edges: EvidenceEdge[];
   raw?: string;
 };
+export type IntentGraphNode = {
+  id: string;
+  type: string;
+  types: string[];
+  label: string;
+  summary?: string;
+  source?: string;
+  facts?: { key: string; value: string }[];
+  aiUsage?: {
+    costUsd?: string;
+    model?: string;
+    vendor?: string;
+    tool?: string;
+    inputTokens?: number;
+    outputTokens?: number;
+    cacheReadTokens?: number;
+    totalTokens?: number;
+  };
+};
+export type IntentGraphEdge = {
+  from: string;
+  to: string;
+  kind: string;
+};
+export type IntentGraphData = {
+  intentId: string;
+  root: string;
+  scope: string;
+  summaryTitle: string;
+  viewName?: string;
+  viewChangeIds?: string[];
+  selectedChangeId?: string;
+  truncated: boolean;
+  counts: { implementing: number; recording: number; dependency: number; reviewed: number };
+  notes: string[];
+  nodes: IntentGraphNode[];
+  edges: IntentGraphEdge[];
+};
+export type ChangeTrustSummary = {
+  intentId: string;
+  intentTitle?: string;
+  intentStatus?: string;
+  signatureValid: boolean;
+  sourceFresh: boolean;
+  signerDid?: string;
+  reviewStatus: 'none' | 'in_progress' | 'approved';
+  reviewId?: string;
+};
 export type ChangeEvidence = {
   kind: 'change';
   id: string;
@@ -65,6 +115,14 @@ export type ChangeEvidence = {
   metadata?: ChangeMetadataEvidence;
   blastRadius?: BlastRadius;
   diffPaths?: string[]; // allowlisted, reconstructable text files; no content bytes
+  fileDiffs?: ReviewFileDiff[];
+  fileAnalysis?: {
+    findings: ReviewFinding[];
+    comparisons: ReviewComparison[];
+    metricDefinitions?: NonNullable<SourceAnalysis['metricDefinitions']>;
+  };
+  trustSummary?: ChangeTrustSummary;
+  intentGraph?: IntentGraphData;
   intentContext?: ChangeIntentContext;
 };
 export type IntentEvidence = {
@@ -86,6 +144,7 @@ export type GraphInteractionRequest = { action: 'graphInteraction'; interaction:
 export type ExplorerEvent = (
   | { type: 'state'; state: ExplorerState }
   | { type: 'selection'; selection: EvidenceSelection }
+  | { type: 'intentGraph'; graph: IntentGraphData }
   | { type: 'busy'; label: string }
   | { type: 'error'; message: string }
   | { type: 'invalidated' }

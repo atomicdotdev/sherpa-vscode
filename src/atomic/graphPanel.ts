@@ -1,10 +1,12 @@
 import * as path from 'node:path';
+import { lstat, readFile, realpath } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import * as vscode from 'vscode';
 import { EvidenceExplorer } from './evidenceExplorer';
-import type { RepositorySession } from './model';
+import { resolveRepositoryPath, type RepositorySession } from './model';
 import { signedSnapshotHtml } from './evidenceHtml';
 import { displayChangeHash } from '../shared/atomicHash';
+import type { IntentGraphData } from '../shared/atomicEvidence';
 import type { AtomicDiffEditor } from './diffEditor';
 import { trackTelemetry } from '../telemetry';
 
@@ -22,8 +24,12 @@ export class AtomicGraphPanel implements vscode.Disposable {
   private navigation = 0;
   private openingHistory = false;
 
+  private currentView?: string;
+
   constructor(context: vscode.ExtensionContext, session: RepositorySession,
-    private readonly isValid: () => boolean, onClosed: () => void, diffs: AtomicDiffEditor) {
+    private readonly isValid: () => boolean, onClosed: () => void, diffs: AtomicDiffEditor,
+    onRunReview?: (changeHex: string, viewName?: string) => Promise<void>,
+    onOpenIntentGraph?: (intentId: string, preloaded?: IntentGraphData) => Promise<void>) {
     const resources = vscode.Uri.joinPath(context.extensionUri, 'dist');
     this.panel = vscode.window.createWebviewPanel('sherpaAtomic.graph', `Atomic Changes: ${path.basename(session.root)}`,
       vscode.ViewColumn.Active, { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [resources] });
@@ -52,7 +58,7 @@ export class AtomicGraphPanel implements vscode.Disposable {
             trackTelemetry('sherpa.attestation_inspected');
           }
         });
-        if (event.type === 'state') this.panel.title = `Atomic Changes: ${event.state.view}`;
+        if (event.type === 'state') { this.currentView = event.state.view; this.panel.title = `Atomic Changes: ${event.state.view}`; }
         if (event.type === 'selection' && event.selection.kind === 'change') {
           this.panel.title = `Atomic Change: ${displayChangeHash(event.selection.id).slice(0, 12)}`;
           trackTelemetry('sherpa.change_inspected');
@@ -78,13 +84,39 @@ export class AtomicGraphPanel implements vscode.Disposable {
             !Number.isSafeInteger(message.revision) || message.revision !== this.interactionRevision) return;
           if (message.interaction === 'changeGraphOpened') trackTelemetry('sherpa.change_graph_opened');
           else if (message.interaction === 'blastRadiusUsed') trackTelemetry('sherpa.blast_radius_used');
+        } else if (message?.action === 'runReview' && typeof message.id === 'string' && /^[a-f0-9]{64}$/.test(message.id)) {
+          if (onRunReview) void onRunReview(message.id, this.currentView).catch((error) => vscode.window.showErrorMessage(`Atomic: ${String(error)}`));
+        } else if (message?.action === 'openIntentGraph' && typeof message.intentId === 'string' && message.intentId.trim()) {
+          const preloaded = typeof message.id === 'string' ? this.explorer.intentGraph(message.id) : undefined;
+          if (onOpenIntentGraph) void onOpenIntentGraph(message.intentId.trim(), preloaded).catch((error) => vscode.window.showErrorMessage(`Atomic: ${String(error)}`));
         } else if (message?.action === 'openIntent' && typeof message.id === 'string') {
           const file = this.explorer.intentFile(message.id);
           if (file) void vscode.commands.executeCommand('sherpaIntent.open', vscode.Uri.file(file));
         } else if (message?.action === 'openDiff' && typeof message.id === 'string' && typeof message.path === 'string') {
           const diff = this.explorer.fileDiff(message.id, message.path);
-          if (diff) void diffs.change(diff, message.id).catch((error) => vscode.window.showErrorMessage(`Atomic: ${String(error)}`));
-          else void vscode.window.showWarningMessage('Atomic: the selected change is no longer available. Select the change again or refresh.');
+          if (diff) {
+            const line = typeof message.line === 'number' && Number.isSafeInteger(message.line) && message.line >= 1 ? message.line : undefined;
+            const endLine = typeof message.endLine === 'number' && Number.isSafeInteger(message.endLine) && line !== undefined && message.endLine >= line ? message.endLine : undefined;
+            if (line === undefined) {
+              void diffs.change(diff, message.id).catch((error) => vscode.window.showErrorMessage(`Atomic: ${String(error)}`));
+            } else {
+              void (async () => {
+                let matchingWorkingFile: vscode.Uri | undefined;
+                if (diff.after !== '') {
+                  try {
+                    const absolute = resolveRepositoryPath(session.root, diff.path);
+                    const info = await lstat(absolute);
+                    if (info.isFile() && !info.isSymbolicLink()) {
+                      const [root, canonical] = await Promise.all([realpath(session.root), realpath(absolute)]);
+                      resolveRepositoryPath(root, path.relative(root, canonical));
+                      if (await readFile(canonical, 'utf8') === diff.after) matchingWorkingFile = vscode.Uri.file(canonical);
+                    }
+                  } catch { /* Fall back to immutable atomic-diff snapshot. */ }
+                }
+                await diffs.change(diff, message.id, line, endLine, matchingWorkingFile);
+              })().catch((error) => vscode.window.showErrorMessage(`Atomic: ${String(error)}`));
+            }
+          } else void vscode.window.showWarningMessage('Atomic: the selected change is no longer available. Select the change again or refresh.');
         } else {
           if (message?.action === 'refresh') { this.openingHistory = false; this.navigation++; }
           void this.explorer.handle(message);

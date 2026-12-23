@@ -191,7 +191,7 @@ await viewPanel.message({ type: 'review/ready' });
 assert.equal(viewPanel.data.snapshot.view, 'draft');
 assert.equal(viewPanel.data.snapshot.sourceReview, undefined);
 assert.equal(f.calls.some(c => c[0] === 'open' && c[1]?.view === 'draft'), false, 'View snapshot review must stay strictly read-only');
-assert.ok(output.some(line => line.includes('read-only draft view snapshot review for draft')));
+assert.ok(output.some(line => line.includes('read-only draft view review for draft')));
 
 const get = f.client.getReview; f.client.getReview = async () => { throw new Error('lookup failed'); };
 await review(row); assert.match(errors.pop(), /lookup failed/); assert.equal(f.calls.filter(c => c[0] === 'prepare').length, 1); f.client.getReview = get;

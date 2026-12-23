@@ -446,7 +446,11 @@ try {
   // Blast radius tab: Focused Layered Direct-Call Graph SVG, clean layout (secondary impact details collapsed), stable coordinates, <module>, moved?, 1-hop focus + openLocation
   await select(3);
   await settle();
-  assert.equal(await page.$eval('[data-signal-detail="source-impact-details"]', el => el.open), false, 'Secondary impact lists must start collapsed to keep Blast radius clean');
+  assert.equal(await page.$eval('[data-signal-detail="source-risk-details"]', el => el.open), false, 'Risk drivers disclosure must start collapsed to keep Blast radius clean');
+  assert.equal(await page.$('#source-impact [data-viz="call-flow-inspector"]'), null, 'Redundant default 3-column inspector must not render');
+  assert.equal(await page.$('#source-impact [data-viz="call-flow-focus"]'), null, 'Focus strip must stay hidden until a node is explicitly clicked');
+  assert.doesNotMatch(await page.$eval('#source-impact', el => el.textContent), /Observed callers after the change/, 'Redundant v1 caller list must not render');
+  assert.ok(await page.$('#source-impact [data-viz="blast-coverage"]'), 'v2 coverage caveat strip must render below the graph');
   assert.match(await page.$eval('#source-impact [data-viz="call-flow"]', el => el.textContent), /CALLERS/);
   assert.match(await page.$eval('#source-impact [data-viz="call-flow"]', el => el.textContent), /CHANGED · ENTRY/);
   assert.match(await page.$eval('#source-impact [data-viz="call-flow"]', el => el.textContent), /CHANGED · CALLED \(1\)/);
@@ -473,6 +477,7 @@ try {
   assert.equal(messages.at(-1).line, 1);
   assert.equal(messages.at(-1).endLine, 14);
   assert.ok(await page.$('#source-impact [data-hop-mode="1hop"][aria-pressed="true"]'));
+  assert.ok(await page.$('#source-impact [data-viz="call-flow-focus"]'), 'Clicking a node reveals compact focus strip inside graph card');
   // 1-hop focus dims 2-hop/callee nodes while keeping 1-hop neighbors active
   assert.equal(await page.$eval('g.svg-node[data-node-id="src/answer.ts#answer"]', el => el.classList.contains('faded')), false);
   assert.equal(await page.$eval('g.svg-node[data-node-id="src/answer.ts#deep"]', el => el.classList.contains('faded')), true);
@@ -497,6 +502,7 @@ try {
   await click('#source-impact [data-clear-focus="true"]');
   await settle();
   assert.equal(await page.$('#source-impact [data-hop-mode="1hop"]'), null);
+  assert.equal(await page.$('#source-impact [data-viz="call-flow-focus"]'), null, 'Clearing focus hides focus strip');
   // Inline Refresh analysis button on Blast radius + same-scope live update preserves Blast radius tab
   await click('#source-impact [data-call-refresh="true"]');
   assert.deepEqual(messages.at(-1), { type: 'review/action', action: 'refreshAnalysis', revision: data.revision });
@@ -578,7 +584,7 @@ try {
   assert.match(await page.$eval('#source-impact', el => el.textContent), /Module-level change in src\/index\.ts/);
   assert.match(await page.$eval('#source-impact [data-viz="call-flow-empty"]', el => el.textContent), /0 changed functions/);
   assert.match(await page.$eval('#source-impact [data-viz="call-flow-empty"]', el => el.textContent), /1 module file/);
-  assert.equal(await page.$eval('[data-signal-detail="source-impact-details"]', el => el.open), false, 'Impact details stays collapsed below module-level card');
+  assert.equal(await page.$eval('[data-signal-detail="source-risk-details"]', el => el.open), false, 'Risk drivers disclosure stays collapsed below module-level card');
   for (const width of [1500, 360]) {
     await page.setViewport({ width, height: 900 });
     await settle();

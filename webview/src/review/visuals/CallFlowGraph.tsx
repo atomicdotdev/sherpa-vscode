@@ -414,10 +414,10 @@ function CallFlowInteractiveGraph({
     const calleeIds = new Set(cf.callees.map(n => n.id));
     const changedIds = new Set(cf.changed.map(n => n.id));
 
-    return { W, H, TOP, allNodes, allEdges, pos, clusters, colMeta, noResolvedHeader, possibleMove, movePairs, callerIds, calleeIds, changedIds };
+    return { W, H, TOP, allEdges, pos, clusters, colMeta, noResolvedHeader, possibleMove, movePairs, callerIds, calleeIds, changedIds };
   }, [cf]);
 
-  const { W, H, TOP, allNodes, allEdges, pos, clusters, colMeta, noResolvedHeader, possibleMove, movePairs, callerIds, calleeIds, changedIds } = layout;
+  const { W, H, TOP, allEdges, pos, clusters, colMeta, noResolvedHeader, possibleMove, movePairs, callerIds, calleeIds, changedIds } = layout;
   const brokenCount = allEdges.filter(e => e.status === 'removed_target' || e.status === 'inaccessible' || e.status === 'contract_issue').length;
 
   const activeEdges = allEdges.filter(e => {
@@ -454,52 +454,20 @@ function CallFlowInteractiveGraph({
     return set;
   }, [hoveredId, activeEdges, movePairs]);
 
-  // Default inspected node for the 3-column inspector below (never dims the graph until clicked).
-  const defaultInspectedNode = useMemo(() => {
-    const nodes = [...pos.values()].map(p => p.node);
-    return nodes.find(n => n.signatureChanged)
-      || nodes.find(n => n.change === 'modified')
-      || nodes.find(n => changedIds.has(n.id))
-      || nodes[0];
-  }, [pos, changedIds]);
-  const inspectedNode = validFocusId ? pos.get(validFocusId)?.node : defaultInspectedNode;
-
-  const incomingEdges = useMemo(() => {
-    if (!inspectedNode) return [];
-    const seen = new Set<string>();
-    return activeEdges.filter(e => {
-      if (e.to !== inspectedNode.id) return false;
-      const key = `${e.from}:${e.status}`;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-  }, [inspectedNode, activeEdges]);
-
-  const outgoingEdges = useMemo(() => {
-    if (!inspectedNode) return [];
-    const seen = new Set<string>();
-    return activeEdges.filter(e => {
-      if (e.from !== inspectedNode.id) return false;
-      const key = `${e.to}:${e.status}`;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-  }, [inspectedNode, activeEdges]);
+  const focusedNode = validFocusId ? pos.get(validFocusId)?.node : undefined;
 
   const paramChange = useMemo(() => {
-    if (!inspectedNode?.signatureChanged) return null;
+    if (!focusedNode?.signatureChanged) return null;
     const comps = (snapshot.sourceReview?.analysis ?? snapshot.analysis)?.comparisons || [];
     const match = comps.find(c =>
       c.metric === 'parameter_count'
-      && c.path === inspectedNode.path
-      && subjectShortLabel(c.subject) === inspectedNode.label
+      && c.path === focusedNode.path
+      && subjectShortLabel(c.subject) === focusedNode.label
       && c.before.status === 'measured'
       && c.after.status === 'measured'
     );
     return match ? { before: match.before.value!, after: match.after.value! } : null;
-  }, [inspectedNode, snapshot]);
+  }, [focusedNode, snapshot]);
 
   const omittedTotal = cf.omittedCallers + cf.omittedChanged + cf.omittedCallees;
 
@@ -548,13 +516,6 @@ function CallFlowInteractiveGraph({
   const handleNodeClick = (node: CallFlowNode) => {
     onFocusNode(node.id);
     if (node.path) onOpenLocation(node.path, node.startLine ?? 1, node.endLine);
-  };
-
-  const edgeStatusLabel = (edge: CallFlowEdge): { text: string; tone: 'green' | 'danger' | 'muted' } => {
-    if (edge.status === 'removed_target' || edge.status === 'inaccessible' || edge.status === 'contract_issue') return { text: 'broken', tone: 'danger' };
-    if (edge.status === 'added_edge') return { text: 'new call', tone: 'green' };
-    if (edge.status === 'removed_edge') return { text: 'removed', tone: 'danger' };
-    return { text: 'unchanged', tone: 'muted' };
   };
 
   return (
@@ -877,6 +838,46 @@ function CallFlowInteractiveGraph({
           </svg>
         </div>
 
+        {focusedNode && (
+          <div className="cf-focus-strip" data-viz="call-flow-focus" aria-label="Focused function actions">
+            <div className="cf-focus-meta">
+              <strong className="cf-focus-name">{focusedNode.label === '<module>' ? 'top-level' : focusedNode.label}</strong>
+              <span className="cf-focus-path">{focusedNode.path}{focusedNode.startLine ? `:${focusedNode.startLine}` : ''}</span>
+              {focusedNode.signatureChanged && (
+                <span className="cf-focus-note is-sig">
+                  <span className="cf-sig-chip">SIG Δ</span>
+                  {paramChange ? `Parameters ${paramChange.before} → ${paramChange.after}` : 'Signature changed'}
+                </span>
+              )}
+              {possibleMove.has(focusedNode.id) && (
+                <span className="cf-focus-note is-move">
+                  <span className="cfi-move-chip">MOVED?</span>
+                  {possibleMove.get(focusedNode.id)!.dir === 'to' ? 'Added in ' : 'Removed from '}
+                  <code>{possibleMove.get(focusedNode.id)!.peer.path}</code>
+                </span>
+              )}
+            </div>
+            <div className="cf-focus-actions">
+              <button
+                type="button"
+                className="mi-primary-btn"
+                onClick={() => onOpenLocation(focusedNode.path, focusedNode.startLine ?? 1, focusedNode.endLine)}
+              >
+                Jump to definition
+              </button>
+              {onOpenInAudits && (
+                <button
+                  type="button"
+                  className="mi-ghost-btn"
+                  onClick={() => onOpenInAudits(focusedNode.path, focusedNode.startLine ?? 1)}
+                >
+                  Open in What changed
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
         <div className="cf-legend">
           <span className="cf-legend-item"><span className="cf-swatch is-added" />Added</span>
           <span className="cf-legend-item"><span className="cf-swatch is-modified" />Modified</span>
@@ -898,112 +899,6 @@ function CallFlowInteractiveGraph({
           <pre>{activeEdges.map(e => `${e.from} --[${e.status}${e.label ? `: ${e.label}` : ''}]--> ${e.to}`).join('\n') || 'No direct-call edges in this filter.'}</pre>
         </details>
       </section>
-
-      {inspectedNode && (
-        <section className="ov-card cf-inspector" data-viz="call-flow-inspector" aria-label="Selected function blast radius details">
-          <div className="cfi-col cfi-main">
-            <span className={`ov-kicker cfi-kind-${inspectedNode.change}`}>
-              {callerIds.has(inspectedNode.id) && !changedIds.has(inspectedNode.id)
-                ? 'Caller'
-                : calleeIds.has(inspectedNode.id) && !changedIds.has(inspectedNode.id)
-                  ? 'Callee'
-                  : inspectedNode.change}
-            </span>
-            <h3 className="cfi-name">{inspectedNode.label === '<module>' ? 'top-level' : inspectedNode.label}</h3>
-            <span className="cfi-path">{inspectedNode.path}</span>
-
-            {inspectedNode.signatureChanged && (
-              <div className="cfi-sig-box">
-                <span className="cf-sig-chip">SIG Δ</span>
-                <p>
-                  {paramChange
-                    ? `The signature changed. Parameters went from ${paramChange.before} to ${paramChange.after}, so every caller of ${inspectedNode.label} needs to pass the updated arguments.`
-                    : `The signature of ${inspectedNode.label} changed. Inspect every caller for argument and type compatibility.`}
-                </p>
-              </div>
-            )}
-
-            {possibleMove.has(inspectedNode.id) && (
-              <div className="cfi-move-box">
-                <span className="cfi-move-chip">MOVED?</span>
-                <p>
-                  Same name {possibleMove.get(inspectedNode.id)!.dir === 'to' ? 'added in' : 'removed from'}{' '}
-                  <code>{possibleMove.get(inspectedNode.id)!.peer.path}</code>. Verify callers were updated to the new location.
-                </p>
-              </div>
-            )}
-
-            <div className="cfi-actions">
-              <button
-                type="button"
-                className="mi-primary-btn"
-                onClick={() => onOpenLocation(inspectedNode.path, inspectedNode.startLine ?? 1, inspectedNode.endLine)}
-              >
-                Jump to definition
-              </button>
-              {onOpenInAudits && (
-                <button
-                  type="button"
-                  className="mi-ghost-btn"
-                  onClick={() => onOpenInAudits(inspectedNode.path, inspectedNode.startLine ?? 1)}
-                >
-                  Open in What changed
-                </button>
-              )}
-            </div>
-          </div>
-
-          <div className="cfi-col">
-            <span className="ov-kicker">Called by · {incomingEdges.length}</span>
-            {incomingEdges.length === 0 ? (
-              <p className="cfi-empty">No statically bound callers in this scope.</p>
-            ) : (
-              <div className="cfi-rel-list">
-                {incomingEdges.map((edge, idx) => {
-                  const peer = allNodes.get(edge.from);
-                  const peerName = peer ? (peer.label === '<module>' ? 'top-level' : peer.label) : edge.from;
-                  const peerFile = peer && peer.path !== inspectedNode.path ? (peer.path.split('/').pop() || peer.path) : '';
-                  const st = edgeStatusLabel(edge);
-                  return (
-                    <button key={idx} type="button" className="cfi-rel-row" onClick={() => peer && onFocusNode(peer.id)}>
-                      <span className="cfi-rel-label">
-                        {peerName}
-                        {peerFile && <span className="cfi-rel-file"> · {peerFile}</span>}
-                      </span>
-                      <span className={`cfi-rel-status is-${st.tone}`}>{st.text}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          <div className="cfi-col">
-            <span className="ov-kicker">Calls · {outgoingEdges.length}</span>
-            {outgoingEdges.length === 0 ? (
-              <p className="cfi-empty">No statically bound callees in this scope.</p>
-            ) : (
-              <div className="cfi-rel-list">
-                {outgoingEdges.map((edge, idx) => {
-                  const peer = allNodes.get(edge.to);
-                  const peerName = peer ? (peer.label === '<module>' ? 'top-level' : peer.label) : edge.to;
-                  const peerFile = peer && peer.path !== inspectedNode.path ? (peer.path.split('/').pop() || peer.path) : '';
-                  const st = edgeStatusLabel(edge);
-                  return (
-                    <button key={idx} type="button" className="cfi-rel-row" onClick={() => peer && onFocusNode(peer.id)}>
-                      <span className="cfi-rel-label">
-                        {peerName}
-                        {peerFile && <span className="cfi-rel-file"> · {peerFile}</span>}
-                      </span>
-                      <span className={`cfi-rel-status is-${st.tone}`}>{st.text}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </section>
-      )}
     </div>
   );
 }

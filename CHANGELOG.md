@@ -2,6 +2,7 @@
 
 ## Unreleased
 - Redirect browser visits to the telemetry site's root to the Atomic Sherpa Quickstart without changing the POST-only ingestion route.
+- Keep exact after-change call sites and call-contract limits inspectable in the compact Blast Radius view. Restore graph keyboard focus on dismissal, wrap long function names, and respect VS Code high-contrast borders in Metrics.
 
 ## 0.2.0 - 2026-12-11
 - Add content-free adoption analytics for activation, repository connection, intent opening, recorded-change inspection, and successful recording. Enable analytics by default through the production relay, with a one-time pre-collection notice offering Disable Analytics and Keep Enabled. Preserve explicit opt-outs, respect editor and native usage-telemetry permissions, and discard queued work/delete the random installation ID on revocation. No browser tracking, error forwarding, or embedded credentials.

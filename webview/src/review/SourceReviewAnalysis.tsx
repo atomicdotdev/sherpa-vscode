@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import type { ReviewComparison, ReviewData, ReviewDisplay, ReviewMeasurement } from '../../../src/shared/review';
+import { useState, type ReactNode } from 'react';
+import type { ReviewCall, ReviewComparison, ReviewData, ReviewDisplay, ReviewMeasurement } from '../../../src/shared/review';
 import { ruleTone } from '../../../src/atomic/reviewPresentation';
 import { Badge, Note, Search } from '../ui/controls';
 import type { ReviewTab, ReviewUi } from './state';
@@ -330,6 +330,52 @@ export function MetricResults({
   );
 }
 
+const CALL_SITE_PAGE_SIZE = 100;
+
+function CallSiteEvidence({ calls, onOpenLocation }: {
+  calls: ReviewCall[];
+  onOpenLocation: (path: string, line: number, endLine?: number) => void;
+}) {
+  const [page, setPage] = useState(0);
+  const lastPage = Math.ceil(calls.length / CALL_SITE_PAGE_SIZE) - 1;
+  const currentPage = Math.min(page, lastPage);
+  const start = currentPage * CALL_SITE_PAGE_SIZE;
+  const end = Math.min(start + CALL_SITE_PAGE_SIZE, calls.length);
+  return (
+    <div className="v2-disclosure-body">
+      <p className="v2-disclosure-note">The graph groups calls between the same symbols. Each row below is a retained after-change call site.</p>
+      {lastPage > 0 && (
+        <div className="blast-call-page" role="group" aria-label="Call-site pages">
+          <button type="button" className="focus-chip" aria-disabled={currentPage === 0} onClick={() => { if (currentPage > 0) setPage(currentPage - 1); }}>Previous</button>
+          <span className="v2-disclosure-note" role="status">Sites {start + 1}–{end} of {calls.length}</span>
+          <button type="button" className="focus-chip" aria-disabled={currentPage === lastPage} onClick={() => { if (currentPage < lastPage) setPage(currentPage + 1); }}>Next</button>
+        </div>
+      )}
+      <ol className="blast-driver-list blast-call-sites" role="list" start={start + 1}>
+        {calls.slice(start, end).map((call, i) => {
+          const { path, startLine, endLine } = call.location;
+          const range = startLine === endLine ? `${startLine}` : `${startLine}–${endLine}`;
+          return (
+            <li className="blast-driver-row" key={start + i}>
+              <strong className="blast-driver-reason"><code>{call.caller}</code> calls <code>{call.callee}</code></strong>
+              <div className="blast-driver-head">
+                <button type="button" className="focus-chip blast-call-open" onClick={() => onOpenLocation(path, startLine, endLine)}>
+                  Open {path}:{range}
+                </button>
+                <span className="v2-disclosure-note">
+                  Native binding: {call.binding}
+                  {call.targetPresent === false ? ' · removed target' : call.visibilityCompatible === false ? ' · inaccessible' : ''}
+                  {call.configurationDependent ? ' · configuration-dependent' : ''}
+                </span>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
 export function ImpactResults({
   snapshot: s, focusedNodeId, hopMode, onFocusNode, onHopModeChange, onOpenLocation, onOpenInAudits, onRefreshAnalysis, ...state
 }: Props & {
@@ -407,6 +453,22 @@ export function ImpactResults({
               </p>
             </div>
 
+            {impact.callersAfter.length > 0 && (
+              <SignalDetails
+                {...state}
+                id="source-call-sites"
+                className="audit-coverage-disclosure"
+                summary={
+                  <span className="audit-coverage-summary">
+                    <span>After-change call sites</span>
+                    <span className="audit-coverage-meta">{impact.callersAfter.length} retained</span>
+                  </span>
+                }
+              >
+                {state.ui.expanded.includes('source-call-sites') && <CallSiteEvidence calls={impact.callersAfter} onOpenLocation={onOpenLocation} />}
+              </SignalDetails>
+            )}
+
             <SignalDetails
               {...state}
               id="source-risk-details"
@@ -466,6 +528,10 @@ export function ImpactResults({
                     </p>
                     <p className="blast-caveat-line">{s.risk.rationale}</p>
                     <p className="blast-caveat-line">{s.risk.relationshipCoverage}</p>
+                    <p className="blast-caveat-line">
+                      {impact.checkedContracts ? `Compatible resolved call contracts: ${impact.compatibleContracts} of ${impact.checkedContracts}.` : 'No call contracts were evaluated.'}
+                      {' '}These checks do not establish type compatibility or runtime correctness.
+                    </p>
                     {[...new Set([...(impact.gaps || []), ...s.risk.limitations])].map((text, i) => (
                       <p className="blast-caveat-line" key={i}>{text}</p>
                     ))}

@@ -449,7 +449,6 @@ try {
   assert.equal(await page.$eval('[data-signal-detail="source-risk-details"]', el => el.open), false, 'Risk drivers disclosure must start collapsed to keep Blast radius clean');
   assert.equal(await page.$('#source-impact [data-viz="call-flow-inspector"]'), null, 'Redundant default 3-column inspector must not render');
   assert.equal(await page.$('#source-impact [data-viz="call-flow-focus"]'), null, 'Focus strip must stay hidden until a node is explicitly clicked');
-  assert.doesNotMatch(await page.$eval('#source-impact', el => el.textContent), /Observed callers after the change/, 'Redundant v1 caller list must not render');
   assert.ok(await page.$('#source-impact [data-viz="blast-coverage"]'), 'v2 coverage caveat strip must render below the graph');
   assert.match(await page.$eval('#source-impact [data-viz="call-flow"]', el => el.textContent), /CALLERS/);
   assert.match(await page.$eval('#source-impact [data-viz="call-flow"]', el => el.textContent), /CHANGED · ENTRY/);

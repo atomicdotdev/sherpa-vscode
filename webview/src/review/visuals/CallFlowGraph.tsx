@@ -518,13 +518,26 @@ function CallFlowInteractiveGraph({
     if (node.path) onOpenLocation(node.path, node.startLine ?? 1, node.endLine);
   };
 
+  const clearFocus = (restoreFocus: boolean) => {
+    if (restoreFocus && validFocusId) {
+      const frame = frameRef.current;
+      const node = frame?.querySelector<SVGGElement>(`g[data-node-id="${CSS.escape(validFocusId)}"]`);
+      (node ?? frame)?.focus();
+    }
+    onFocusNode(null);
+  };
+
   return (
     <div className="call-flow-stack">
       <section
         className="ov-card call-flow-card"
         data-viz="call-flow"
         aria-label="Direct-call blast radius graph"
-        onKeyDown={e => { if (e.key === 'Escape' && validFocusId) onFocusNode(null); }}
+        onKeyDown={e => {
+          if (e.key !== 'Escape' || !validFocusId) return;
+          const dismissingControl = e.target instanceof Element && !!e.target.closest('.cf-focus-strip, .cf-hop-toggle');
+          clearFocus(dismissingControl);
+        }}
       >
         <div className="cf-topbar">
           <div className="cf-stat-pills">
@@ -565,7 +578,7 @@ function CallFlowInteractiveGraph({
                     {label}
                   </button>
                 ))}
-                <button type="button" data-clear-focus="true" onClick={() => onFocusNode(null)}>Clear</button>
+                <button type="button" data-clear-focus="true" onClick={() => clearFocus(true)}>Clear</button>
               </div>
             )}
 

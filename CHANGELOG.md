@@ -1,6 +1,10 @@
 # Atomic Sherpa
 
-## Unreleased
+## 0.3.0
+- Update the bundled `@atomicdotdev/nodeatomic` SDK to 0.2.0, generated against Atomic 0.24.0. The native runtime remains a separate install, with compatibility checked per operation.
+- Lead recorded changes with their governing intent and outcome. Add interactive intent and change graphs that connect work to source files and recorded evidence.
+- Expand draft-view snapshot reviews with native audit coverage, metrics, and Blast Radius without switching views or creating review work.
+- Explain the native risk rating on the review overview and adapt the review webview to light, dark, and high-contrast editor themes.
 - Redirect browser visits to the telemetry site's root to the Atomic Sherpa Quickstart without changing the POST-only ingestion route.
 - Keep exact after-change call sites and call-contract limits inspectable in the compact Blast Radius view. Restore graph keyboard focus on dismissal, wrap long function names, and preserve readable call-site labels and Metrics borders in VS Code high-contrast themes.
 

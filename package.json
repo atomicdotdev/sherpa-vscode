@@ -2,7 +2,7 @@
   "name": "atomic-sherpa",
   "displayName": "Atomic Sherpa",
   "description": "Connect intent to source code with Atomic: edit intent tickets, manage Draft and Shared views, inspect change history, and explore code blast radius.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "atomicdotdev",
   "license": "MIT",
   "icon": "backpack.png",
@@ -1066,7 +1066,7 @@
     "ci:verify": "npm run typecheck && npm test && npm run build && npm run package:vsix && node scripts/verify-universal-vsix.mjs"
   },
   "dependencies": {
-    "@atomicdotdev/nodeatomic": "0.1.2",
+    "@atomicdotdev/nodeatomic": "0.2.0",
     "@codemirror/commands": "6.8.1",
     "@codemirror/lang-cpp": "^6.0.3",
     "@codemirror/lang-css": "^6.3.1",

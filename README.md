@@ -349,7 +349,7 @@ No dashboards or production acceptance are implied by a local build. For local d
 
 ## Develop and package
 
-Build requirements: Node.js 22+/npm (for VSCE 4), Bun, and a VS Code-compatible editor. `npm ci` installs the exact published `@atomicdotdev/nodeatomic@0.1.1` package and its prebuilt JavaScript/codecs using the committed lockfile integrity. A clean checkout builds without a vendor directory or sibling repository. Atomic Sherpa never builds Rust, regenerates SDK codecs, or searches for Atomic producer sources. Building/packaging does not require a native library unless an explicit runtime override requests the native smoke.
+Build requirements: Node.js 22+/npm (for VSCE 4), Bun, and a VS Code-compatible editor. `npm ci` installs the exact published `@atomicdotdev/nodeatomic@0.2.0` package and its prebuilt JavaScript/codecs using the committed lockfile integrity. A clean checkout builds without a vendor directory or sibling repository. Atomic Sherpa never builds Rust, regenerates SDK codecs, or searches for Atomic producer sources. Building/packaging does not require a native library unless an explicit runtime override requests the native smoke.
 
 The standalone Mermaid browser runtime is also bundled from installed dependencies,
 so lockfile sanitizer security updates reach the VSIX instead of leaving an older
@@ -358,8 +358,8 @@ DOMPurify copy embedded in an upstream prebuilt script.
 The minimum editor, VS Code 1.101.0, bundles Electron 35.5.1 and Node 22.15.1. Puppeteer 25 requires Node 22.12+; VS Code 1.100.x still uses Node 20 and is not supported. Keep Puppeteer's separate ESM export bundle. Packaged HTML/PDF export commands were verified in the actual VS Code 1.101.0 extension host on macOS ARM64 with Chrome, including Mermaid, inline/block math, highlighting, and embedded local images. Windows/Linux minimum-version extension-host validation remains required.
 
 The published SDK's generated codecs and method contracts come from the verified
-Atomic v0.23.0 producer (descriptor
-`411197638394595f6bb02f2309c55162e73fa165b33202ecb6acdd464d494a69`).
+Atomic v0.24.0 producer (descriptor
+`387a01166852b9f61ff21a70cd69d26e50bd45e4f1127d83d6a79fde11d7d78a`).
 The build bundles the installed package's public entry point and copies its
 `dist/release-provenance.json` into `dist/nodeatomic/release-provenance.json`.
 That file retains the upstream SDK revision and exact native build-input pins;

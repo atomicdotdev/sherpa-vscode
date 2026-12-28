@@ -18,12 +18,12 @@ async function settle() {
 }
 
 function fixture(options = {}) {
-  const requests = [], writes = [], logged = [], timers = new Map();
+  const requests = [], writes = [], timers = new Map();
+  // Editor telemetry defaults to off so every passing test proves it cannot block Sherpa analytics.
   const state = {
-    enabled: true, endpoint: ENDPOINT, ide: true, usage: true,
+    enabled: true, endpoint: ENDPOINT, ide: false, usage: false,
     stored: undefined, generated: 0, failure: undefined, ...options,
   };
-  let sender, loggerListener;
   const collector = new TelemetryCollector({
     extensionId: 'atomicdotdev.atomic-sherpa', extensionVersion: options.version ?? '0.1.2',
     appName: options.appName ?? 'Visual Studio Code', platform: options.platform ?? 'darwin',
@@ -31,7 +31,6 @@ function fixture(options = {}) {
       if (state.settingsFailure) throw new Error('host configuration unavailable');
       return { enabled: state.enabled, endpoint: state.endpoint };
     },
-    isIdeTelemetryEnabled: () => state.ide,
     storage: {
       get: () => {
         if (state.readFailure) throw new Error('storage unavailable');
@@ -49,29 +48,6 @@ function fixture(options = {}) {
       if (state.uuidFailure) throw new Error('entropy unavailable');
       return state.generated === 1 ? FIRST_ID : SECOND_ID;
     },
-    createLogger: value => {
-      sender = value;
-      return {
-        get isUsageEnabled() { return state.usage; },
-        logUsage: event => {
-          if (state.loggerFailure) throw new Error('logger unavailable');
-          logged.push(event);
-          if (state.usage) sender.sendEventData(`atomicdotdev.atomic-sherpa/${event}`, {
-            'common.vscodemachineid': 'DO-NOT-SEND-MACHINE', 'common.vscodesessionid': 'DO-NOT-SEND-SESSION',
-            repository: '/private/repository', title: 'private intent', source: 'private source',
-          });
-        },
-        onDidChangeEnableStates: listener => {
-          loggerListener = listener;
-          return { dispose: () => { loggerListener = undefined; } };
-        },
-        dispose: () => {
-          // Even a host attempting to send during logger disposal cannot flush discarded work.
-          sender.sendEventData('atomicdotdev.atomic-sherpa/sherpa.change_recorded', { secret: 'private' });
-          if (state.disposeFailure) throw new Error('logger disposal unavailable');
-        },
-      };
-    },
     post: (endpoint, body, signal) => {
       if (state.failure === 'throw') throw new Error('transport unavailable');
       const deferred = Promise.withResolvers();
@@ -86,10 +62,8 @@ function fixture(options = {}) {
     },
   });
   return {
-    collector, state, requests, writes, logged, timers,
-    get sender() { return sender; },
+    collector, state, requests, writes, timers,
     refresh: () => collector.refresh(),
-    loggerChanged: () => loggerListener?.(),
     complete: index => requests[index].resolve(),
     expire: () => { for (const callback of [...timers.values()]) callback(); },
   };
@@ -103,7 +77,7 @@ async function withFixture(options, action) {
 
 const payload = (f, index = 0) => JSON.parse(f.requests[index].body);
 
-test('native-prefixed events produce only the allowlisted content-free envelope, never sender data', async () => {
+test('collected events produce only the allowlisted content-free envelope', async () => {
   await withFixture({}, async f => {
     await until(() => f.requests.length === 1);
     expect(payload(f)).toEqual({
@@ -117,24 +91,22 @@ test('native-prefixed events produce only the allowlisted content-free envelope,
   });
 });
 
-test('unknown names, spoofed prefixes and error payloads cannot become telemetry', async () => {
+test('unknown and extension-prefixed names cannot become telemetry', async () => {
   await withFixture({}, async f => {
     await until(() => f.requests.length === 1);
     f.complete(0);
     await settle();
     for (const event of ['sherpa.unknown', 'other.extension/sherpa.intent_opened',
-      'atomicdotdev.atomic-sherpa/other/sherpa.intent_opened', '__proto__', 'constructor']) {
-      f.sender.sendEventData(event, { installationId: 'injected', source: 'private' });
+      'atomicdotdev.atomic-sherpa/sherpa.intent_opened', '__proto__', 'constructor']) {
       f.collector.track(event);
     }
-    f.sender.sendErrorData(new Error('private stack'), { file: '/private/path' });
     await settle();
     expect(f.requests).toHaveLength(1);
   });
 });
 
-test('all three consent gates deny identity creation and network collection independently', async () => {
-  for (const denied of [{ enabled: false }, { ide: false }, { usage: false }]) {
+test('Sherpa opt-out disables identity and network collection while editor telemetry state never does', async () => {
+  for (const denied of [{ enabled: false }, { settingsFailure: true }]) {
     await withFixture({ ...denied, stored: FIRST_ID }, async f => {
       for (const event of ['sherpa.intent_searched', 'sherpa.view_created', 'sherpa.theme_selected']) f.collector.track(event);
       await settle();
@@ -144,6 +116,27 @@ test('all three consent gates deny identity creation and network collection inde
       expect(f.writes.every(value => value === undefined)).toBe(true);
     });
   }
+  for (const editorState of [{ ide: false, usage: false }, { ide: true, usage: false }, { ide: false, usage: true }]) {
+    await withFixture(editorState, async f => {
+      await until(() => f.requests.length === 1);
+      expect(payload(f).event).toBe('sherpa.activation');
+    });
+  }
+});
+
+test('editor telemetry changes never abort, clear identity, or pause collection mid-session', async () => {
+  await withFixture({ ide: false, usage: false }, async f => {
+    await until(() => f.requests.length === 1);
+    f.state.ide = true;
+    f.state.usage = true;
+    f.refresh();
+    f.collector.track('sherpa.intent_opened');
+    expect(f.requests[0].signal.aborted).toBe(false);
+    expect(f.state.stored).toBe(FIRST_ID);
+    f.complete(0);
+    await until(() => f.requests.length === 2);
+    expect(payload(f, 1)).toMatchObject({ event: 'sherpa.intent_opened', installationId: FIRST_ID });
+  });
 });
 
 test('missing, insecure, malformed and credential-bearing endpoints fail closed before creating an ID', async () => {
@@ -159,7 +152,7 @@ test('missing, insecure, malformed and credential-bearing endpoints fail closed 
   }
 });
 
-test('late opt-in records activation exactly once across each permission toggle', async () => {
+test('late opt-in records activation exactly once across Sherpa setting toggles', async () => {
   await withFixture({ enabled: false }, async f => {
     await settle();
     f.state.enabled = true;
@@ -168,21 +161,20 @@ test('late opt-in records activation exactly once across each permission toggle'
     expect(payload(f).event).toBe('sherpa.activation');
     f.complete(0);
     await settle();
-    for (const permission of ['enabled', 'ide', 'usage']) {
-      f.state[permission] = false;
-      if (permission === 'usage') f.loggerChanged(); else f.refresh();
-      await until(() => f.state.stored === undefined);
-      f.state[permission] = true;
-      if (permission === 'usage') f.loggerChanged(); else f.refresh();
-      f.collector.track('sherpa.activation');
-      f.collector.track('sherpa.intent_opened');
-      const count = f.requests.length;
-      await until(() => f.requests.length === count + 1);
-      expect(payload(f, count).event).toBe('sherpa.intent_opened');
-      f.complete(count);
-      await settle();
-    }
-    expect(f.logged.filter(event => event === 'sherpa.activation')).toHaveLength(1);
+    f.state.enabled = false;
+    f.refresh();
+    await until(() => f.state.stored === undefined);
+    f.state.enabled = true;
+    f.refresh();
+    f.collector.track('sherpa.activation');
+    f.collector.track('sherpa.intent_opened');
+    const count = f.requests.length;
+    await until(() => f.requests.length === count + 1);
+    expect(payload(f, count).event).toBe('sherpa.intent_opened');
+    f.complete(count);
+    await settle();
+    const activations = f.requests.map((_, index) => payload(f, index).event).filter(event => event === 'sherpa.activation');
+    expect(activations).toHaveLength(1);
   });
 });
 
@@ -232,9 +224,9 @@ test('a rapid off/on cycle before identity creation finishes cannot restore an o
   await withFixture({ beforeWrite: value => value === FIRST_ID ? write.promise : undefined }, async f => {
     await until(() => f.writes.includes(FIRST_ID));
     f.collector.track('sherpa.change_recorded');
-    f.state.ide = false;
+    f.state.enabled = false;
     f.refresh();
-    f.state.ide = true;
+    f.state.enabled = true;
     f.refresh();
     f.collector.track('sherpa.intent_opened');
     write.resolve();
@@ -247,10 +239,10 @@ test('a rapid off/on cycle before identity creation finishes cannot restore an o
   });
 });
 
-test('permission is rechecked before collecting an event even before the host change notification arrives', async () => {
+test('opt-out is rechecked before collecting an event even before the configuration notification arrives', async () => {
   await withFixture({}, async f => {
     await until(() => f.requests.length === 1);
-    f.state.ide = false;
+    f.state.enabled = false;
     f.collector.track('sherpa.intent_opened');
     expect(f.requests[0].signal.aborted).toBe(true);
     await until(() => f.state.stored === undefined);
@@ -328,9 +320,9 @@ test('timeout aborts a stuck request and permits the next event without retrying
   });
 });
 
-test('storage, entropy, logger, synchronous transport and HTTP failures never escape into feature code', async () => {
+test('storage, entropy, synchronous transport and HTTP failures never escape into feature code', async () => {
   for (const failure of [{ readFailure: true }, { writeFailure: true }, { uuidFailure: true },
-    { loggerFailure: true }, { failure: 'throw' }, { failure: 'reject' }]) {
+    { failure: 'throw' }, { failure: 'reject' }]) {
     await withFixture(failure, async f => {
       expect(() => f.collector.track('sherpa.change_recorded')).not.toThrow();
       await settle();
@@ -369,8 +361,8 @@ test('endpoint changes abort the old destination and cannot replay old queued ev
   });
 });
 
-test('disposal cancels in-flight work and discards queued events, including host attempts to flush', async () => {
-  await withFixture({ disposeFailure: true }, async f => {
+test('disposal cancels in-flight work and discards queued events', async () => {
+  await withFixture({}, async f => {
     await until(() => f.requests.length === 1);
     f.collector.track('sherpa.change_recorded');
     expect(() => f.collector.dispose()).not.toThrow();

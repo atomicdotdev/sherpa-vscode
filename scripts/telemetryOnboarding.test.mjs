@@ -7,16 +7,16 @@ async function settle() {
 }
 
 function fixture(options = {}) {
-  const state = { enabled: true, ide: true, usage: true, completed: false, ...options };
+  const state = { enabled: true, ide: false, usage: false, completed: false, ...options };
   const notice = Promise.withResolvers();
-  const writes = [], logged = [], requests = [];
-  let collector, loggerChanged, stored, generated = 0, shown = 0;
+  const writes = [], requests = [];
+  let collector, stored, generated = 0, shown = 0;
   const onboarding = new TelemetryOnboarding({
     readCompletion: () => {
       if (state.readFailure) throw new Error('storage unavailable');
       return state.completed;
     },
-    isEnabled: () => state.enabled && state.ide,
+    isEnabled: () => state.enabled,
     showNotice: () => { shown++; return notice.promise; },
     disableAnalytics: async () => {
       await options.beforeDisable?.();
@@ -36,7 +36,6 @@ function fixture(options = {}) {
     extensionId: 'atomicdotdev.atomic-sherpa', extensionVersion: '0.1.2',
     appName: 'Visual Studio Code', platform: 'darwin',
     readSettings: () => ({ enabled: state.enabled && onboarding.isComplete, endpoint: 'https://telemetry.example/collect' }),
-    isIdeTelemetryEnabled: () => state.ide,
     storage: {
       get: () => stored,
       update: async value => {
@@ -46,18 +45,6 @@ function fixture(options = {}) {
       },
     },
     randomUUID: () => { generated++; return '12345678-1234-4123-8123-123456789abc'; },
-    createLogger: sender => ({
-      get isUsageEnabled() { return state.usage; },
-      logUsage: event => {
-        logged.push(event);
-        sender.sendEventData(`atomicdotdev.atomic-sherpa/${event}`);
-      },
-      onDidChangeEnableStates: listener => {
-        loggerChanged = listener;
-        return { dispose() {} };
-      },
-      dispose() {},
-    }),
     post: async (endpoint, body) => { requests.push(JSON.parse(body)); },
     scheduleTimeout: () => () => {},
   });
@@ -65,8 +52,7 @@ function fixture(options = {}) {
   function dispose() { onboarding.dispose(); collector.dispose(); }
   refresh();
   return {
-    state, notice, writes, logged, requests, collector, refresh, dispose,
-    loggerChanged: () => loggerChanged(),
+    state, notice, writes, requests, collector, refresh, dispose,
     get shown() { return shown; },
     get generated() { return generated; },
     get stored() { return stored; },
@@ -81,7 +67,6 @@ async function withFixture(options, action) {
 
 function expectNoCollection(f) {
   expect(f.generated).toBe(0);
-  expect(f.logged).toEqual([]);
   expect(f.requests).toEqual([]);
   expect(f.writes.filter(value => typeof value === 'string' && value !== 'notice')).toEqual([]);
 }
@@ -127,23 +112,32 @@ test('repeated permission and configuration changes cannot display concurrent no
   });
 });
 
-test('explicit Sherpa and native global opt-outs stay quiet until enabled, then require disclosure', async () => {
-  for (const permission of ['enabled', 'ide']) {
-    await withFixture({ [permission]: false }, async f => {
-      await settle();
-      expect(f.shown).toBe(0);
-      expect(f.state.completed).toBe(false);
-      expectNoCollection(f);
-      f.state[permission] = true;
-      f.refresh();
-      await settle();
-      expect(f.shown).toBe(1);
-      expectNoCollection(f);
-      f.notice.resolve(undefined);
-      await settle();
-      expect(f.requests).toHaveLength(1);
-    });
-  }
+test('explicit Sherpa global opt-outs stay quiet until enabled, then require disclosure', async () => {
+  await withFixture({ enabled: false }, async f => {
+    await settle();
+    expect(f.shown).toBe(0);
+    expect(f.state.completed).toBe(false);
+    expectNoCollection(f);
+    f.state.enabled = true;
+    f.refresh();
+    await settle();
+    expect(f.shown).toBe(1);
+    expectNoCollection(f);
+    f.notice.resolve(undefined);
+    await settle();
+    expect(f.requests).toHaveLength(1);
+  });
+});
+
+test('editor telemetry opt-outs do not prevent the notice or collection after disclosure', async () => {
+  await withFixture({ enabled: true, ide: false, usage: false }, async f => {
+    await settle();
+    expect(f.shown).toBe(1);
+    expectNoCollection(f);
+    f.notice.resolve(KEEP_ANALYTICS_ENABLED);
+    await settle();
+    expect(f.requests.map(event => event.event)).toEqual(['sherpa.activation']);
+  });
 });
 
 test('dismissal retains the enabled setting only after disclosure is persisted', async () => {
@@ -192,35 +186,29 @@ test('a late Keep Enabled or dismissal never reverses an opt-out made while disc
   }
 });
 
-test('settings and native permission revocation during notice persistence deny collection until restored', async () => {
-  for (const permission of ['enabled', 'ide', 'usage']) {
-    const completion = Promise.withResolvers();
-    await withFixture({ beforeCompletion: () => completion.promise }, async f => {
-      f.notice.resolve(KEEP_ANALYTICS_ENABLED);
-      await settle();
-      f.state[permission] = false;
-      if (permission === 'usage') f.loggerChanged(); else f.refresh();
-      completion.resolve();
-      await settle();
-      f.collector.track('sherpa.change_recorded');
-      expectNoCollection(f);
-      f.state[permission] = true;
-      if (permission === 'usage') f.loggerChanged(); else f.refresh();
-      await settle();
-      expect(f.requests.map(event => event.event)).toEqual(['sherpa.activation']);
-    });
-  }
+test('Sherpa setting revocation during notice persistence denies collection until restored', async () => {
+  const completion = Promise.withResolvers();
+  await withFixture({ beforeCompletion: () => completion.promise }, async f => {
+    f.notice.resolve(KEEP_ANALYTICS_ENABLED);
+    await settle();
+    f.state.enabled = false;
+    f.refresh();
+    completion.resolve();
+    await settle();
+    f.collector.track('sherpa.change_recorded');
+    expectNoCollection(f);
+    f.state.enabled = true;
+    f.refresh();
+    await settle();
+    expect(f.requests.map(event => event.event)).toEqual(['sherpa.activation']);
+  });
 });
 
-test('native usage permission remains an independent gate even after prior disclosure', async () => {
-  await withFixture({ completed: true, usage: false }, async f => {
+test('editor usage-telemetry refusal after prior disclosure still allows Sherpa collection', async () => {
+  await withFixture({ completed: true, usage: false, ide: false }, async f => {
     await settle();
     expect(f.shown).toBe(0);
-    expectNoCollection(f);
-    f.state.usage = true;
-    f.loggerChanged();
-    await settle();
-    expect(f.requests).toHaveLength(1);
+    expect(f.requests.map(event => event.event)).toEqual(['sherpa.activation']);
   });
 });
 

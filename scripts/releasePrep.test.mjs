@@ -72,17 +72,35 @@ for (const dated of [false, true]) {
       if (dated) repo.write('CHANGELOG.md', changelog.replace('## 1.0.1\n', '## 1.0.1 - 2026-11-12\n'));
       const reviewedChangelog = repo.read('CHANGELOG.md');
 
-      expect(repo.invoke('finalize').status).toBe(0);
-      expect(repo.git('rev-parse', '1.0.1^{commit}')).toBe(repo.git('rev-parse', 'HEAD'));
-      expect(JSON.parse(repo.git('show', '1.0.1:package.json')).version).toBe('1.0.1');
-      const committedLock = JSON.parse(repo.git('show', '1.0.1:package-lock.json'));
+      const finalized = repo.invoke('finalize');
+      expect(finalized.status).toBe(0);
+      expect(finalized.stdout).toContain('git push origin v1.0.1');
+      expect(finalized.stdout).toContain('gh release create v1.0.1 --verify-tag');
+      expect(repo.git('rev-parse', 'v1.0.1^{commit}')).toBe(repo.git('rev-parse', 'HEAD'));
+      expect(repo.git('cat-file', '-t', 'v1.0.1')).toBe('tag');
+      expect(repo.git('tag', '--list', '1.0.1')).toBe('');
+      expect(JSON.parse(repo.git('show', 'v1.0.1:package.json')).version).toBe('1.0.1');
+      const committedLock = JSON.parse(repo.git('show', 'v1.0.1:package-lock.json'));
       expect(committedLock.version).toBe('1.0.1');
       expect(committedLock.packages[''].version).toBe('1.0.1');
-      expect(repo.git('show', '1.0.1:CHANGELOG.md')).toBe(reviewedChangelog.trim());
+      expect(repo.git('show', 'v1.0.1:CHANGELOG.md')).toBe(reviewedChangelog.trim());
       expect(repo.git('status', '--porcelain')).toBe('');
     });
   });
 }
+
+test('preparation and finalization reject an existing v-prefixed tag before committing', () => {
+  withRepository((repo) => {
+    repo.git('tag', 'v1.0.1');
+    expect(repo.invoke('patch').status).not.toBe(0);
+    repo.git('tag', '-d', 'v1.0.1');
+    expect(repo.invoke('patch').status).toBe(0);
+    const head = repo.git('rev-parse', 'HEAD');
+    repo.git('tag', 'v1.0.1', head);
+    expect(repo.invoke('finalize').status).not.toBe(0);
+    expect(repo.git('rev-parse', 'HEAD')).toBe(head);
+  });
+});
 
 for (const mode of ['main', 'detached']) {
   test(`release preparation rejects ${mode} without modifying release files`, () => {

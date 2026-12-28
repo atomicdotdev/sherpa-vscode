@@ -258,10 +258,14 @@ function ensureOnlyReleaseFilesChanged() {
   }
 }
 
+function releaseTagName(version) {
+  return `v${version}`;
+}
+
 function commitAndTag(version) {
   runGit(["add", "package.json", "package-lock.json", "CHANGELOG.md"]);
   runGit(["commit", "-m", `chore: update version to ${version}`]);
-  runGit(["tag", "-a", version, "-m", `v${version}`]);
+  runGit(["tag", "-a", releaseTagName(version), "-m", releaseTagName(version)]);
 }
 
 function prepareRelease(versionOrBump, write) {
@@ -278,7 +282,7 @@ function prepareRelease(versionOrBump, write) {
   const tag = latestTag();
   const subjects = commitSubjectsSince(tag);
   const changelogItems = subjects.map(paraphraseChangelogItem).filter(Boolean);
-  ensureTagDoesNotExist(nextVersion);
+  ensureTagDoesNotExist(releaseTagName(nextVersion));
 
   if (!write) {
     console.log(`Preparing release ${nextVersion}`);
@@ -309,15 +313,15 @@ function finalizeRelease() {
     fail("package-lock.json versions must match package.json before finalizing.");
   }
 
-  ensureTagDoesNotExist(pkg.version);
+  ensureTagDoesNotExist(releaseTagName(pkg.version));
   ensureChangelogHasVersion(pkg.version);
   commitAndTag(pkg.version);
 
   console.log(`Release finalized locally for ${pkg.version}`);
   console.log("Next steps:");
   console.log("  git push origin release");
-  console.log(`  git push origin ${pkg.version}`);
-  console.log(`  gh release create ${pkg.version} --verify-tag --title "Atomic Sherpa v${pkg.version}" --generate-notes`);
+  console.log(`  git push origin ${releaseTagName(pkg.version)}`);
+  console.log(`  gh release create ${releaseTagName(pkg.version)} --verify-tag --title "Atomic Sherpa v${pkg.version}" --generate-notes`);
 }
 
 function main() {

@@ -1,7 +1,7 @@
 # Atomic Sherpa
 
-## Unreleased
-- Collect Sherpa adoption analytics under Sherpa's own `sherpa.telemetry.enabled` setting (enabled by default with first-run opt-out notice), independent of VS Code's `telemetry.telemetryLevel` and `vscode.env.isTelemetryEnabled`. Send validated envelopes directly to the Sherpa relay without the editor's native telemetry logger.
+## 0.3.1 - 2026-12-28
+- Run Sherpa adoption analytics under Sherpa's own `sherpa.telemetry.enabled` setting (enabled by default with the first-run Disable Analytics / Keep Enabled notice) independently of VS Code's telemetry settings. Sending validated content-free events directly to the Sherpa relay without the editor's native telemetry logger ensures analytics arrive even when `telemetry.telemetryLevel` is `off` or `error`.
 
 ## 0.3.0
 - Update the bundled `@atomicdotdev/nodeatomic` SDK to 0.2.0, generated against Atomic 0.24.0. The native runtime remains a separate install, with compatibility checked per operation.

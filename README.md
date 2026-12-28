@@ -444,7 +444,7 @@ npm run release:prep -- patch
 npm run release:finalize
 ```
 
-Preparation synchronizes the manifest version and both lockfile version fields, then inserts release notes before the existing changelog sections. Finalization accepts either `## 1.2.3` or `## 1.2.3 - YYYY-MM-DD`, checks that all version fields match, and commits only those three release files before creating a local annotated tag. Unrelated working-tree changes are rejected. The helper prints the commands to push the `release` branch and tag and publish the GitHub release; it does not execute those commands, package, or publish anything itself.
+Preparation synchronizes the manifest version and both lockfile version fields, then inserts release notes before the existing changelog sections. Finalization accepts either `## 1.2.3` or `## 1.2.3 - YYYY-MM-DD`, checks that all version fields match, and commits only those three release files before creating a local annotated `v<version>` tag (for example `v1.2.3`, matching `release-plan.mjs`). Unrelated working-tree changes are rejected. The helper prints the commands to push the `release` branch and tag and publish the GitHub release; it does not execute those commands, package, or publish anything itself.
 
 ### Publish to Open VSX
 

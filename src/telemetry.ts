@@ -16,12 +16,11 @@ export function initializeTelemetry(context: vscode.ExtensionContext): void {
   try {
     const disclosure = new TelemetryOnboarding({
       readCompletion: () => context.globalState.get<unknown>(TELEMETRY_NOTICE_KEY),
-      isEnabled: () => vscode.workspace.getConfiguration('sherpa.telemetry').get<boolean>('enabled', true) &&
-        vscode.env.isTelemetryEnabled,
+      isEnabled: () => vscode.workspace.getConfiguration('sherpa.telemetry').get<boolean>('enabled', true),
       showNotice: () => vscode.window.showInformationMessage(
         'Sherpa analytics are enabled by default. Sherpa sends feature-use events and a random installation ID ' +
         'to help improve the extension, never your code, repository details, or document content. ' +
-        'You can disable analytics now or anytime in settings. Your editor telemetry preference is always respected.',
+        'Editor telemetry settings do not control this; you can disable Sherpa analytics now or anytime in settings.',
         DISABLE_ANALYTICS, KEEP_ANALYTICS_ENABLED,
       ),
       disableAnalytics: () => vscode.workspace.getConfiguration('sherpa.telemetry')
@@ -42,13 +41,11 @@ export function initializeTelemetry(context: vscode.ExtensionContext): void {
           endpoint: settings.get<string>('endpoint', ''),
         };
       },
-      isIdeTelemetryEnabled: () => vscode.env.isTelemetryEnabled,
       storage: {
         get: () => context.globalState.get<unknown>(TELEMETRY_INSTALLATION_KEY),
         update: value => context.globalState.update(TELEMETRY_INSTALLATION_KEY, value),
       },
       randomUUID,
-      createLogger: (sender, options) => vscode.env.createTelemetryLogger(sender, options),
       post: async (endpoint, body, signal) => {
         const response = await fetch(endpoint, {
           method: 'POST',
@@ -74,7 +71,6 @@ export function initializeTelemetry(context: vscode.ExtensionContext): void {
       session.refresh();
       disclosure.refresh();
     };
-    subscriptions.push(vscode.env.onDidChangeTelemetryEnabled(refresh));
     subscriptions.push(vscode.workspace.onDidChangeConfiguration(event => {
       if (event.affectsConfiguration('sherpa.telemetry')) refresh();
     }));

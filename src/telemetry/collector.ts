@@ -8,15 +8,6 @@ export const MAX_PENDING_TELEMETRY = 20;
 export const TELEMETRY_REQUEST_TIMEOUT_MS = 3000;
 
 type Disposable = { dispose(): void };
-type Sender = {
-  sendEventData(eventName: string, data?: Record<string, unknown>): void;
-  sendErrorData(error: Error, data?: Record<string, unknown>): void;
-};
-type Logger = Disposable & {
-  readonly isUsageEnabled: boolean;
-  logUsage(eventName: string): void;
-  onDidChangeEnableStates(listener: () => void): Disposable;
-};
 
 export type TelemetryDependencies = {
   extensionId: string;
@@ -24,16 +15,11 @@ export type TelemetryDependencies = {
   appName: string;
   platform: string;
   readSettings(): { enabled: boolean; endpoint: string };
-  isIdeTelemetryEnabled(): boolean;
   storage: {
     get(): unknown;
     update(value: string | undefined): PromiseLike<void>;
   };
   randomUUID(): string;
-  createLogger(sender: Sender, options: {
-    ignoreBuiltInCommonProperties: true;
-    ignoreUnhandledErrors: true;
-  }): Logger;
   post(endpoint: string, body: string, signal: AbortSignal): Promise<void>;
   scheduleTimeout(callback: () => void, milliseconds: number): () => void;
 };
@@ -61,8 +47,6 @@ function httpsEndpoint(value: unknown): string | undefined {
 
 /** No editor APIs, network globals, or process-global test doubles are needed by this core. */
 export class TelemetryCollector implements Disposable {
-  private readonly logger: Logger;
-  private readonly loggerSubscription: Disposable;
   private readonly metadata: Pick<TelemetryEvent, 'schema' | 'extensionVersion' | 'os' | 'editor'>;
   private endpoint: string | undefined;
   private allowed = false;
@@ -84,21 +68,6 @@ export class TelemetryCollector implements Disposable {
       os: Object.hasOwn(operatingSystems, dependencies.platform) ? operatingSystems[dependencies.platform] : 'other',
       editor: Object.hasOwn(editorNames, appName) ? editorNames[appName] : 'other',
     };
-    const prefix = `${dependencies.extensionId}/`;
-    this.logger = dependencies.createLogger({
-      // VS Code prefixes usage events with the exact extension identifier. Never accept an arbitrary prefix.
-      // All sender data is deliberately ignored, even when a host supplies common properties despite the options.
-      sendEventData: eventName => {
-        try {
-          const name = eventName.startsWith(prefix) ? eventName.slice(prefix.length) : eventName;
-          if (isTelemetryEventName(name) && this.canCollect()) this.enqueue(name);
-        } catch {
-          // Telemetry must not affect extension features.
-        }
-      },
-      sendErrorData: () => { /* Error and stack-trace collection is intentionally unsupported. */ },
-    }, { ignoreBuiltInCommonProperties: true, ignoreUnhandledErrors: true });
-    this.loggerSubscription = this.logger.onDidChangeEnableStates(() => this.refresh());
     this.refresh();
   }
 
@@ -109,10 +78,10 @@ export class TelemetryCollector implements Disposable {
     try {
       const settings = this.dependencies.readSettings();
       endpoint = httpsEndpoint(settings.endpoint);
-      allowed = settings.enabled === true && !!endpoint && this.dependencies.isIdeTelemetryEnabled() &&
-        this.logger.isUsageEnabled && isTelemetryEvent({ ...this.metadata, event: 'sherpa.activation', installationId: validationId });
+      allowed = settings.enabled === true && !!endpoint &&
+        isTelemetryEvent({ ...this.metadata, event: 'sherpa.activation', installationId: validationId });
     } catch {
-      // A failed permission/settings read fails closed.
+      // A failed settings read fails closed.
     }
     if (this.initialized && this.allowed === allowed && this.endpoint === endpoint) return;
     this.initialized = true;
@@ -133,9 +102,9 @@ export class TelemetryCollector implements Disposable {
         if (this.activationRecorded) return;
         this.activationRecorded = true;
       }
-      this.logger.logUsage(event);
+      this.enqueue(event);
     } catch {
-      // Native logging and transport failures must not escape into commands or views.
+      // Telemetry transport failures must not escape into commands or views.
     }
   }
 
@@ -147,18 +116,15 @@ export class TelemetryCollector implements Disposable {
     this.queue.length = 0;
     this.identity = undefined;
     this.inFlight?.abort();
-    try { this.loggerSubscription.dispose(); } catch { /* Best-effort host cleanup. */ }
-    try { this.logger.dispose(); } catch { /* No sender flush: queued events are discarded. */ }
   }
 
   private canCollect(generation = this.generation): boolean {
     if (this.disposed || !this.allowed || generation !== this.generation || !this.endpoint) return false;
     try {
       const settings = this.dependencies.readSettings();
-      if (settings.enabled === true && httpsEndpoint(settings.endpoint) === this.endpoint &&
-          this.dependencies.isIdeTelemetryEnabled() && this.logger.isUsageEnabled) return true;
+      if (settings.enabled === true && httpsEndpoint(settings.endpoint) === this.endpoint) return true;
     } catch {
-      // Revoke collection when a host permission lookup fails.
+      // Revoke collection when a settings lookup fails.
     }
     this.refresh();
     return false;

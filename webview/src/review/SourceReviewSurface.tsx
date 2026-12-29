@@ -46,6 +46,7 @@ export function SourceReviewSurface({
         <div className="review-hero-left">
           <div className="intro-label review-hero-badges">
             <Badge tone={done ? 'success' : preview ? 'quiet' : 'purple'}>{done ? 'Completed review' : preview ? 'Read-only preview' : 'Existing review'}</Badge>
+            {done && r.currentlyApplicable === false && <Badge tone="partial">Coverage drifted</Badge>}
             {intentStatusText && <Badge tone={intentStatusText.toLowerCase() === 'done' ? 'success' : 'quiet'}>{intentStatusText}</Badge>}
             {r.attestation && <Badge tone={r.attestation === 'attested' ? 'success' : 'partial'}>{{ attested: 'Intent attested', stale: 'Attestation stale', invalid: 'Attestation invalid', missing: 'Not attested' }[r.attestation]}</Badge>}
             {priority && <Badge tone={priority === 'high' || priority === 'critical' ? 'danger' : 'partial'}>{`Priority ${priority}`}</Badge>}
@@ -55,11 +56,12 @@ export function SourceReviewSurface({
           {intentCard?.description && (
             <p className="review-hero-desc" data-viz="intent-card">{intentCard.description}</p>
           )}
-          <p className="review-stage-note">{preview ? 'Start a review to create tasks from this exact evidence. No approval is implied.' : done ? 'Showing the completed review—not generating a new one. Judgments and retained evidence are preserved.' : 'Continuing the same review. Earlier judgments and retained evidence are kept.'}</p>
+          <p className="review-stage-note">{preview ? 'Start a review to create tasks from this exact evidence. No approval is implied.' : done && r.currentlyApplicable === false ? 'Showing the retained signed review. Recorded content has drifted since approval, so prior coverage is no longer applicable; start a fresh review without rewriting signed history.' : done ? 'Showing the completed review—not generating a new one. Judgments and retained evidence are preserved.' : 'Continuing the same review. Earlier judgments and retained evidence are kept.'}</p>
         </div>
         <div className="review-hero-actions">
           {data.actions.openReview && <button type="button" className="hero-primary-btn" id="open-review" onClick={() => act('openReview')}>Open review judgments</button>}
           {data.actions.beginReview && preview && <button type="button" className="hero-primary-btn" id="begin-review" onClick={() => act('beginReview')}>Start review</button>}
+          {data.actions.beginReview && !preview && done && <button type="button" className="hero-outline-btn" id="begin-fresh-review" onClick={() => act('beginReview')}>Start fresh review</button>}
           {data.actions.refreshAnalysis && <button type="button" className="hero-outline-btn" id="refresh-analysis" onClick={() => act('refreshAnalysis')}>Refresh analysis</button>}
           {data.actions.inspectChange && <button type="button" className="hero-link-btn brief-action" onClick={() => act('inspectChange')}>Open recorded change</button>}
         </div>

@@ -14,7 +14,7 @@ import { AtomicDiffEditor } from './diffEditor';
 import { recordedFileDiff, revisionText } from './fileDiff';
 import type { Status } from './model';
 import type { ReviewRuntime } from './review';
-import { SourceReviewOpening, associatedReviewSources, reviewSources, sourcePair, findSourceReviews, inspectSourceReview, sourceAttestation, withAttestation, type SourceReviewRecord } from './sourceReview';
+import { SourceReviewOpening, associatedReviewSources, reviewSources, sourcePair, findSourceReviews, inspectSourceReview, readStored, sourceAttestation, withAttestation, type SourceReviewRecord } from './sourceReview';
 import { readDraftViewReview } from './reviewSnapshot';
 import { AtomicReviewPanel } from './reviewPanel';
 import { AtomicIntentGraphPanel } from './intentGraphPanel';
@@ -195,13 +195,38 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
         if (!this.isOwner(owner)) return;
         const listing = await owner.session.client.vault.listIntents();
         const self = listing.entries.find((e) => e.vaultPath?.includes(uid));
-        const candidates = self?.manifestKind === 'review' && self.id
-          ? [self]
-          : listing.entries.filter((e) => e.manifestKind === 'review').slice(0, 50);
-        for (const candidate of candidates) {
-          if (!candidate.id) continue;
+        const lookupClient = owner.session.client as typeof owner.session.client & {
+          findSourceReviews?: (sourceIntent: string) => Promise<{ reviews?: { schema?: string | null; payload?: Uint8Array | null } | null }>;
+        };
+        const lookupMeta = new Map<string, { currentlyApplicable?: boolean; signatureVerified?: boolean; matchKind?: string }>();
+        let candidateIds: string[] = [];
+        if (self?.manifestKind !== 'review' && self?.id && typeof lookupClient.findSourceReviews === 'function') {
           try {
-            const rev = await owner.session.client.getReview(candidate.id);
+            const lookup = await lookupClient.findSourceReviews(self.id);
+            if (lookup.reviews?.schema === 'atomic.review.lookup.v1' && lookup.reviews.payload) {
+              const items = JSON.parse(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(lookup.reviews.payload)) as Record<string, unknown>[];
+              for (const item of items) {
+                if (typeof item.intent === 'string') {
+                  candidateIds.push(item.intent);
+                  lookupMeta.set(item.intent, {
+                    currentlyApplicable: typeof item.currently_applicable === 'boolean' ? item.currently_applicable : undefined,
+                    signatureVerified: item.signature_verified === true,
+                    matchKind: typeof item.match_kind === 'string' ? item.match_kind : undefined,
+                  });
+                }
+              }
+            }
+          } catch { /* Fall back to listing review intents. */ }
+        }
+        if (!candidateIds.length) {
+          const candidates = self?.manifestKind === 'review' && self.id
+            ? [self]
+            : listing.entries.filter((e) => e.manifestKind === 'review').slice(0, 50);
+          candidateIds = candidates.map((e) => e.id).filter((id): id is string => Boolean(id));
+        }
+        for (const candidateId of candidateIds) {
+          try {
+            const rev = await owner.session.client.getReview(candidateId);
             if (!rev.detail?.payload) continue;
             const det = JSON.parse(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(rev.detail.payload)) as Record<string, unknown>;
             const subj = det.subject as Record<string, unknown> | undefined;
@@ -211,10 +236,50 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
             const revFm = det.frontmatter as Record<string, unknown> | undefined;
             const isSelfReview = self?.manifestKind === 'review' && revFm?.uid === uid;
             const isSourceReview = work?.intent === `urn:atomic:intent:${uid}` || (self?.id && work?.key === self.id);
-            if ((isSelfReview || isSourceReview) && sel?.kind === 'change' && typeof sel?.value === 'string') {
+            if (!isSelfReview && !isSourceReview) continue;
+            if (sel?.kind === 'change' && typeof sel?.value === 'string') {
               const ch = await owner.session.client.change({ prefix: sel.value.slice(0, 12) });
               if (ch.change?.hash?.value) {
                 await this.openReviewForChange(owner, ch.change.hash.value);
+                return;
+              }
+            }
+            if (sel?.kind === 'view' && typeof work?.key === 'string' && typeof work?.intent === 'string' && work.intent.startsWith('urn:atomic:intent:')) {
+              const sourceUid = work.intent.slice('urn:atomic:intent:'.length);
+              const members = Array.isArray(subj?.members) ? subj.members.filter((m): m is string => typeof m === 'string') : [];
+              for (const hashText of [...members].reverse().slice(0, 32)) {
+                try {
+                  const ch = await owner.session.client.change({ prefix: hashText.slice(0, 12) });
+                  const bytes = ch.change?.hash?.value;
+                  if (bytes instanceof Uint8Array && bytes.length === 32) {
+                    const governed = await reviewSources(owner.session.client, bytes);
+                    if (governed.some((s) => s.uid === sourceUid)) {
+                      await this.openReviewForChange(owner, bytes);
+                      return;
+                    }
+                  }
+                } catch { /* Continue checking retained members for a governed change. */ }
+              }
+              const valid = () => this.isOwner(owner) && vscode.workspace.isTrusted;
+              const fallbackChange = members.length ? members[members.length - 1] : 'A'.repeat(52);
+              const pair = await sourcePair(owner.session.client, fallbackChange, work.key, sourceUid, 'view');
+              if (!valid()) return;
+              const meta = lookupMeta.get(candidateId);
+              const record = readStored(rev, pair, candidateId, {
+                allowSignedViewSnapshot: true,
+                currentlyApplicable: meta?.currentlyApplicable,
+                signatureVerified: meta?.signatureVerified,
+                matchKind: meta?.matchKind ?? 'exact_view',
+              });
+              if (record && valid()) {
+                await inspectSourceReview(owner.session.client, record);
+                if (!valid()) return;
+                const key = JSON.stringify([owner.session.root, pair.sourceUid, 'view']);
+                this.reviews.show(
+                  withAttestation(record.snapshot, await sourceAttestation(owner.session.client, pair.sourceId)),
+                  valid,
+                  { ownerKey: key, openIntent: () => this.openReviewIntent(owner, pair.sourceUid), openReview: () => this.openReviewIntent(owner, record.uid) },
+                );
                 return;
               }
             }
@@ -473,13 +538,32 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
           await inspectSourceReview(owner.session.client, record);
           if (!valid()) return;
           this.output.appendLine(`Reopen ${record.status === 'done' ? 'completed' : 'existing'} source review ${record.id} for ${pair.sourceId} / ${change}; no generation or opening`);
+          const canStartFresh = record.status === 'done' && record.currentlyApplicable === false;
+          const startFreshReview = canStartFresh ? () => owner.session.run(async () => {
+            if (!valid()) return;
+            const confirmation = await vscode.window.showWarningMessage(
+              `Start a fresh review for ${pair.sourceId} on change ${change.slice(0, 12)}?`,
+              {
+                modal: true,
+                detail: `Recorded content has drifted since ${record.id} was signed, so its prior coverage is no longer applicable. Starting a fresh review creates a new in-progress review against current recorded content while keeping ${record.id} and its signed approval immutable. It does not approve, sign, complete, record or push work.`,
+              },
+              'Start fresh review',
+            );
+            if (confirmation !== 'Start fresh review' || !valid()) return;
+            const freshKey = `${key}:fresh`;
+            const freshPrepared = await this.reviewOpening.preview(owner.session.client, freshKey, pair, { fresh: true });
+            if (!valid()) return;
+            const freshRecord = await this.reviewOpening.open(owner.session.client, freshKey, freshPrepared);
+            if (valid()) trackTelemetry('sherpa.review_started');
+            if (valid()) await display(freshRecord);
+          }) : undefined;
           const refreshAnalysis = async (): Promise<void> => {
             await vscode.window.withProgress(
               { location: vscode.ProgressLocation.Notification, title: `Atomic: Refreshing review analysis for ${change.slice(0, 12)}`, cancellable: false },
               () => owner.session.run(async () => {
                 if (!valid()) return;
                 const refreshKey = `${key}:refresh`;
-                const fresh = await this.reviewOpening.preview(owner.session.client, refreshKey, pair);
+                const fresh = await this.reviewOpening.preview(owner.session.client, refreshKey, pair, canStartFresh ? { fresh: true } : undefined);
                 this.reviewOpening.releasePreview(refreshKey, fresh);
                 if (!valid()) return;
                 const merged = {
@@ -497,11 +581,11 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
                     analysis: fresh.snapshot.sourceReview!.analysis,
                   },
                 };
-                this.reviews.show(withAttestation(merged, await sourceAttestation(owner.session.client, pair.sourceId)), valid, { ownerKey: key, inspectChange, openLocation, refreshAnalysis, openIntent: () => this.openReviewIntent(owner, pair.sourceUid), openReview: () => this.openReviewIntent(owner, record.uid) });
+                this.reviews.show(withAttestation(merged, await sourceAttestation(owner.session.client, pair.sourceId)), valid, { ownerKey: key, inspectChange, openLocation, refreshAnalysis, ...(startFreshReview ? { beginReview: startFreshReview } : {}), openIntent: () => this.openReviewIntent(owner, pair.sourceUid), openReview: () => this.openReviewIntent(owner, record.uid) });
               }),
             );
           };
-          this.reviews.show(withAttestation(record.snapshot, await sourceAttestation(owner.session.client, pair.sourceId)), valid, { ownerKey: key, inspectChange, openLocation, refreshAnalysis, openIntent: () => this.openReviewIntent(owner, pair.sourceUid), openReview: () => this.openReviewIntent(owner, record.uid) });
+          this.reviews.show(withAttestation(record.snapshot, await sourceAttestation(owner.session.client, pair.sourceId)), valid, { ownerKey: key, inspectChange, openLocation, refreshAnalysis, ...(startFreshReview ? { beginReview: startFreshReview } : {}), openIntent: () => this.openReviewIntent(owner, pair.sourceUid), openReview: () => this.openReviewIntent(owner, record.uid) });
         };
         const existing = await findSourceReviews(owner.session.client, pair, valid);
         if (!valid()) return;

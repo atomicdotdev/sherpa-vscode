@@ -69,6 +69,8 @@ export type SourceReviewDisplay = {
   change: string; sourceId: string; sourceUid: string; sourceStatus: string; sourceHash: string;
   stage: 'preview' | 'stored'; reviewId?: string; reviewUid?: string; reviewStatus?: string; reviewSourceHash?: string;
   subjectRef: string; signature: 'verified' | 'not-verified';
+  /** Whether a signed review's approval still covers current recorded view content. */
+  currentlyApplicable?: boolean;
   /** State of the source intent's own attestation, when the host could read it. Not the review approval signature above. */
   attestation?: SourceAttestation;
   criteria: { id: string; text: string; anchors: string[] }[];
@@ -190,6 +192,7 @@ const display = shape({
   sourceReview: optional(shape({ change: str, sourceId: str, sourceUid: str, sourceStatus: str, sourceHash: str,
     stage: v => v === 'preview' || v === 'stored', reviewId: optional(str), reviewUid: optional(str), reviewStatus: optional(str), reviewSourceHash: optional(str),
     subjectRef: str, signature: v => v === 'verified' || v === 'not-verified',
+    currentlyApplicable: optional(bool),
     attestation: optional(v => v === 'attested' || v === 'stale' || v === 'invalid' || v === 'missing'),
     criteria: list(shape({ id: str, text: str, anchors: strings })),
     cards: list(shape({ id: str, criterion: str, reference: str, resultHash: str, path: str, relevance: str,

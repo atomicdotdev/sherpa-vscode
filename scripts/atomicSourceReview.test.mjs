@@ -124,4 +124,117 @@ describe('Change / original-intent source reviews', () => {
     expect(prepared.snapshot.warnings[0]).toContain('no change authorship is claimed');
     opener.dispose();
   });
+
+  test('findSourceReviews prefers client.findSourceReviews and displays signed view-snapshot review for a governed change with drift banner', async () => {
+    const viewRecord = sourceReviewRecord({ status: 'done' });
+    const subj = viewRecord.detail.subject;
+    subj.members = [sourcePairFixture.change];
+    subj.scope.selected_roots = [];
+    subj.report.schema_version = 3;
+    subj.report.selected_roots = [];
+    subj.report.graph.scope.selected_roots = [];
+    subj.report.selection = { kind: 'view', value: subj.scope.view, reason: 'Entire recorded view snapshot' };
+    const selected = subj.report.changes[0];
+    const snapRef = 'urn:atomic:view-snapshot:BTWVPPSQGIVBGQ44JBN6D6GYCSHNHKSTGNDDO4NNE6NLTMITLOGA';
+    selected.analysis.checks.forEach(c => { c.change = snapRef; });
+    subj.report.view_snapshot = {
+      source_ref: snapRef,
+      paths: selected.paths,
+      analysis: selected.analysis,
+      conformance: { intents: [{ id: `urn:atomic:intent:${sourcePairFixture.sourceUid}`, human_key: sourcePairFixture.sourceId, title: 'Extract the answer', status: 'done', priority: 'medium' }] },
+    };
+    subj.report.changes = [];
+    subj.report.intents = [];
+
+    const f = sourceClient([viewRecord], { ...sourcePairFixture, sourceStatus: 'done' });
+    let lookupArgs;
+    f.client.findSourceReviews = async (sourceIntent, options) => {
+      lookupArgs = [sourceIntent, options];
+      return {
+        reviews: {
+          schema: 'atomic.review.lookup.v1',
+          payload: Buffer.from(JSON.stringify([{
+            intent: viewRecord.id,
+            uid: viewRecord.uid,
+            path: viewRecord.detail.path,
+            status: 'done',
+            subject: viewRecord.subjectRef,
+            report_hash: subj.report_hash,
+            selection_kind: 'view',
+            selection_value: subj.scope.view,
+            view: subj.scope.view,
+            linked_intents: [sourcePairFixture.sourceId],
+            signature_verified: true,
+            currently_applicable: false,
+            match_kind: 'signed_view_snapshot',
+          }])),
+        },
+      };
+    };
+
+    const found = await findSourceReviews(f.client, f.pair);
+    expect(lookupArgs).toEqual([f.pair.sourceId, { change: f.pair.change }]);
+    expect(found).toHaveLength(1);
+    expect(found[0].id).toBe(viewRecord.id);
+    expect(found[0].currentlyApplicable).toBe(false);
+    expect(found[0].matchKind).toBe('signed_view_snapshot');
+    expect(found[0].snapshot.sourceReview.signature).toBe('verified');
+    expect(found[0].snapshot.sourceReview.currentlyApplicable).toBe(false);
+    expect(found[0].snapshot.warnings.some(w => w.includes('covering recorded change'))).toBe(true);
+    expect(found[0].snapshot.warnings.some(w => w.includes('had no recorded governing plan_id'))).toBe(false);
+    expect(found[0].snapshot.warnings.some(w => w.includes('drifted since this signed review'))).toBe(true);
+    expect(reviewDisplay(found[0].snapshot, '/repo', { openReview: true, chooseReview: false, beginReview: true }).snapshot.sourceReview.currentlyApplicable).toBe(false);
+
+    // Fallback when client.findSourceReviews is absent still matches verified signed done
+    // view-snapshot reviews whose members include pair.change, and rejects non-member snapshots.
+    delete f.client.findSourceReviews;
+    const fallbackFound = await findSourceReviews(f.client, f.pair);
+    expect(fallbackFound).toHaveLength(1);
+    expect(fallbackFound[0].id).toBe(viewRecord.id);
+    expect(fallbackFound[0].matchKind).toBe('signed_view_snapshot');
+
+    subj.members = ['C'.repeat(51) + 'A'];
+    expect(await findSourceReviews(f.client, f.pair)).toEqual([]);
+  });
+
+  test('SourceReviewOpening.preview forwards fresh option and surfaces existingReview drift metadata', async () => {
+    const f = sourceClient();
+    const origPrepare = f.client.prepareSourceReview;
+    f.client.prepareSourceReview = async (sourceId, options) => {
+      const res = await origPrepare(sourceId, options);
+      if (options?.fresh) return res;
+      return {
+        ...res,
+        existingReview: {
+          schema: 'atomic.review.retained.v1',
+          payload: Buffer.from(JSON.stringify({
+            intent: 'TEST::author::2',
+            uid: '01M8S35CKZ3NC20XEBSR72VMGT',
+            path: 'intents/01M8S35CKZ3NC20XEBSR72VMGT/intent.md',
+            status: 'done',
+            subject: res.subjectRef,
+            report_hash: res.reportHash,
+            selection_kind: 'change',
+            selection_value: f.pair.change,
+            view: 'context-only',
+            linked_intents: [f.pair.sourceId],
+            signature_verified: true,
+            currently_applicable: false,
+            match_kind: 'exact_change',
+          })),
+        },
+      };
+    };
+
+    const opener = new SourceReviewOpening();
+    const reused = await opener.preview(f.client, 'retained', f.pair);
+    expect(reused.snapshot.sourceReview.currentlyApplicable).toBe(false);
+    expect(reused.snapshot.warnings.some(w => w.includes('drifted since this signed review'))).toBe(true);
+    opener.releasePreview('retained', reused);
+
+    const fresh = await opener.preview(f.client, 'fresh', f.pair, { fresh: true });
+    expect(f.calls.at(-1)).toEqual(['prepare', f.pair.sourceId, { change: f.pair.change, fresh: true }]);
+    expect(fresh.snapshot.sourceReview.currentlyApplicable).toBeUndefined();
+    opener.dispose();
+  });
 });

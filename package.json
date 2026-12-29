@@ -207,6 +207,10 @@
         "title": "Atomic Sherpa Intent Editor: Delete Imported Theme"
       },
       {
+        "command": "sherpa.checkForUpdates",
+        "title": "Atomic Sherpa: Check for Updates"
+      },
+      {
         "command": "sherpaIntent.toggleMode",
         "title": "Atomic Sherpa Intent Editor: Toggle Ticket/Source Mode",
         "icon": "$(sync)"
@@ -426,6 +430,15 @@
           "default": "https://atomic-sherpa-telemetry.netlify.app/api/sherpa-telemetry",
           "scope": "application",
           "markdownDescription": "HTTPS URL of the Sherpa telemetry relay, ending in `/api/sherpa-telemetry`. Defaults to the production relay. An empty or invalid URL disables collection. Never enter a Datadog API key here."
+        },
+        "sherpa.updateCheck.enabled": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "tags": [
+            "usesOnlineServices"
+          ],
+          "markdownDescription": "Periodically check `open-vsx.org` for a newer Atomic Sherpa release and offer a download link when one is available. Enabled by default because Marketplace-less installations (such as VSIX sideloads) are not auto-updated by the editor. Only version metadata is requested; nothing is downloaded or installed automatically. Run `Atomic Sherpa: Check for Updates` for an on-demand check."
         },
         "sherpaIntent.useAsDefault": {
           "type": "boolean",

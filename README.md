@@ -32,6 +32,8 @@ Trusted local workspaces show **Install Atomic to enable version control** when 
 
 **Do not choose Markdown Preview.** It is the editor's generic read-only Markdown renderer and cannot display Atomic ticket fields.
 
+**Updates:** Sherpa is not published to the Microsoft VS Code Marketplace, so a VSIX installed in Microsoft VS Code is not auto-updated by the editor (and editors pointed at a non-Open VSX gallery also miss Open VSX updates). Sherpa checks `https://open-vsx.org/api/atomicdotdev/atomic-sherpa/latest` in the background at most once every six hours and notifies you at most once per newer version, with **Download Update** (opens the official `open-vsx.org` VSIX URL in your browser) and **Release Notes** actions. It never downloads or installs extensions by itself. Disable automatic checks with `"sherpa.updateCheck.enabled": false`, or run **Atomic Sherpa: Check for Updates** from the Command Palette anytime. Installing a newer VSIX over an older one preserves your settings and tickets.
+
 The extension package is `atomic-sherpa` (extension ID `atomicdotdev.atomic-sherpa`) and requires VS Code 1.101.0+. Editor commands, settings, and custom-editor IDs use the `sherpaIntent.*` namespace; version-control commands use `sherpaAtomic.*`. These do not collide with the original MEO extension. Ordinary Markdown keeps its current editor unless you explicitly choose Atomic Sherpa Intent Editor.
 
 ## Workspace Intents
@@ -242,7 +244,7 @@ Analytics are **enabled by default**, with the production relay at `https://atom
 
 Collection is controlled by Sherpa's own settings and **ignores the editor's telemetry setting**: setting `"telemetry.telemetryLevel": "off"` or `"error"` in VS Code does not stop Sherpa analytics. Disable collection at any time with `"sherpa.telemetry.enabled": false`. Workspace settings cannot opt users in. An empty or invalid HTTPS `sherpa.telemetry.endpoint` disables collection rather than falling back to another service. No browser SDK, keystroke/scroll tracking, session replay, or error collection is installed.
 
-The extension uses these 40 fixed event names. Feature events count successful, meaningful use, not arbitrary command invocations:
+The extension uses these 42 fixed event names. Feature events count successful, meaningful use, not arbitrary command invocations:
 
 | Event | Trigger |
 | --- | --- |
@@ -286,6 +288,8 @@ The extension uses these 40 fixed event names. Feature events count successful, 
 | `sherpa.theme_deleted` | An imported theme is successfully deleted after confirmation. |
 | `sherpa.html_exported` | An HTML document export successfully writes its output. |
 | `sherpa.pdf_exported` | A PDF document export successfully writes its output. |
+| `sherpa.update_download_clicked` | The user clicks **Download Update** on an update-available notification. |
+| `sherpa.update_dismissed` | The user dismisses an update-available notification without choosing an action (**Release Notes** is not counted as either). |
 
 Canceled dialogs, failed/no-op operations, automatic refreshes, typing, and undo do not generate feature-use events. Mode/preference initialization and restoration do not count as user changes. Ticket-field Save/Enter applies changed fields to the editor; `sherpa.intent_edited` does not mean those changes have been saved to disk.
 

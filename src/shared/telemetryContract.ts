@@ -39,6 +39,8 @@ export const TELEMETRY_EVENTS = [
   'sherpa.theme_deleted',
   'sherpa.html_exported',
   'sherpa.pdf_exported',
+  'sherpa.update_download_clicked',
+  'sherpa.update_dismissed',
 ] as const;
 
 export type TelemetryEventName = typeof TELEMETRY_EVENTS[number];
@@ -96,6 +98,8 @@ const eventNames: Record<TelemetryEventName, true> = {
   'sherpa.theme_deleted': true,
   'sherpa.html_exported': true,
   'sherpa.pdf_exported': true,
+  'sherpa.update_download_clicked': true,
+  'sherpa.update_dismissed': true,
 };
 const fields: Record<string, true> = { schema: true, event: true, installationId: true, extensionVersion: true, os: true, editor: true };
 const operatingSystems: Record<TelemetryOs, true> = { darwin: true, linux: true, win32: true, other: true };

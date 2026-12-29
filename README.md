@@ -32,6 +32,8 @@ Trusted local workspaces show **Install Atomic to enable version control** when 
 
 **Do not choose Markdown Preview.** It is the editor's generic read-only Markdown renderer and cannot display Atomic ticket fields.
 
+**Updates:** Sherpa is not published to the Microsoft VS Code Marketplace, so a VSIX installed in Microsoft VS Code is not auto-updated by the editor (and editors pointed at a non-Open VSX gallery also miss Open VSX updates). Sherpa checks `https://open-vsx.org/api/atomicdotdev/atomic-sherpa/latest` in the background at most once every six hours and notifies you at most once per newer version, with **Download Update** (opens the official `open-vsx.org` VSIX URL in your browser) and **Release Notes** actions. It never downloads or installs extensions by itself. Disable automatic checks with `"sherpa.updateCheck.enabled": false`, or run **Atomic Sherpa: Check for Updates** from the Command Palette anytime. Installing a newer VSIX over an older one preserves your settings and tickets.
+
 The extension package is `atomic-sherpa` (extension ID `atomicdotdev.atomic-sherpa`) and requires VS Code 1.101.0+. Editor commands, settings, and custom-editor IDs use the `sherpaIntent.*` namespace; version-control commands use `sherpaAtomic.*`. These do not collide with the original MEO extension. Ordinary Markdown keeps its current editor unless you explicitly choose Atomic Sherpa Intent Editor.
 
 ## Workspace Intents

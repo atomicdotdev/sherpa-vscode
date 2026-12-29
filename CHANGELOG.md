@@ -1,5 +1,8 @@
 # Atomic Sherpa
 
+## Unreleased
+- Add an Open VSX update checker for installations that never receive Marketplace auto-updates. Newer releases trigger a one-time notification per version with **Download Update** (VSIX from `open-vsx.org`) and **Release Notes** actions, controlled by `sherpa.updateCheck.enabled` (default `true`) and a manual **Atomic Sherpa: Check for Updates** command.
+
 ## 0.3.1 - 2026-12-28
 - Run Sherpa adoption analytics under Sherpa's own `sherpa.telemetry.enabled` setting (enabled by default with the first-run Disable Analytics / Keep Enabled notice) independently of VS Code's telemetry settings. Sending validated content-free events directly to the Sherpa relay without the editor's native telemetry logger ensures analytics arrive even when `telemetry.telemetryLevel` is `off` or `error`.
 

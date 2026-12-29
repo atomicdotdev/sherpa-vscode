@@ -5,6 +5,7 @@ import * as vscode from 'vscode';
 import { registerAtomicSourceControl } from './atomic/sourceControl';
 import { registerIntentExplorer } from './intents/explorer';
 import { initializeTelemetry, trackTelemetry } from './telemetry';
+import { initializeUpdateChecker } from './extension/updateChecker';
 import {
   AGENT_REVIEW_FILE_OVERRIDE_CLEANUP_DELAY_MS,
   AGENT_REVIEW_POST_REOPEN_DEDUP_DELAY_MS,
@@ -137,6 +138,7 @@ let exportRuntimeModulePromise: Promise<ExportRuntimeModule> | null = null;
 
 export function activate(context: vscode.ExtensionContext): void {
   initializeTelemetry(context);
+  initializeUpdateChecker(context);
   registerAtomicSourceControl(context);
   registerIntentExplorer(context);
   void vscode.commands.executeCommand('setContext', ACTIVE_EDITOR_CONTEXT_KEY, false);

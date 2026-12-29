@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import {
   OPEN_VSX_LATEST_URL, UPDATE_CHECK_INTERVAL_MS, UPDATE_CHECK_STARTUP_DELAY_MS,
-  UpdateChecker, compareVersions, parseLatestRelease,
+  UpdateChecker, compareVersions, parseLatestRelease, updatePromptTelemetry,
 } from '../src/updateCheck.ts';
 
 async function flush() {
@@ -128,6 +128,12 @@ test('network and malformed-response failures are silent in background checks an
   expect(h.failures).toHaveLength(2);
   expect(h.updates).toHaveLength(0);
   h.checker.dispose();
+});
+
+test('update prompt choices map to download/dismissal events without conflating release-notes clicks', () => {
+  expect(updatePromptTelemetry('Download Update', 'Download Update', 'Release Notes')).toBe('sherpa.update_download_clicked');
+  expect(updatePromptTelemetry(undefined, 'Download Update', 'Release Notes')).toBe('sherpa.update_dismissed');
+  expect(updatePromptTelemetry('Release Notes', 'Download Update', 'Release Notes')).toBeUndefined();
 });
 
 test('concurrent manual calls share one request and disposal cancels pending timers', async () => {

@@ -65,6 +65,18 @@ test('never forwards client request headers, query strings, or URL metadata', as
   }
 });
 
+test('accepts and forwards the allowlisted update prompt funnel events without extra fields', async () => {
+  const { handle, calls } = relay();
+  for (const event of ['sherpa.update_download_clicked', 'sherpa.update_dismissed']) {
+    const result = await handle(request({ ...fixture, event }));
+    expect(result.status).toBe(202);
+    const sent = JSON.parse(String(calls.at(-1)[1]?.body || ''));
+    expect(sent.event).toEqual({ name: event });
+    expect(sent.usr).toEqual({ id: fixture.installationId });
+  }
+  expect(calls).toHaveLength(2);
+});
+
 test('rejects the default function route and other aliases even on direct invocation', async () => {
   const { handle, calls } = relay();
   for (const path of ['/.netlify/functions/sherpa-telemetry', '/api/sherpa-telemetry/', '/other']) {

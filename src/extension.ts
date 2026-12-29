@@ -138,7 +138,7 @@ let exportRuntimeModulePromise: Promise<ExportRuntimeModule> | null = null;
 
 export function activate(context: vscode.ExtensionContext): void {
   initializeTelemetry(context);
-  initializeUpdateChecker(context);
+  initializeUpdateChecker(context, trackTelemetry);
   registerAtomicSourceControl(context);
   registerIntentExplorer(context);
   void vscode.commands.executeCommand('setContext', ACTIVE_EDITOR_CONTEXT_KEY, false);

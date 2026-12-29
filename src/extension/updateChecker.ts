@@ -1,10 +1,11 @@
 import * as vscode from 'vscode';
-import { UpdateChecker } from '../updateCheck';
+import { UpdateChecker, updatePromptTelemetry } from '../updateCheck';
+import type { TelemetryEventName } from '../shared/telemetryContract';
 
 const DOWNLOAD_BUTTON = 'Download Update';
 const RELEASE_NOTES_BUTTON = 'Release Notes';
 
-export function initializeUpdateChecker(context: vscode.ExtensionContext): void {
+export function initializeUpdateChecker(context: vscode.ExtensionContext, track: (event: TelemetryEventName) => void): void {
   const checker = new UpdateChecker({
     currentVersion: String(context.extension.packageJSON.version ?? ''),
     isEnabled: () => vscode.workspace.getConfiguration('sherpa.updateCheck').get<boolean>('enabled', true),
@@ -38,6 +39,8 @@ export function initializeUpdateChecker(context: vscode.ExtensionContext): void 
         DOWNLOAD_BUTTON,
         RELEASE_NOTES_BUTTON,
       );
+      const telemetryEvent = updatePromptTelemetry(choice, DOWNLOAD_BUTTON, RELEASE_NOTES_BUTTON);
+      if (telemetryEvent) track(telemetryEvent);
       if (choice === DOWNLOAD_BUTTON) {
         await vscode.env.openExternal(vscode.Uri.parse(update.downloadUrl));
       } else if (choice === RELEASE_NOTES_BUTTON) {

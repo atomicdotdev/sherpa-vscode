@@ -244,7 +244,7 @@ Analytics are **enabled by default**, with the production relay at `https://atom
 
 Collection is controlled by Sherpa's own settings and **ignores the editor's telemetry setting**: setting `"telemetry.telemetryLevel": "off"` or `"error"` in VS Code does not stop Sherpa analytics. Disable collection at any time with `"sherpa.telemetry.enabled": false`. Workspace settings cannot opt users in. An empty or invalid HTTPS `sherpa.telemetry.endpoint` disables collection rather than falling back to another service. No browser SDK, keystroke/scroll tracking, session replay, or error collection is installed.
 
-The extension uses these 40 fixed event names. Feature events count successful, meaningful use, not arbitrary command invocations:
+The extension uses these 42 fixed event names. Feature events count successful, meaningful use, not arbitrary command invocations:
 
 | Event | Trigger |
 | --- | --- |
@@ -288,6 +288,8 @@ The extension uses these 40 fixed event names. Feature events count successful, 
 | `sherpa.theme_deleted` | An imported theme is successfully deleted after confirmation. |
 | `sherpa.html_exported` | An HTML document export successfully writes its output. |
 | `sherpa.pdf_exported` | A PDF document export successfully writes its output. |
+| `sherpa.update_download_clicked` | The user clicks **Download Update** on an update-available notification. |
+| `sherpa.update_dismissed` | The user dismisses an update-available notification without choosing an action (**Release Notes** is not counted as either). |
 
 Canceled dialogs, failed/no-op operations, automatic refreshes, typing, and undo do not generate feature-use events. Mode/preference initialization and restoration do not count as user changes. Ticket-field Save/Enter applies changed fields to the editor; `sherpa.intent_edited` does not mean those changes have been saved to disk.
 

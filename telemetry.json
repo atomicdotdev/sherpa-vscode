@@ -186,6 +186,14 @@
     "sherpa.pdf_exported": {
       "owner": "atomicdotdev",
       "comment": "A PDF document export successfully writes its output."
+    },
+    "sherpa.update_download_clicked": {
+      "owner": "atomicdotdev",
+      "comment": "The user clicks Download Update on a Sherpa update-available notification."
+    },
+    "sherpa.update_dismissed": {
+      "owner": "atomicdotdev",
+      "comment": "The user dismisses a Sherpa update-available notification without choosing an action."
     }
   }
 }

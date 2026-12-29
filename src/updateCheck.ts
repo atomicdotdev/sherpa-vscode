@@ -76,6 +76,15 @@ export function parseLatestRelease(payload: unknown): Omit<AvailableUpdate, 'cur
   };
 }
 
+export type UpdatePromptTelemetry = 'sherpa.update_download_clicked' | 'sherpa.update_dismissed';
+
+/** Maps an update notification choice to a content-free funnel event; Release Notes is intentionally untracked. */
+export function updatePromptTelemetry(choice: string | undefined, downloadLabel: string, releaseNotesLabel: string): UpdatePromptTelemetry | undefined {
+  if (choice === downloadLabel) return 'sherpa.update_download_clicked';
+  if (choice === undefined) return 'sherpa.update_dismissed';
+  return undefined;
+}
+
 /** Background Open VSX checks plus a manual Check for Updates command. Never downloads or installs code itself. */
 export class UpdateChecker {
   private timer: TimerHandle | undefined;

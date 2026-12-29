@@ -106,6 +106,52 @@ code { font-family: var(--atomic-mono); }
   border-radius: 8px;
 }
 
+/* Server insights: what the server holds for the selected project or shared view, shown while no change is selected. */
+.server-insights-slot:empty { display: none; }
+.server-insights-slot + .native-line.muted {
+  margin: 18px auto 0;
+  max-width: 560px;
+  padding: 18px 26px;
+  text-align: center;
+  background: var(--viz-card);
+  border: 1px dashed var(--viz-border);
+  border-radius: 8px;
+}
+.server-insights.dashboard-card {
+  padding: 22px 28px 20px;
+  background: linear-gradient(135deg, #1b0f42 0%, #120933 55%, #0d0726 100%);
+  border-top: 2px solid #a81c8c;
+}
+.server-insights-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 18px; }
+.server-insights-where { margin: 0; font-size: 13px; min-width: 0; overflow-wrap: anywhere; }
+.server-insights-project { color: var(--ink); font-weight: 600; }
+.server-insights-fresh { margin-left: auto; font: 12px/1.4 var(--atomic-mono); white-space: nowrap; }
+.server-insights-message { margin: 0; font-size: 14px; color: var(--viz-muted); max-width: 78ch; }
+.server-insights-activity + .server-insights-message { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.server-insights-problem { margin: 0 0 14px; font-size: 13px; }
+.server-insights-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 28px; }
+.server-insights-across { margin: 14px 0 0; font-size: 13px; }
+.server-insights-activity { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line); }
+.server-insights-bars { display: flex; align-items: flex-end; gap: 4px; height: 56px; margin-top: 10px; }
+.server-insights-day { flex: 1 1 0; max-width: 28px; height: 100%; display: flex; align-items: flex-end; }
+.server-insights-bar { position: relative; display: block; width: 100%; background: #ffffff26; border-radius: 1px; overflow: hidden; }
+.server-insights-bar-ai { position: absolute; left: 0; right: 0; bottom: 0; background: var(--accent); }
+.server-insights-legend { margin: 8px 0 0; font: 11.5px/1.4 var(--atomic-mono); }
+.server-insights-lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 18px 28px;
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.server-insights-list { min-width: 0; }
+.server-insights-row { display: flex; align-items: baseline; gap: 12px; margin: 8px 0 0; font-size: 13px; }
+.server-insights-row-label { flex: 1 1 0; min-width: 0; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.server-insights-row-cost { flex: none; font: 500 12.5px/1.4 var(--atomic-mono); color: var(--ink); }
+.server-insights-note { margin: 12px 0 0; font-size: 12.5px; }
+@media (max-width: 720px) { .server-insights-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
 /* 1. Hero Banner: what the change is for and how it went, then the request and usage one line each */
 .provenance-hero,
 .provenance-hero.dashboard-card {

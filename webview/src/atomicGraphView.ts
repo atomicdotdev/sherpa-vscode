@@ -8,6 +8,8 @@ import { intentReferences } from '../../src/shared/changeIntentContext';
 import { activityGroups, isVaultPath, recordedActivityCount, recordedElapsedMs, recordedRequest, recordedTestRuns, recordedWork } from './changeNarrative';
 import { renderWhatChangedWorkspace } from './whatChangedWorkspace';
 import { mountIntentGraph, type IntentGraphController } from './atomicIntentGraph';
+import { renderServerInsights } from './serverInsightsView';
+import { sameTarget, type ServerInsightsTarget } from '../../src/shared/serverInsights';
 
 type DashboardTab = 'provenance' | 'changed' | 'trust';
 
@@ -127,6 +129,8 @@ export function mountAtomicGraph(root: HTMLElement, send: (message: unknown) => 
   let blast: ReturnType<typeof mountBlastRadius> | undefined;
   let intentGraphCtrl: IntentGraphController | undefined;
   let interactionRevision: number | undefined;
+  // Set only while nothing is selected: a snapshot never replaces a change the user opened.
+  let insightsTarget: ServerInsightsTarget | undefined, insightsSlot: HTMLElement | undefined;
 
   function interactionUsed(interaction: GraphInteractionRequest['interaction']) {
     if (interactionRevision === undefined || !Number.isSafeInteger(interactionRevision) || interactionRevision < 1) return;
@@ -1057,8 +1061,23 @@ export function mountAtomicGraph(root: HTMLElement, send: (message: unknown) => 
   return {
     dispose() { blast?.dispose(); intentGraphCtrl?.destroy(); intentGraphCtrl = undefined; interactive = false; state = undefined; selected = undefined; },
     receive(event) {
+      if (event.type === 'serverInsights') {
+        // Arrives on its own schedule; it must not disturb the interaction state of what is on screen.
+        if (insightsTarget && insightsSlot?.isConnected && !selected && sameTarget(event.target, insightsTarget)) {
+          insightsSlot.replaceChildren(renderServerInsights(doc, event.state));
+        }
+        return;
+      }
       interactionRevision = event.interactionRevision;
-      if (event.type === 'intentGraph') {
+      insightsTarget = undefined; insightsSlot = undefined;
+      if (event.type === 'project') {
+        blast?.dispose(); blast = undefined; intentGraphCtrl?.destroy(); intentGraphCtrl = undefined;
+        header.hidden = false; state = undefined; selected = undefined; interactive = true; main.inert = false;
+        resetActions(); heading.replaceChildren(el('strong', event.repository, 'view-name'), el('span', ' · project', 'muted'));
+        status.hidden = false; status.textContent = 'Read from the server this project is pushed to.';
+        insightsTarget = { scope: 'project' }; insightsSlot = el('div', undefined, 'server-insights-slot');
+        main.replaceChildren(insightsSlot);
+      } else if (event.type === 'intentGraph') {
         blast?.dispose(); intentGraphCtrl?.destroy(); intentGraphCtrl = undefined;
         header.hidden = true; status.hidden = true; main.inert = false;
         intentGraphCtrl = mountIntentGraph(main, event.graph, { standalone: true });
@@ -1068,6 +1087,11 @@ export function mountAtomicGraph(root: HTMLElement, send: (message: unknown) => 
         resetActions(); heading.replaceChildren(el('strong', state.view, 'view-name'), el('span', ' · no change selected', 'muted'));
         status.textContent = `Inspecting only · working copy: ${state.workingCopyView}`;
         empty('Expand this view in the left pane, then select a change hash.');
+        if (state.viewInfo?.scope === 'shared') {
+          // A shared view's numbers are settled; a draft's are still moving and are not shown.
+          insightsTarget = { scope: 'view', view: state.view }; insightsSlot = el('div', undefined, 'server-insights-slot');
+          main.prepend(insightsSlot);
+        }
       } else if (event.type === 'selection') {
         if (!state) return;
         interactive = true; main.inert = false;

@@ -1052,7 +1052,7 @@
     "test:atomic:review:source:native": "bun scripts/atomicSourceReviewNativeSmoke.mjs",
     "test:atomic:review:analysis:native": "bun scripts/atomicReviewAnalysisNativeSmoke.mjs",
     "test:atomic:review:reuse": "bun scripts/atomicReviewReuseNativeSmoke.mjs",
-    "test:atomic:graph": "bun run build:extension:graph && bun scripts/atomicViewHostSmoke.mjs && bun scripts/atomicDiffHostSmoke.mjs && bun scripts/atomicGraphSmoke.mjs",
+    "test:atomic:graph": "bun run build:extension:graph && bun scripts/atomicViewHostSmoke.mjs && bun scripts/atomicInsightsHostSmoke.mjs && bun scripts/atomicDiffHostSmoke.mjs && bun scripts/atomicGraphSmoke.mjs",
     "test:atomic:native": "bun run build:extension:atomic && node scripts/atomicNativeSmoke.mjs",
     "test:atomic:runtime": "node scripts/atomicRuntimeSmoke.mjs --native",
     "test:atomic:compatibility:native": "node scripts/atomicCompatibilityNativeSmoke.mjs",

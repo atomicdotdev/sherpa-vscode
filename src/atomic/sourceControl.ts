@@ -20,6 +20,9 @@ import { AtomicReviewPanel } from './reviewPanel';
 import { AtomicIntentGraphPanel } from './intentGraphPanel';
 import { buildViewChangeGraph, readIntentGraph } from './intentGraph';
 import { trackTelemetry } from '../telemetry';
+import { ServerInsightsReader } from './serverInsightsReader';
+import { ServerIdentityError, atomicCli } from './serverToken';
+import { reviewExecutable } from './review';
 
 type Consumer = { openRepository(root: string): Promise<AtomicRepository>; resolveRuntime(): unknown };
 type Resource = vscode.SourceControlResourceState & { atomicPath: string; owner: RepositoryUI };
@@ -33,6 +36,7 @@ type RepositoryUI = {
   issue?: AtomicIssue;
   graph?: AtomicGraphPanel;
   viewHistory?: Map<string, History>;
+  insights?: ServerInsightsReader;
 };
 type Node = vscode.TreeItem & { owner?: RepositoryUI; children?: Node[]; viewName?: string; changeHash?: Uint8Array };
 
@@ -156,6 +160,12 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
     command('openGraph', async (node?: Node) => {
       const owner = node?.owner ?? await this.pick();
       if (owner) this.openGraph(owner, undefined, node?.viewName);
+    });
+    command('openProject', async (node?: Node) => {
+      const owner = node?.owner;
+      if (!owner || !this.isOwner(owner)) return;
+      this.requireTrusted();
+      this.graphPanel(owner).revealProject();
     });
     command('openView', async (node?: Node) => {
       const owner = node?.owner;
@@ -314,6 +324,8 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
           ...identity
         });
         const result = pushResult(response);
+        owner.insights?.invalidate(); // The server may now hold different numbers for this project,
+        owner.graph?.serverChanged(); // so a snapshot that is on screen is read again.
         if (!result.error && this.isOwner(owner) && (String(response.pushedChanges ?? 0) !== '0' ||
           response.report?.views?.some((view) => view.declared && !view.noop))) trackTelemetry('sherpa.view_pushed');
         return result;
@@ -532,7 +544,32 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
   private openGraph(owner: RepositoryUI, hash?: Uint8Array, viewName?: string): void {
     this.requireTrusted();
     if (!this.isOwner(owner)) return;
-    owner.graph ??= new AtomicGraphPanel(
+    this.graphPanel(owner, viewName).reveal(hash, viewName ?? owner.session.status?.view);
+  }
+
+  /** Insights are read as the user's own identity from the server this repository is pushed to. */
+  private serverInsights(owner: RepositoryUI): ServerInsightsReader {
+    return owner.insights ??= new ServerInsightsReader({
+      remotes: () => owner.session.run(async () => (await owner.session.client.remotes.list()).remotes),
+      userIdentity: async (remote) => {
+        const client = owner.session.client as unknown as SyncIdentityPreviewClient;
+        if (typeof client.previewSyncIdentity !== 'function') return undefined;
+        let preview: Awaited<ReturnType<NonNullable<SyncIdentityPreviewClient['previewSyncIdentity']>>>;
+        try { preview = await owner.session.run(() => client.previewSyncIdentity!({ remote, interactiveUser: true })); }
+        catch { return undefined; } // An older runtime cannot say; fall back to the default identity.
+        if (preview.interactiveUser !== true) return undefined;
+        if (preview.status !== 'available' || !preview.identityName?.trim()) {
+          throw new ServerIdentityError(`The identity for this server is ${preview.status || 'not set up'}. Check it with \`atomic identity list\`, then refresh.`);
+        }
+        return preview.identityName.trim();
+      },
+      cli: async () => atomicCli(await reviewExecutable((await this.loadConsumer()).resolveRuntime() as ReviewRuntime, 'Reading server insights'),
+        owner.session.root),
+    }, (url, init) => fetch(url, init));
+  }
+
+  private graphPanel(owner: RepositoryUI, viewName?: string): AtomicGraphPanel {
+    return owner.graph ??= new AtomicGraphPanel(
       this.context,
       owner.session,
       () => this.isOwner(owner),
@@ -556,8 +593,11 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
         }
         this.intentGraphs.show(owner.session.root, graph);
       },
+      (target, publish, force) => {
+        if (!this.isOwner(owner) || !vscode.workspace.isTrusted) return Promise.resolve();
+        return this.serverInsights(owner).show(target, publish, force);
+      },
     );
-    owner.graph.reveal(hash, viewName ?? owner.session.status?.view);
   }
 
   private async openReviewLocation(owner: RepositoryUI, changeHash: Uint8Array, filePath: string, line: number, endLine?: number): Promise<void> {
@@ -890,7 +930,9 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
           ] };
       }
       return { label: path.basename(owner.session.root), description: status?.view ?? 'Unavailable — refresh to retry',
-        tooltip: owner.session.root, owner, contextValue: 'atomicRepository', collapsibleState: vscode.TreeItemCollapsibleState.Expanded,
+        tooltip: `${owner.session.root}\nClick to see this project's insights from its server.`, owner, contextValue: 'atomicRepository',
+        collapsibleState: vscode.TreeItemCollapsibleState.Expanded,
+        command: { command: 'sherpaAtomic.openProject', title: 'Show Project Insights', arguments: [{ owner }] },
         children: [
           { label: 'Views', collapsibleState: vscode.TreeItemCollapsibleState.Expanded,
              children: (owner.session.views?.views ?? []).map((view) => {

@@ -10,6 +10,7 @@ import type { IntentGraphData } from '../shared/atomicEvidence';
 import type { ServerInsightsState, ServerInsightsTarget } from '../shared/serverInsights';
 import type { AtomicDiffEditor } from './diffEditor';
 import { trackTelemetry } from '../telemetry';
+import { insightsTelemetryEvent, type InsightsCause } from './serverInsightsTelemetry';
 
 /** Reads a snapshot from the project's server and reports each state it passes through. */
 export type ShowServerInsights = (target: ServerInsightsTarget, publish: (state: ServerInsightsState) => void, force: boolean) => Promise<void>;
@@ -82,7 +83,7 @@ export class AtomicGraphPanel implements vscode.Disposable {
           }
         });
         // After the state itself is posted, so the webview already knows which view the snapshot is for.
-        if (insightsView !== undefined) this.showInsights({ scope: 'view', view: insightsView });
+        if (insightsView !== undefined) this.showInsights({ scope: 'view', view: insightsView }, history);
         if (event.type === 'state') { this.currentView = event.state.view; this.panel.title = `Atomic Changes: ${event.state.view}`; }
         if (event.type === 'selection' && event.selection.kind === 'change') {
           this.panel.title = `Atomic Change: ${displayChangeHash(event.selection.id).slice(0, 12)}`;
@@ -161,14 +162,20 @@ export class AtomicGraphPanel implements vscode.Disposable {
   }
 
   /** The webview shows a snapshot only for the target it is currently on, so a stale one is harmless. */
-  private showInsights(target: ServerInsightsTarget): void {
+  private showInsights(target: ServerInsightsTarget, opened = false): void {
     if (!this.serverInsights || this.disposed || !this.isValid() || !vscode.workspace.isTrusted) return;
     const run = ++this.insightsRun, force = this.refreshInsights;
     this.refreshInsights = false;
     this.shownInsights = target;
+    // What the person did to get here, counted once when its numbers reach the screen.
+    let cause: InsightsCause = force ? 'refreshed' : opened ? 'opened' : undefined;
     const publish = (state: ServerInsightsState) => {
       if (run !== this.insightsRun || this.disposed || !this.isValid() || !vscode.workspace.isTrusted) return;
-      void this.panel.webview.postMessage({ type: 'serverInsights', target, state });
+      const counted = insightsTelemetryEvent(cause, target, state);
+      if (counted) cause = undefined;
+      void this.panel.webview.postMessage({ type: 'serverInsights', target, state }).then((delivered) => {
+        if (counted && delivered && run === this.insightsRun && !this.disposed && this.panel.visible) trackTelemetry(counted);
+      });
     };
     void this.serverInsights(target, publish, force).catch((error) => publish({ status: 'unavailable', reason: 'failed',
       message: error instanceof Error ? error.message : String(error) }));
@@ -184,8 +191,12 @@ export class AtomicGraphPanel implements vscode.Disposable {
       this.showingProject = true;
       this.explorer.invalidate(); // Drop whatever view the explorer was reading; its events are ignored from here.
       this.panel.title = `Atomic Project: ${this.repositoryName}`;
-      await this.panel.webview.postMessage({ type: 'project', repository: this.repositoryName, interactionRevision: ++this.interactionRevision });
-      this.showInsights({ scope: 'project' });
+      const navigation = this.navigation;
+      const delivered = await this.panel.webview.postMessage({ type: 'project', repository: this.repositoryName, interactionRevision: ++this.interactionRevision });
+      // Counted only while the person is still on the page they asked for.
+      const opened = delivered && this.navigation === navigation && !this.disposed;
+      if (opened && this.panel.visible) trackTelemetry('sherpa.project_opened');
+      this.showInsights({ scope: 'project' }, opened);
       return;
     }
     const view = this.pendingView;

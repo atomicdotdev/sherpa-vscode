@@ -245,7 +245,7 @@ Analytics are **enabled by default**, with the production relay at `https://atom
 
 Collection is controlled by Sherpa's own settings and **ignores the editor's telemetry setting**: setting `"telemetry.telemetryLevel": "off"` or `"error"` in VS Code does not stop Sherpa analytics. Disable collection at any time with `"sherpa.telemetry.enabled": false`. Workspace settings cannot opt users in. An empty or invalid HTTPS `sherpa.telemetry.endpoint` disables collection rather than falling back to another service. No browser SDK, keystroke/scroll tracking, session replay, or error collection is installed.
 
-The extension uses these 42 fixed event names. Feature events count successful, meaningful use, not arbitrary command invocations:
+The extension uses these 46 fixed event names. Feature events count successful, meaningful use, not arbitrary command invocations:
 
 | Event | Trigger |
 | --- | --- |
@@ -267,6 +267,10 @@ The extension uses these 42 fixed event names. Feature events count successful, 
 | `sherpa.view_inserted` | A confirmed view insertion succeeds. |
 | `sherpa.remote_added` | An Atomic remote is successfully added. |
 | `sherpa.history_opened` | A user-requested history/view display successfully loads, excluding refreshes. |
+| `sherpa.project_opened` | The user opens the project page from Atomic History and it is shown. |
+| `sherpa.project_insights_opened` | After the user opens the project page, the project's server insights are shown. Excludes refreshes and automatic re-reads. |
+| `sherpa.view_insights_opened` | After the user opens a shared view, that view's server insights are shown. Excludes refreshes and automatic re-reads. |
+| `sherpa.insights_refreshed` | The user presses Refresh and newly read server insights are shown. |
 | `sherpa.file_diff_opened` | A working-copy or recorded-change file diff opens successfully. |
 | `sherpa.review_opened` | A recorded-change review preview or retained review is shown. |
 | `sherpa.review_started` | A confirmed recorded-change review is successfully created. |

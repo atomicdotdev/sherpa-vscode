@@ -11,10 +11,14 @@ import { mock } from 'bun:test';
 import { base32, intentList, usageReport, verifyToken } from './serverInsightsFixture.mjs';
 
 const scratch = await mkdtemp(join(tmpdir(), 'sherpa-insights-'));
-const commands = new Map(), panels = [];
+const commands = new Map(), panels = [], telemetry = [];
 let provider, trusted = true;
 const disposable = () => ({ dispose() {} });
 class EventEmitter { event = () => disposable(); fire() {} dispose() {} }
+// Adoption events are counted by name only; the smoke records which ones the host counts, in order.
+mock.module('../src/telemetry.ts', () => ({ trackTelemetry: (event) => { telemetry.push(event); }, initializeTelemetry() {} }));
+/** The events counted since `mark`, once the host has had a turn to count them. */
+const counted = async (mark) => { await new Promise((resolve) => setTimeout(resolve, 20)); return telemetry.slice(mark); };
 mock.module('vscode', () => ({
   EventEmitter, ThemeIcon: class { constructor(id) { this.id = id; } }, TreeItemCollapsibleState: { Expanded: 2, Collapsed: 1 }, ViewColumn: { Active: 1, Beside: 2 },
   Uri: { file: (fsPath) => ({ fsPath }), joinPath: (base, ...parts) => ({ fsPath: [base.fsPath, ...parts].join('/') }) },
@@ -25,7 +29,7 @@ mock.module('vscode', () => ({
     registerTreeDataProvider: (_id, value) => { provider = value; return disposable(); }, showErrorMessage: (message) => { throw new Error(message); },
     createWebviewPanel: () => {
       let receive; const events = [], waiting = [];
-      const panel = { title: '', reveal() {}, dispose() {}, onDidDispose: () => disposable(), events,
+      const panel = { title: '', visible: true, reveal() {}, dispose() {}, onDidDispose: () => disposable(), events,
         webview: { asWebviewUri: (uri) => uri.fsPath, cspSource: 'vscode-webview:',
           onDidReceiveMessage: (handler) => { receive = handler; return disposable(); },
           postMessage: async (event) => { events.push(event); waiting.splice(0).forEach((check) => check()); return true; } },
@@ -118,6 +122,7 @@ if (args[0] === 'identity' && args[1] === 'show' && args[2] === 'owner') {
   assert.deepEqual(panel.events.slice(0, 2).map((event) => [event.type, event.state?.status]), [['project', undefined], ['serverInsights', 'loading']]);
   assert.equal(panel.events[0].repository, 'web-app'); assert.equal(panel.title, 'Atomic Project: web-app');
   assert.equal(project.state.snapshot.total.costMicroUsd, 1_242_414);
+  assert.deepEqual(await counted(0), ['sherpa.project_opened', 'sherpa.project_insights_opened']);
   assert.deepEqual(project.state.snapshot.work, { intents: 3, inProgress: 1, done: 1, sessions: 3,
     usage: { records: 3, costMicroUsd: 1_242_414, tokens: { input: 61_500, output: 9_420, reasoning: 0, cacheRead: 0, cacheWrite: 0, total: 70_920 } } });
   assert.deepEqual(requests.map((request) => request.path).sort(), ['/workspaces/platform/projects/web-app/intents?all_views=true', '/workspaces/platform/projects/web-app/usage']);
@@ -137,9 +142,10 @@ if (args[0] === 'identity' && args[1] === 'show' && args[2] === 'owner') {
   // 2. Clicking a shared view shows that view's snapshot; the token is reused (no new process).
   const viewNodes = projectNode.children.find((node) => node.label === 'Views').children;
   const shared = viewNodes.find((node) => node.label === 'dev'), draft = viewNodes.find((node) => node.label === 'draft-feature');
-  let from = panel.events.length;
+  let from = panel.events.length, mark = telemetry.length;
   await commands.get(shared.command.command)(...shared.command.arguments);
   const view = await panel.next(ready({ scope: 'view', view: 'dev' }), from);
+  assert.deepEqual(await counted(mark), ['sherpa.history_opened', 'sherpa.view_insights_opened']);
   const order = panel.events.slice(from).map((event) => event.type);
   assert.ok(order.indexOf('state') !== -1 && order.indexOf('state') < order.indexOf('serverInsights'), `state must precede the snapshot: ${order}`);
   assert.equal(view.state.snapshot.view, 'dev'); assert.equal(view.state.snapshot.work, undefined);
@@ -148,32 +154,39 @@ if (args[0] === 'identity' && args[1] === 'show' && args[2] === 'owner') {
   assert.equal(panel.title, 'Atomic Changes: dev');
 
   // 3. A draft view never asks the server.
-  from = panel.events.length; const before = requests.length;
+  from = panel.events.length; mark = telemetry.length; const before = requests.length;
   await commands.get(draft.command.command)(...draft.command.arguments);
   await panel.next((event) => event.type === 'state' && event.state.view === 'draft-feature', from);
   await new Promise((resolve) => setTimeout(resolve, 150));
   assert.equal(requests.length, before); assert.ok(!panel.events.slice(from).some((event) => event.type === 'serverInsights'));
+  assert.deepEqual(await counted(mark), ['sherpa.history_opened']);
 
   // 4. Coming back within a minute is answered from memory; Refresh asks the server again.
-  from = panel.events.length;
+  from = panel.events.length; mark = telemetry.length;
   await commands.get(shared.command.command)(...shared.command.arguments);
   await panel.next(ready({ scope: 'view', view: 'dev' }), from);
   assert.equal(requests.length, before);
   assert.ok(!panel.events.slice(from).some((event) => event.type === 'serverInsights' && event.state.status === 'loading'));
-  from = panel.events.length;
+  assert.deepEqual(await counted(mark), ['sherpa.history_opened', 'sherpa.view_insights_opened']);
+  from = panel.events.length; mark = telemetry.length;
   panel.receive({ action: 'refresh' });
   await panel.next((event) => event.type === 'serverInsights' && event.state.status === 'ready' && event.state.refreshing, from);
   await panel.next(ready({ scope: 'view', view: 'dev' }), from);
   assert.equal(requests.length, before + 1);
+  // The numbers already on screen while the newer ones are read do not count; the newly read ones do, once.
+  assert.deepEqual(await counted(mark), ['sherpa.insights_refreshed']);
 
   // 5. Refresh on the project page stays on the project page.
-  from = panel.events.length;
+  from = panel.events.length; mark = telemetry.length;
   await commands.get(projectNode.command.command)(...projectNode.command.arguments);
   await panel.next(ready({ scope: 'project' }), from);
-  from = panel.events.length; const beforeProject = requests.length;
+  assert.deepEqual(await counted(mark), ['sherpa.project_opened', 'sherpa.project_insights_opened']);
+  from = panel.events.length; mark = telemetry.length; const beforeProject = requests.length;
   panel.receive({ action: 'refresh' });
   await panel.next(ready({ scope: 'project' }), from + 1);
   assert.equal(requests.length, beforeProject + 2);
+  assert.deepEqual(await counted(mark), ['sherpa.insights_refreshed']);
+  mark = telemetry.length;
   assert.ok(!panel.events.slice(from).some((event) => event.type === 'state' || event.type === 'busy'), 'the project page must not turn into a view');
   // A repository refresh in the background must not replace the project page either.
   from = panel.events.length; owner.graph.invalidate();
@@ -185,6 +198,8 @@ if (args[0] === 'identity' && args[1] === 'show' && args[2] === 'owner') {
   owner.insights.invalidate(); owner.graph.serverChanged();
   await panel.next(ready({ scope: 'project' }), from);
   assert.equal(requests.length, beforePush + 2);
+  // Neither a background refresh nor a re-read after a push is something the person did.
+  assert.deepEqual(await counted(mark), []);
   // With a draft view on screen there is no snapshot, so a push asks the server nothing.
   from = panel.events.length;
   await commands.get(draft.command.command)(...draft.command.arguments);
@@ -196,17 +211,20 @@ if (args[0] === 'identity' && args[1] === 'show' && args[2] === 'owner') {
 
   // 6. A remote that is not a project on a server says so and sends nothing.
   remotes = [{ name: 'origin', url: 'https://github.com/acme/web-app.git' }];
-  from = panel.events.length; const beforeRemote = requests.length;
+  from = panel.events.length; mark = telemetry.length; const beforeRemote = requests.length;
   await commands.get(shared.command.command)(...shared.command.arguments);
   const unavailable = await panel.next((event) => event.type === 'serverInsights' && event.state.status === 'unavailable', from);
   assert.equal(unavailable.state.reason, 'not-a-project'); assert.equal(requests.length, beforeRemote);
+  // The view opened, but no insights were shown: only the view is counted.
+  assert.deepEqual(await counted(mark), ['sherpa.history_opened']);
 
   // 7. An untrusted workspace reads nothing.
   remotes = [{ name: 'origin', url: `${origin}/workspaces/platform/projects/web-app/code`, default: true }];
-  trusted = false; from = panel.events.length;
+  trusted = false; from = panel.events.length; mark = telemetry.length;
   await assert.rejects(async () => commands.get(projectNode.command.command)(...projectNode.command.arguments), /Trust this workspace/);
   await new Promise((resolve) => setTimeout(resolve, 100));
   assert.equal(requests.length, beforeRemote); assert.deepEqual(panel.events.slice(from), []);
+  assert.deepEqual(await counted(mark), []);
 
   server.close();
   console.log(`Server-insights host smoke passed: project and shared-view snapshots over real HTTP with a CLI-signed token (${requests.length} requests, ${(await cliCalls()).length} CLI calls), draft views silent, memory and Refresh, untrusted workspace silent.`);

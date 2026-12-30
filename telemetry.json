@@ -99,6 +99,22 @@
       "owner": "atomicdotdev",
       "comment": "A user-requested history/view display successfully loads, excluding refreshes."
     },
+    "sherpa.project_opened": {
+      "owner": "atomicdotdev",
+      "comment": "The user opens the project page from Atomic History and it is shown."
+    },
+    "sherpa.project_insights_opened": {
+      "owner": "atomicdotdev",
+      "comment": "After the user opens the project page, the project's server insights are shown. Excludes refreshes and automatic re-reads."
+    },
+    "sherpa.view_insights_opened": {
+      "owner": "atomicdotdev",
+      "comment": "After the user opens a shared view, that view's server insights are shown. Excludes refreshes and automatic re-reads."
+    },
+    "sherpa.insights_refreshed": {
+      "owner": "atomicdotdev",
+      "comment": "The user presses Refresh and newly read server insights are shown."
+    },
     "sherpa.file_diff_opened": {
       "owner": "atomicdotdev",
       "comment": "A working-copy or recorded-change file diff opens successfully."

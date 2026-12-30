@@ -29,10 +29,19 @@ mock.module('vscode', () => ({
     registerTreeDataProvider: (_id, value) => { provider = value; return disposable(); }, showErrorMessage: (message) => { throw new Error(message); },
     createWebviewPanel: () => {
       let receive; const events = [], waiting = [];
-      const panel = { title: '', visible: true, reveal() {}, dispose() {}, onDidDispose: () => disposable(), events,
+      const panel = { title: '', visible: true, holdNextProject: false, releaseProject: undefined, reveal() {}, dispose() {}, onDidDispose: () => disposable(), events,
         webview: { asWebviewUri: (uri) => uri.fsPath, cspSource: 'vscode-webview:',
           onDidReceiveMessage: (handler) => { receive = handler; return disposable(); },
-          postMessage: async (event) => { events.push(event); waiting.splice(0).forEach((check) => check()); return true; } },
+          postMessage: (event) => {
+            events.push(event); waiting.splice(0).forEach((check) => check());
+            if (event.type === 'project' && panel.holdNextProject) {
+              panel.holdNextProject = false;
+              const { promise, resolve } = Promise.withResolvers();
+              panel.releaseProject = () => resolve(true);
+              return promise;
+            }
+            return Promise.resolve(true);
+          } },
         receive: (message) => receive(message),
         /** Resolves with the first event at or after `from` that matches. */
         next: (match, from = 0) => new Promise((resolve, reject) => {
@@ -208,6 +217,22 @@ if (args[0] === 'identity' && args[1] === 'show' && args[2] === 'owner') {
   owner.insights.invalidate(); owner.graph.serverChanged();
   await new Promise((resolve) => setTimeout(resolve, 150));
   assert.equal(requests.length, beforeDraftPush); assert.deepEqual(panel.events.slice(from), []);
+
+  // Clicking the repository and then a draft view before the project postMessage ack resolves must not
+  // start project insights or leave a project target behind for the next push to refresh.
+  panel.holdNextProject = true;
+  from = panel.events.length; const beforeSlowAck = requests.length, beforeSlowTelemetry = telemetry.length;
+  await commands.get(projectNode.command.command)(...projectNode.command.arguments);
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  await commands.get(draft.command.command)(...draft.command.arguments);
+  await panel.next((event) => event.type === 'state' && event.state.view === 'draft-feature', from);
+  panel.releaseProject();
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  owner.insights.invalidate(); owner.graph.serverChanged();
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  assert.equal(requests.length, beforeSlowAck, 'a draft view must not fetch insights after an abandoned project page');
+  assert.ok(!panel.events.slice(from).some((event) => event.type === 'serverInsights' && event.target?.scope === 'project'));
+  assert.ok(!telemetry.slice(beforeSlowTelemetry).includes('sherpa.project_opened'));
 
   // 6. A remote that is not a project on a server says so and sends nothing.
   remotes = [{ name: 'origin', url: 'https://github.com/acme/web-app.git' }];

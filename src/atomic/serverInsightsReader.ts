@@ -41,22 +41,29 @@ export class ServerInsightsReader {
   invalidate(): void { this.epoch++; this.snapshots.clear(); this.reading.clear(); }
 
   async show(target: ServerInsightsTarget, publish: (state: ServerInsightsState) => void, force = false): Promise<void> {
-    let project: ServerProject, remote: string;
+    let project: ServerProject, remote: string, identity: string;
     // Reading the remotes waits its turn behind a push or a record; say so instead of showing nothing.
     const waiting = setTimeout(() => publish({ status: 'loading' }), busyNoticeMs);
     try {
-      const picked = pickRemote(await this.repository.remotes());
+      const listed = await this.repository.remotes();
+      const picked = pickRemote(listed);
       if (!picked) {
+        const ambiguous = listed.filter((item) => item && typeof item.name === 'string' && item.name &&
+          typeof item.url === 'string' && item.url).length > 0;
         publish({ status: 'unavailable', reason: 'no-remote',
-          message: 'This project is not pushed to a server yet. Add a remote and push to see its insights.' });
+          message: ambiguous
+            ? 'Several remotes are configured and none is the default. Set a default remote (or name one “origin”) and refresh to see its insights.'
+            : 'This project is not pushed to a server yet. Add a remote and push to see its insights.' });
         return;
       }
       remote = picked.name;
       project = parseProjectRemote(picked.url);
+      // Resolve before keying the cache: numbers read as one identity must never be served to another.
+      identity = await this.repository.userIdentity(remote) ?? await defaultIdentity(this.cli);
     } catch (error) { publish(unavailable(error)); return; }
     finally { clearTimeout(waiting); }
 
-    const key = JSON.stringify([project.origin, project.workspace, project.project, target]);
+    const key = JSON.stringify([project.origin, remote, identity, target]);
     const known = this.snapshots.get(key);
     const fresh = known && this.now() - known.fetchedAt < freshForMs;
     if (known && fresh && !force) { publish({ status: 'ready', snapshot: known, refreshing: false }); return; }
@@ -65,7 +72,7 @@ export class ServerInsightsReader {
     try {
       let running = this.reading.get(key);
       if (!running) {
-        const started: Promise<ServerInsightsSnapshot> = this.read(project, remote, target)
+        const started: Promise<ServerInsightsSnapshot> = this.read(project, identity, target)
           .finally(() => { if (this.reading.get(key) === started) this.reading.delete(key); });
         this.reading.set(key, running = started);
       }
@@ -74,6 +81,8 @@ export class ServerInsightsReader {
       if (epoch === this.epoch) this.remember(key, snapshot);
       publish({ status: 'ready', snapshot, refreshing: false });
     } catch (error) {
+      // A read that began before a push must not evict or report over a newer snapshot either.
+      if (epoch !== this.epoch) return;
       const failure = unavailable(error);
       // Keep the last numbers on screen when only the refresh failed, and say so.
       const keep = known && (failure.reason === 'offline' || failure.reason === 'failed');
@@ -91,9 +100,8 @@ export class ServerInsightsReader {
     }
   }
 
-  private async read(project: ServerProject, remote: string, target: ServerInsightsTarget): Promise<ServerInsightsSnapshot> {
+  private async read(project: ServerProject, identity: string, target: ServerInsightsTarget): Promise<ServerInsightsSnapshot> {
     const tokens = this.tokens;
-    const identity = await this.repository.userIdentity(remote) ?? await defaultIdentity(this.cli);
     const once = async () => ({ ...await readServerInsights(project, target, await tokens.token(project.audience, identity),
       this.fetcher, this.now), identity });
     try {

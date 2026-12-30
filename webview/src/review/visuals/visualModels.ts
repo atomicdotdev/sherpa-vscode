@@ -93,7 +93,7 @@ export function buildHeroModel(s: ReviewDisplay): HeroModel {
   ];
 
   let critMet = 0, critUnmet = 0, critPending = 0;
-  if (sr) {
+  if (sr && sr.stage !== 'replay') {
     const byCrit = new Map<string, string[]>();
     for (const card of sr.cards) {
       const list = byCrit.get(card.criterion) || [];
@@ -163,12 +163,13 @@ const MAX_TRACE = 16;
 export function buildConformanceTraceModel(s: ReviewDisplay): ConformanceTraceModel | null {
   const sr = s.sourceReview;
   const a = analysisOf(s);
-  if (!sr && !s.intents.length && !s.criteria.length && !(a?.tasks.length)) return null;
+  const hasSourceIntent = Boolean(sr && (sr.sourceUid || sr.sourceId || sr.criteria.length));
+  if (!hasSourceIntent && !s.intents.length && !s.criteria.length && !(a?.tasks.length)) return null;
 
-  const intentId = sr
+  const intentId = hasSourceIntent && sr
     ? (a?.intentCard?.id || `urn:atomic:intent:${sr.sourceUid}`)
     : (a?.intentCard?.id || (s.intents[0] ? s.intents[0].id : `view:${s.view}`));
-  const intentCard: ReviewIntentCard = a?.intentCard || (sr ? {
+  const intentCard: ReviewIntentCard = a?.intentCard || (hasSourceIntent && sr ? {
     id: intentId,
     humanKey: sr.sourceId,
     title: a?.title || `Review ${sr.sourceId}`,
@@ -185,7 +186,7 @@ export function buildConformanceTraceModel(s: ReviewDisplay): ConformanceTraceMo
     status: `${s.intents.length} ${s.intents.length === 1 ? 'intent' : 'intents'}`,
   });
 
-  const intents: TraceIntentNode[] = sr ? [{
+  const intents: TraceIntentNode[] = hasSourceIntent && sr ? [{
     id: intentCard.id,
     humanKey: intentCard.humanKey,
     title: intentCard.title,
@@ -218,7 +219,7 @@ export function buildConformanceTraceModel(s: ReviewDisplay): ConformanceTraceMo
   };
 
   let allCriteria: TraceCriterionNode[];
-  if (sr) {
+  if (sr && sr.stage !== 'replay') {
     const cardByCrit = new Map<string, ('pending' | 'met' | 'unmet')[]>();
     for (const card of sr.cards) {
       const arr = cardByCrit.get(card.criterion) || [];

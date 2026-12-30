@@ -14,7 +14,7 @@ import { AtomicDiffEditor } from './diffEditor';
 import { recordedFileDiff, revisionText } from './fileDiff';
 import type { Status } from './model';
 import type { ReviewRuntime } from './review';
-import { SourceReviewOpening, associatedReviewSources, reviewSources, sourcePair, findSourceReviews, inspectSourceReview, sourceAttestation, withAttestation, type SourceReviewRecord } from './sourceReview';
+import { SourceReviewOpening, associatedReviewSources, reviewSources, sourcePair, findSourceReviews, inspectSourceReview, replayChangeReview, sourceAttestation, withAttestation, type SourcePair, type SourceReviewRecord } from './sourceReview';
 import { readDraftViewReview } from './reviewSnapshot';
 import { AtomicReviewPanel } from './reviewPanel';
 import { AtomicIntentGraphPanel } from './intentGraphPanel';
@@ -141,13 +141,28 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
     command('deleteView', async (node?: Node) => {
       const owner = node?.owner ?? await this.pick();
       if (!owner) return;
-      const name = await vscode.window.showQuickPick((owner.session.views?.views ?? [])
-        .filter((view) => !view.current).map((view) => view.name!), { placeHolder: 'Delete an inactive Atomic view' });
+      let name: string | undefined;
+      if (node?.viewName) {
+        const target = (owner.session.views?.views ?? []).find((view) => view.name === node.viewName);
+        if (node.contextValue !== 'atomicDraftView' || (target && summarizeView(target).scope === 'shared')) {
+          throw new Error('Only draft views can be deleted.');
+        }
+        if (!target?.name) return;
+        if (target.current) {
+          throw new Error(`Switch to another view before deleting “${target.name}” — the current active view cannot be deleted.`);
+        }
+        name = target.name;
+      } else {
+        name = await vscode.window.showQuickPick((owner.session.views?.views ?? [])
+          .filter((view) => !view.current && summarizeView(view).scope !== 'shared')
+          .map((view) => view.name!), { placeHolder: 'Delete an inactive Atomic draft view' });
+      }
       if (!name || await vscode.window.showWarningMessage(`Delete Atomic view “${name}”?`,
         { modal: true }, 'Delete View') !== 'Delete View') return;
       await owner.session.run(async () => {
         this.requireTrusted();
-        if (!this.isOwner(owner) || !owner.session.views?.views.some((view) => view.name === name && !view.current)) return;
+        const target = owner.session.views?.views.find((view) => view.name === name);
+        if (!this.isOwner(owner) || !target || target.current || summarizeView(target).scope === 'shared') return;
         await owner.session.client.views.delete(name);
         if (this.isOwner(owner)) trackTelemetry('sherpa.view_deleted');
         await this.update(owner);
@@ -425,14 +440,47 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
       () => owner.session.run(async () => {
         const valid = () => this.isOwner(owner) && vscode.workspace.isTrusted;
         if (!valid()) return;
+        const targetView = viewName ?? owner.session.status?.view;
+        const targetViewEntry = owner.session.views?.views.find((v) => v.name === targetView);
+        const isSharedView = targetViewEntry ? summarizeView(targetViewEntry).scope === 'shared' : false;
+        const inspectChange = async () => { if (valid()) this.openGraph(owner, bytes, viewName); };
+        const openLocation = async (filePath: string, line: number, endLine?: number) => {
+          if (!valid()) return;
+          await this.openReviewLocation(owner, bytes, filePath, line, endLine);
+        };
+        const displayReplay = async (pair?: SourcePair, extraWarnings: string[] = []) => {
+          const snapshot = await replayChangeReview(owner.session.client, change, { pair, extraWarnings });
+          if (!valid()) return;
+          const attestation = pair ? await sourceAttestation(owner.session.client, pair.sourceId) : undefined;
+          if (!valid()) return;
+          const replayKey = JSON.stringify([owner.session.root, pair?.sourceUid || 'replay', change]);
+          this.output.appendLine(`Opened read-only change review replay for ${change}${pair ? ` (${pair.sourceId})` : ''}${targetView ? ` on view ${targetView}` : ''}; no review intent created`);
+          this.reviews.show(withAttestation(snapshot, attestation), valid, {
+            ownerKey: replayKey,
+            inspectChange,
+            openLocation,
+            ...(pair ? { openIntent: () => this.openReviewIntent(owner, pair.sourceUid) } : {}),
+          });
+        };
         let sources: { id: string; uid: string; title: string }[];
         let selectionKind: 'change' | 'view' = 'change';
         try {
           sources = await reviewSources(owner.session.client, bytes);
         } catch (err) {
           if (!String(err).includes('no resolved recorded governing')) throw err;
+          if (isSharedView) {
+            await displayReplay(undefined, [
+              `Read-only replay on shared view "${targetView}": change ${change.slice(0, 12)} has no recorded governing plan_id, so no intent authorship is claimed and no review intent was created.`,
+            ]);
+            return;
+          }
           const associated = await associatedReviewSources(owner.session.client, bytes);
-          if (!associated.length) throw err;
+          if (!associated.length) {
+            await displayReplay(undefined, [
+              `Read-only replay: change ${change.slice(0, 12)} has no recorded governing plan_id, so no intent authorship is claimed and no review intent was created.`,
+            ]);
+            return;
+          }
           if (!valid()) return;
           const target = associated.length === 1
             ? associated[0]
@@ -460,11 +508,6 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
         const pair = await sourcePair(owner.session.client, change, selected.id, selected.uid, selectionKind);
         if (!valid()) return;
         const key = JSON.stringify([owner.session.root, pair.sourceUid, selectionKind === 'view' ? 'view' : change]);
-        const inspectChange = async () => { if (valid()) this.openGraph(owner, bytes, viewName); };
-        const openLocation = async (filePath: string, line: number, endLine?: number) => {
-          if (!valid()) return;
-          await this.openReviewLocation(owner, bytes, filePath, line, endLine);
-        };
         const choose = async (records: SourceReviewRecord[]): Promise<SourceReviewRecord | undefined> => records.length === 1 ? records[0]
           : (await vscode.window.showQuickPick(records.map(record => ({ label: record.id, description: record.status, record })),
             { title: 'Choose retained review work for this exact change/intent pair', ignoreFocusOut: true }))?.record;
@@ -478,23 +521,21 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
               { location: vscode.ProgressLocation.Notification, title: `Atomic: Refreshing review analysis for ${change.slice(0, 12)}`, cancellable: false },
               () => owner.session.run(async () => {
                 if (!valid()) return;
-                const refreshKey = `${key}:refresh`;
-                const fresh = await this.reviewOpening.preview(owner.session.client, refreshKey, pair);
-                this.reviewOpening.releasePreview(refreshKey, fresh);
+                const fresh = await replayChangeReview(owner.session.client, change, { pair });
                 if (!valid()) return;
                 const merged = {
                   ...record.snapshot,
-                  paths: fresh.snapshot.paths,
-                  excludedPaths: fresh.snapshot.excludedPaths,
-                  rules: fresh.snapshot.rules,
-                  checks: fresh.snapshot.checks,
-                  findings: fresh.snapshot.findings,
-                  metrics: fresh.snapshot.metrics,
-                  measured: fresh.snapshot.measured,
-                  risk: fresh.snapshot.risk,
+                  paths: fresh.paths,
+                  excludedPaths: fresh.excludedPaths,
+                  rules: fresh.rules,
+                  checks: fresh.checks,
+                  findings: fresh.findings,
+                  metrics: fresh.metrics,
+                  measured: fresh.measured,
+                  risk: fresh.risk,
                   sourceReview: {
                     ...record.snapshot.sourceReview!,
-                    analysis: fresh.snapshot.sourceReview!.analysis,
+                    analysis: fresh.sourceReview!.analysis,
                   },
                 };
                 this.reviews.show(withAttestation(merged, await sourceAttestation(owner.session.client, pair.sourceId)), valid, { ownerKey: key, inspectChange, openLocation, refreshAnalysis, openIntent: () => this.openReviewIntent(owner, pair.sourceUid), openReview: () => this.openReviewIntent(owner, record.uid) });
@@ -506,7 +547,19 @@ class AtomicSourceControl implements vscode.TreeDataProvider<Node>, vscode.Dispo
         const existing = await findSourceReviews(owner.session.client, pair, valid);
         if (!valid()) return;
         if (existing.length) { const record = await choose(existing); if (record && valid()) await display(record); return; }
-        if (pair.sourceStatus === 'done') throw new Error('The source intent is done, but no retained review matches this exact change. Completion is not inferred and no replacement review was created.');
+        if (isSharedView || pair.sourceStatus !== 'needs-review') {
+          const warnings: string[] = [];
+          if (isSharedView) {
+            warnings.push(`Read-only replay on shared view "${targetView}": inspects the recorded change graphically without creating review work or implying approval.`);
+          }
+          if (pair.sourceStatus === 'done') {
+            warnings.push('The source intent is marked done, but no retained review matches this exact change. Showing a read-only historical replay without implying review approval.');
+          } else if (pair.sourceStatus !== 'needs-review') {
+            warnings.push(`The source intent is "${pair.sourceStatus}" (not needs-review), so mutable review work cannot be started. Showing a read-only replay instead.`);
+          }
+          await displayReplay(pair, warnings);
+          return;
+        }
         const prepared = await this.reviewOpening.preview(owner.session.client, key, pair);
         if (!valid()) return;
         this.reviews.show(withAttestation(prepared.snapshot, await sourceAttestation(owner.session.client, pair.sourceId)), valid, { ownerKey: key, inspectChange, openLocation, openIntent: () => this.openReviewIntent(owner, pair.sourceUid), onClose: () => this.reviewOpening.releasePreview(key, prepared), beginReview: () => owner.session.run(async () => {

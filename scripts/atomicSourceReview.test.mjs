@@ -1,7 +1,7 @@
 import { describe, test, expect } from 'bun:test';
-import { SourceReviewOpening, associatedReviewSources, findSourceReviews, inspectSourceReview, reviewSources, sourcePair } from '../src/atomic/sourceReview.ts';
+import { SourceReviewOpening, associatedReviewSources, findSourceReviews, inspectSourceReview, replayChangeReview, reviewSources, sourcePair } from '../src/atomic/sourceReview.ts';
 import { reviewDisplay } from '../src/atomic/reviewDisplay.ts';
-import { sourceClient, sourceReviewRecord, sourcePairFixture, changeBytes } from './sourceReviewFixture.mjs';
+import { envelope, sourceClient, sourceReviewRecord, sourcePairFixture, sourceSubject, changeBytes } from './sourceReviewFixture.mjs';
 
 describe('Change / original-intent source reviews', () => {
   test('done pair is reopened before any generation/prepare/open, regardless of current source status', async () => {
@@ -123,5 +123,102 @@ describe('Change / original-intent source reviews', () => {
     expect(prepared.snapshot.warnings[0]).toContain('view-snapshot review');
     expect(prepared.snapshot.warnings[0]).toContain('no change authorship is claimed');
     opener.dispose();
+  });
+
+  test('findSourceReviews matches completed view-snapshot reviews whose retained members include the change', async () => {
+    const rec = sourceReviewRecord({ status: 'done' });
+    const subj = rec.detail.subject;
+    const snapRef = 'urn:atomic:view-snapshot:BTWVPPSQGIVBGQ44JBN6D6GYCSHNHKSTGNDDO4NNE6NLTMITLOGA';
+    subj.members = [sourcePairFixture.change];
+    subj.scope.selected_roots = [];
+    subj.report.schema_version = 3;
+    subj.report.selected_roots = [];
+    subj.report.graph.scope.selected_roots = [];
+    subj.report.selection = { kind: 'view', value: subj.scope.view, reason: 'Entire recorded view snapshot' };
+    const selected = subj.report.changes[0];
+    selected.analysis.checks.forEach(c => { c.change = snapRef; });
+    subj.report.view_snapshot = {
+      source_ref: snapRef,
+      paths: selected.paths,
+      analysis: selected.analysis,
+      conformance: { intents: [{ id: `urn:atomic:intent:${sourcePairFixture.sourceUid}`, human_key: sourcePairFixture.sourceId, title: 'Extract the answer', status: 'done', priority: 'medium' }] },
+    };
+    subj.report.changes = [];
+    const f = sourceClient([rec]);
+    const found = await findSourceReviews(f.client, { ...f.pair, sourceStatus: 'done' });
+    expect(found).toHaveLength(1);
+    expect(found[0].id).toBe(rec.id);
+    expect(found[0].snapshot.warnings[0]).toContain('Retained view-snapshot review');
+    // Unrelated change not in retained members does not match.
+    const other = { ...f.pair, change: 'B'.repeat(51) + 'A', sourceStatus: 'done' };
+    expect(await findSourceReviews(f.client, other)).toEqual([]);
+  });
+
+  test('replayChangeReview produces a strictly read-only graphical replay with or without a governing intent', async () => {
+    const baseReport = sourceSubject().report;
+    baseReport.graph.criteria = [{
+      id: `urn:atomic:ac:${sourcePairFixture.sourceUid}-ac-1`,
+      intent: `urn:atomic:intent:${sourcePairFixture.sourceUid}`,
+      text: 'The recorded answer is 42.',
+      declared_status: 'met',
+      review_assessment: 'unknown',
+      source_hash: 'blake3:source',
+    }];
+    baseReport.graph.passes = [{ pass: 'structural', status: 'completed', detail: 'Ran structural checks' }];
+    baseReport.changes[0].on_current_view = true;
+    const calls = [];
+    const client = {
+      generateReview: async options => {
+        calls.push(options);
+        return { report: envelope('atomic.review.report.v1', baseReport) };
+      },
+    };
+    const withIntent = await replayChangeReview(client, sourcePairFixture.change, {
+      pair: { ...sourcePairFixture, sourceStatus: 'done' },
+      extraWarnings: ['Read-only replay on shared view "main".'],
+    });
+    expect(calls).toEqual([{ change: sourcePairFixture.change }]);
+    expect(withIntent.exportKind).toBe('native-report');
+    expect(withIntent.sourceReview.stage).toBe('replay');
+    expect(withIntent.sourceReview.signature).toBe('not-verified');
+    expect(withIntent.sourceReview.sourceId).toBe(sourcePairFixture.sourceId);
+    expect(withIntent.sourceReview.analysis.auditStatus).toBe('available');
+    expect(withIntent.sourceReview.analysis.metricStatus).toBe('available');
+    expect(withIntent.sourceReview.analysis.riskStatus).toBe('available');
+    expect(withIntent.criteria).toHaveLength(1);
+    expect(withIntent.passes).toHaveLength(1);
+    expect(withIntent.warnings[0]).toContain('Read-only replay on shared view');
+    const dto = reviewDisplay(withIntent, '/repo', { openReview: false, chooseReview: false, beginReview: false, inspectChange: true });
+    expect(dto.snapshot.json).toBeUndefined();
+    expect(dto.snapshot.sourceReview.stage).toBe('replay');
+
+    // Unlinked change (no governing intent) and off-current-view warning.
+    const offViewReport = structuredClone(baseReport);
+    offViewReport.changes[0].on_current_view = false;
+    offViewReport.graph.criteria = [];
+    const offView = await replayChangeReview(
+      { generateReview: async () => ({ report: envelope('atomic.review.report.v1', offViewReport) }) },
+      sourcePairFixture.change,
+    );
+    expect(offView.sourceReview.stage).toBe('replay');
+    expect(offView.sourceReview.sourceId).toBe('');
+    expect(offView.sourceReview.sourceUid).toBe('');
+    expect(offView.warnings.some(w => w.includes('not in the active working-copy view'))).toBe(true);
+    expect(reviewDisplay(offView, '/repo', { openReview: false, chooseReview: false }).snapshot.sourceReview.stage).toBe('replay');
+
+    // Fail-closed on invalid approval claim or mismatched change.
+    for (const mutate of [
+      r => { r.independent_approval = true; },
+      r => { r.schema_version = 99; },
+      r => { r.selection.value = 'B'.repeat(51) + 'A'; },
+      r => { r.changes = []; },
+    ]) {
+      const bad = structuredClone(baseReport);
+      mutate(bad);
+      await expect(replayChangeReview(
+        { generateReview: async () => ({ report: envelope('atomic.review.report.v1', bad) }) },
+        sourcePairFixture.change,
+      )).rejects.toThrow('Source review');
+    }
   });
 });

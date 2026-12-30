@@ -19,7 +19,7 @@ export class AtomicReviewPanel implements vscode.Disposable {
 
   show(snapshot: DraftReviewSnapshot, isValid: () => boolean = () => true, actions: ReviewActions = {}): void {
     if (!isValid() || !vscode.workspace.isTrusted) return;
-    const key = snapshot.sourceReview ? JSON.stringify([actions.ownerKey || snapshot.project, snapshot.sourceReview.change, snapshot.sourceReview.sourceUid])
+    const key = snapshot.sourceReview ? JSON.stringify([actions.ownerKey || snapshot.project, snapshot.sourceReview.change, snapshot.sourceReview.sourceUid || 'replay'])
       : JSON.stringify([actions.ownerKey || snapshot.project, snapshot.view, snapshot.reviewWork?.uid || 'inspection']);
     const data = reviewDisplay(snapshot, actions.ownerKey || snapshot.project, { openReview: !!actions.openReview, openIntent: !!actions.openIntent, chooseReview: !!actions.chooseReview, beginReview: !!actions.beginReview, inspectChange: !!actions.inspectChange, openLocation: !!actions.openLocation, refreshAnalysis: !!actions.refreshAnalysis });
     const revision = data.revision;
@@ -38,7 +38,12 @@ export class AtomicReviewPanel implements vscode.Disposable {
       return;
     }
     const assetsRoot = vscode.Uri.joinPath(this.extensionUri, 'dist', 'review');
-    const panel = vscode.window.createWebviewPanel('sherpaAtomic.review', snapshot.sourceReview ? `Atomic Review: ${snapshot.sourceReview.sourceId}` : `Atomic Draft Review: ${snapshot.view}`,
+    const title = snapshot.sourceReview
+      ? snapshot.sourceReview.stage === 'replay'
+        ? `Atomic Review Replay: ${snapshot.sourceReview.sourceId || snapshot.sourceReview.change.slice(0, 12)}`
+        : `Atomic Review: ${snapshot.sourceReview.sourceId}`
+      : `Atomic Draft Review: ${snapshot.view}`;
+    const panel = vscode.window.createWebviewPanel('sherpaAtomic.review', title,
       vscode.ViewColumn.Active, { enableScripts: true, enableCommandUris: false, localResourceRoots: [assetsRoot] });
     const entry: ReviewPanelEntry = { panel, snapshot, valid: isValid, actions, revision, data, ready: false, opening: true, exporting: false, choosing: false, refreshing: false };
     this.panels.set(key, entry);
@@ -80,7 +85,8 @@ export class AtomicReviewPanel implements vscode.Disposable {
           entry.exporting = true;
           const json = entry.snapshot.json, expected = entry.revision;
           try {
-            const target = await vscode.window.showSaveDialog({ title: entry.snapshot.sourceReview ? 'Export exact native source review evidence'
+            const target = await vscode.window.showSaveDialog({ title: entry.snapshot.sourceReview?.stage === 'replay' ? 'Export exact native change review report'
+              : entry.snapshot.sourceReview ? 'Export exact native source review evidence'
               : entry.snapshot.exportKind === 'stored-review-evidence' ? 'Export exact stored review evidence' : 'Export exact Atomic draft review snapshot', saveLabel: 'Export JSON', filters: { JSON: ['json'] } });
             if (target && active() && entry.revision === expected) await vscode.workspace.fs.writeFile(target, Buffer.from(json, 'utf8'));
           } finally { entry.exporting = false; }

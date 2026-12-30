@@ -5,7 +5,7 @@ import { readFile, mkdtemp, mkdir, writeFile, rm, symlink, unlink, realpath } fr
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { mock } from 'bun:test';
-import { sourceClient, sourceReviewRecord, changeBytes } from './sourceReviewFixture.mjs';
+import { envelope, sourceClient, sourceReviewRecord, sourceSubject, changeBytes } from './sourceReviewFixture.mjs';
 import { reviewEnvelope, reviewReport } from './reviewDashboardFixture.mjs';
 
 const commands = new Map(), panels = [], errors = [], notifications = [], progress = [], output = [], writes = [], opened = [];
@@ -44,10 +44,14 @@ registerAtomicSourceControl({ subscriptions: [] });
 const done = sourceReviewRecord({ status: 'done' }), f = sourceClient([done]); f.pair.sourceStatus = 'done';
 const views = { views: [{ name: 'main', scope: 2, current: true }, { name: 'draft', scope: 1 }] };
 const normalCalls = [], status = { view: 'main', files: [] }, history = { entries: [{ hash: { value: changeBytes }, message: 'Recorded implementation' }] };
-const generateCalls = [];
-Object.assign(f.client, { views: { list: async () => { normalCalls.push(['views']); return views; }, switch: () => { throw new Error('Must not switch'); } },
+const generateCalls = [], deletedViews = [];
+Object.assign(f.client, { views: { list: async () => { normalCalls.push(['views']); return views; }, switch: () => { throw new Error('Must not switch'); }, delete: async name => { deletedViews.push(name); return { deleted: name }; } },
   status: async () => { normalCalls.push(['status']); return status; }, log: async () => { normalCalls.push(['log']); return history; },
-  generateReview: async options => { generateCalls.push(options); return { report: reviewEnvelope(reviewReport(options.view)) }; },
+  generateReview: async options => {
+    generateCalls.push(options);
+    if (options?.change) return { report: envelope('atomic.review.report.v1', sourceSubject(f.pair).report) };
+    return { report: reviewEnvelope(reviewReport(options.view)) };
+  },
   record: async () => { throw new Error('Must not record'); }, add: async paths => { normalCalls.push(['add', paths]); return { tracked: paths.length, dryRun: false }; } });
 const session = new RepositorySession('/repository', f.client); await session.refresh();
 const owner = { session, scm: { inputBox: { enabled: true }, count: 0, dispose() {} }, tracked: { resourceStates: [] }, untracked: { resourceStates: [] }, watcher: disposable() };
@@ -56,7 +60,9 @@ provider.loadConsumer = async () => { throw new Error('Must not discover a CLI/p
 const review = commands.get('sherpaAtomic.reviewChange'), reviewView = commands.get('sherpaAtomic.reviewView'), viewNodes = provider.getChildren()[0].children[0].children;
 assert.ok(review); assert.ok(reviewView);
 const rows = await provider.getChildren(viewNodes[0]), row = rows[0];
+const draftRows = await provider.getChildren(viewNodes[1]), draftRow = draftRows[0];
 assert.equal(row.contextValue, 'atomicChange'); assert.deepEqual(row.changeHash, changeBytes); assert.equal(row.owner, owner);
+assert.equal(draftRow.contextValue, 'atomicChange'); assert.equal(draftRow.viewName, 'draft');
 assert.deepEqual(await provider.getChildren(row), [], 'A change row is not expanded as another view');
 await review(viewNodes[0]); assert.match(errors.pop(), /Select a recorded change/);
 await reviewView(viewNodes[0]); assert.match(errors.pop(), /Select a draft view/);
@@ -131,9 +137,9 @@ await review(row); assert.equal(panels.length, 1); assert.equal(f.calls.some(c =
 reviewChoice = duplicate.id; await review(row); assert.equal(panel.data.snapshot.sourceReview.reviewId, duplicate.id);
 f.records.splice(1, 1); reviewChoice = undefined;
 
-// Absence enters read-only preview. A separate fixed action + confirmation opens
+// Absence on a draft view enters read-only preview. A separate fixed action + confirmation opens
 // the exact subject. Cancelled confirmation does not mutate anything.
-f.records.splice(0); f.pair.sourceStatus = 'needs-review'; await review(row);
+f.records.splice(0); f.pair.sourceStatus = 'needs-review'; await review(draftRow);
 assert.equal(panels.length, 1); assert.equal(panel.data.snapshot.sourceReview.stage, 'preview'); assert.equal(panel.data.actions.beginReview, true);
 const prepared = f.calls.filter(c => c[0] === 'prepare'); assert.equal(prepared.length, 1);
 assert.deepEqual(prepared[0].slice(1), [f.pair.sourceId, { change: f.pair.change }]);
@@ -142,7 +148,12 @@ confirmation = 'Start review'; await action(panel, 'beginReview'); assert.deepEq
 assert.equal(f.calls.filter(c => c[0] === 'open').length, 1); assert.equal(panel.data.snapshot.sourceReview.stage, 'stored');
 assert.equal(panel.data.snapshot.sourceReview.reviewId, 'TEST::author::2'); assert.equal(panel.data.actions.beginReview, false);
 const humanBody = f.records[0].detail.body;
-await review(row); assert.equal(f.calls.filter(c => c[0] === 'prepare').length, 1); assert.equal(f.records[0].detail.body, humanBody);
+await review(draftRow); assert.equal(f.calls.filter(c => c[0] === 'prepare').length, 1); assert.equal(f.records[0].detail.body, humanBody);
+// Refresh analysis on a stored review uses read-only generateReview({ change }), never prepareSourceReview.
+const genBeforeRefresh = generateCalls.length;
+await action(panel, 'refreshAnalysis');
+assert.deepEqual(generateCalls.slice(genBeforeRefresh), [{ change: f.pair.change }]);
+assert.equal(f.calls.filter(c => c[0] === 'prepare').length, 1);
 
 // Fixed canonical UID navigation is the only accepted document target.
 const root = await realpath(await mkdtemp(join(tmpdir(), 'source-review-host-')));
@@ -177,13 +188,14 @@ workspace.isTrusted = false; const before = f.calls.length; await review(row); a
 // Draft view snapshot review: read-only inspection across the full draft view, no review intent created.
 const draftNode = viewNodes[1];
 assert.equal(draftNode.contextValue, 'atomicDraftView');
+const draftGenStart = generateCalls.length;
 f.reviewSupport.supported = false; f.reviewSupport.installedVersion = '0.22.0';
 await reviewView(draftNode); assert.match(errors.pop(), /0\.23\.0/);
-assert.equal(generateCalls.length, 0, 'Unsupported runtime stops before generateReview');
+assert.equal(generateCalls.length, draftGenStart, 'Unsupported runtime stops before generateReview');
 f.reviewSupport.supported = true;
 const panelsBeforeView = panels.length;
 await reviewView(draftNode);
-assert.deepEqual(generateCalls, [{ view: 'draft' }]);
+assert.deepEqual(generateCalls.slice(draftGenStart), [{ view: 'draft' }]);
 assert.equal(panels.length, panelsBeforeView + 1);
 const viewPanel = panels.at(-1);
 assert.equal(viewPanel.title, 'Atomic Draft Review: draft');
@@ -195,18 +207,75 @@ assert.ok(output.some(line => line.includes('read-only draft view review for dra
 
 const get = f.client.getReview; f.client.getReview = async () => { throw new Error('lookup failed'); };
 await review(row); assert.match(errors.pop(), /lookup failed/); assert.equal(f.calls.filter(c => c[0] === 'prepare').length, 1); f.client.getReview = get;
-f.records.splice(0); f.pair.sourceStatus = 'done'; await review(row); assert.match(errors.pop(), /done, but no retained review matches/);
-assert.equal(f.calls.filter(c => c[0] === 'prepare').length, 1, 'Source done alone is not pair approval');
+// Shared-view or done change with no retained review opens a strictly read-only replay (like a closed PR):
+// no prepareSourceReview, no openReview, no Start review button, and no approval claim.
+f.records.splice(0); f.pair.sourceStatus = 'done';
+const replayGenStart = generateCalls.length, openCallsBeforeReplay = f.calls.filter(c => c[0] === 'open').length;
+await review(row);
+assert.deepEqual(errors, []);
+assert.deepEqual(generateCalls.slice(replayGenStart), [{ change: f.pair.change }]);
+assert.equal(f.calls.filter(c => c[0] === 'prepare').length, 1, 'Replay must not call prepareSourceReview');
+assert.equal(f.calls.filter(c => c[0] === 'open').length, openCallsBeforeReplay, 'Replay must not create review work');
+assert.equal(panel.data.snapshot.sourceReview.stage, 'replay');
+assert.equal(panel.data.snapshot.sourceReview.signature, 'not-verified');
+assert.equal(panel.data.actions.beginReview, false);
+assert.equal(panel.data.actions.inspectChange, true);
+assert.equal(panel.data.actions.openIntent, true);
+assert.ok(panel.data.snapshot.warnings.some(w => w.includes('Read-only replay on shared view')));
+assert.ok(panel.data.snapshot.warnings.some(w => w.includes('without implying review approval')));
+// Shared-view change even when source intent is still needs-review stays read-only replay.
+f.pair.sourceStatus = 'needs-review';
+await review(row);
+assert.deepEqual(errors, []);
+assert.equal(panel.data.snapshot.sourceReview.stage, 'replay');
+assert.equal(panel.data.actions.beginReview, false);
+assert.equal(f.calls.filter(c => c[0] === 'prepare').length, 1);
+// Shared-view change without a governing plan_id opens read-only replay with no invented authorship.
+const origChange = f.client.change;
+f.client.change = async (...args) => {
+  const res = await origChange(...args);
+  res.intentContext.status = 'missing'; delete res.intentContext.planId; res.intentContext.plans = [];
+  return res;
+};
+const panelsBeforeUnlinked = panels.length;
+await review(row);
+assert.deepEqual(errors, []);
+assert.equal(panels.length, panelsBeforeUnlinked + 1);
+const unlinkedPanel = panels.at(-1);
+await unlinkedPanel.message({ type: 'review/ready' });
+assert.equal(unlinkedPanel.title, `Atomic Review Replay: ${f.pair.change.slice(0, 12)}`);
+assert.equal(unlinkedPanel.data.snapshot.sourceReview.stage, 'replay');
+assert.equal(unlinkedPanel.data.snapshot.sourceReview.sourceId, '');
+assert.equal(unlinkedPanel.data.actions.beginReview, false);
+assert.equal(unlinkedPanel.data.actions.openIntent, false);
+f.client.change = origChange;
 const change = f.client.change; f.client.change = async (...args) => { const result = await change(...args); provider.repositories.delete(session.root); return result; };
 await review(row); assert.equal(f.calls.filter(c => c[0] === 'prepare').length, 1);
 await action(panel, 'exportJson'); assert.equal(writes.length, 1);
 const manifest = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const menu = manifest.contributes.menus['view/item/context'].find(item => item.command === 'sherpaAtomic.reviewChange');
 const viewMenu = manifest.contributes.menus['view/item/context'].find(item => item.command === 'sherpaAtomic.reviewView');
+const deleteDraftMenu = manifest.contributes.menus['view/item/context'].find(item => item.command === 'sherpaAtomic.deleteView' && item.when.includes('atomicDraftView'));
 assert.match(menu.when, /viewItem == atomicChange$/);
 assert.ok(viewMenu, 'Manifest must expose Review View Snapshot in view/item/context');
 assert.match(viewMenu.when, /viewItem == atomicDraftView$/);
+assert.ok(deleteDraftMenu, 'Manifest must expose Delete View on draft views in view/item/context');
 assert.ok(manifest.contributes.commands.some(c => c.command === 'sherpaAtomic.reviewView'));
+
+// Delete View directly from a draft view node: rejects shared/current views, respects cancel, deletes on confirmation.
+const deleteView = commands.get('sherpaAtomic.deleteView');
+provider.repositories.set(session.root, owner);
+await deleteView(viewNodes[0]); assert.match(errors.pop(), /Only draft views can be deleted/);
+assert.deepEqual(deletedViews, []);
+views.views[1].current = true;
+await deleteView(draftNode); assert.match(errors.pop(), /Switch to another view before deleting/);
+assert.deepEqual(deletedViews, []);
+views.views[1].current = false;
+confirmation = undefined;
+await deleteView(draftNode); assert.deepEqual(deletedViews, []);
+confirmation = 'Delete View';
+await deleteView(draftNode); assert.deepEqual(deletedViews, ['draft']);
+confirmation = undefined;
 assert.ok(output.some(line => line.includes('completed source review')));
 provider.dispose(); assert.ok(panels.every(p => p.disposed));
 console.log('Change/source + draft view snapshot review host passed: feature-scoped runtime gate/recovery, intact baseline SCM, capable development runtime, completed-first exact-pair reuse, retained judgments, explicit pinned opening, read-only draft view snapshot inspection, fixed UID/export, lookup/cancel/trust/owner/revision/disposal guards.');

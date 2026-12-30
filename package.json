@@ -153,6 +153,7 @@
       {
         "command": "sherpaAtomic.deleteView",
         "title": "Atomic: Delete View",
+        "shortTitle": "Delete View",
         "icon": "$(trash)"
       },
       {
@@ -320,6 +321,11 @@
           "command": "sherpaAtomic.reviewView",
           "when": "view == sherpaAtomic.repository && viewItem == atomicDraftView",
           "group": "atomic@1"
+        },
+        {
+          "command": "sherpaAtomic.deleteView",
+          "when": "view == sherpaAtomic.repository && viewItem == atomicDraftView",
+          "group": "atomic@2"
         },
         {
           "command": "sherpaAtomic.openGraph",

@@ -91,6 +91,7 @@ Open a **trusted, local filesystem** workspace in an Atomic repository, then ope
 
 Expand a view in the left **Views** tree and click a change hash. Hashes use Atomic's CLI-compatible Base32 encoding; full hashes are available in the tooltip and detail page. Inspection never switches the working copy. The change dashboard presents the recorded request/evidence chain, usage, activity, files/impact and trust panels, with the native chronological ledger available through **Raw ledger**.
 
+- **Server insights:** click the repository, or a **Shared** view before selecting a change, to see a snapshot of what its Atomic server holds: recorded cost and tokens, changes with AI usage, recent activity, and the top intents, models and tools. The repository page also counts intents across every view, so work that has not reached the default view is not read as nothing happening. Sherpa reads this over HTTPS as your own Atomic identity, using a five-minute token that the Atomic CLI signs (`atomic identity sign`; the private key never leaves Atomic and the token is never stored or shown). Each snapshot is kept for a minute and shown immediately on return; **Refresh** reads it again. Draft views are never sent to the server. This needs a remote that points at a project on an Atomic server that provides insights, and a user identity registered with that server; otherwise the panel says which of these is missing.
 - **Lazy navigation:** expanding a view requests 30 history rows with `allViews=false`. Only clicking a hash loads its change details and explicitly linked intents, including for Shared views. There is no bulk change hydration or aggregate dashboard.
 - **Plan ID and intent associations:** the report shows the native API's governing `planId` and its recorded graph/turn source, plus separately labeled intent documents edited by the change. Atomic resolves change-local declarations and current UID/human-key aliases; the webview does not guess governance from filenames, commands or a shared session. Older records with no `plan_id` can still show their associated intent and causal edit evidence without a false “requirement failed” warning. Ambiguous references and partial lookup remain explicit. Current title/Why/source controls are under **Plan, intent & verification notes**; neither a historical intent snapshot nor SHACL/signature/repository-wide 1:1 verification is implied.
 - **Recorded attribution:** decoded GetChange metadata supplies vendor/model/tool, input/output/cache/reasoning/reported-total tokens and exact micro-USD cost for the selected change. No model prices are estimated. Conflicting request records are excluded with a warning; missing values remain unknown. These are recorded values, not an independently verified invoice.
@@ -244,7 +245,7 @@ Analytics are **enabled by default**, with the production relay at `https://atom
 
 Collection is controlled by Sherpa's own settings and **ignores the editor's telemetry setting**: setting `"telemetry.telemetryLevel": "off"` or `"error"` in VS Code does not stop Sherpa analytics. Disable collection at any time with `"sherpa.telemetry.enabled": false`. Workspace settings cannot opt users in. An empty or invalid HTTPS `sherpa.telemetry.endpoint` disables collection rather than falling back to another service. No browser SDK, keystroke/scroll tracking, session replay, or error collection is installed.
 
-The extension uses these 42 fixed event names. Feature events count successful, meaningful use, not arbitrary command invocations:
+The extension uses these 46 fixed event names. Feature events count successful, meaningful use, not arbitrary command invocations:
 
 | Event | Trigger |
 | --- | --- |
@@ -266,6 +267,10 @@ The extension uses these 42 fixed event names. Feature events count successful, 
 | `sherpa.view_inserted` | A confirmed view insertion succeeds. |
 | `sherpa.remote_added` | An Atomic remote is successfully added. |
 | `sherpa.history_opened` | A user-requested history/view display successfully loads, excluding refreshes. |
+| `sherpa.project_opened` | The user opens the project page from Atomic History and it is shown. |
+| `sherpa.project_insights_opened` | After the user opens the project page, the project's server insights are shown. Excludes refreshes and automatic re-reads. |
+| `sherpa.view_insights_opened` | After the user opens a shared view, that view's server insights are shown. Excludes refreshes and automatic re-reads. |
+| `sherpa.insights_refreshed` | The user presses Refresh and newly read server insights are shown. |
 | `sherpa.file_diff_opened` | A working-copy or recorded-change file diff opens successfully. |
 | `sherpa.review_opened` | A recorded-change review preview or retained review is shown. |
 | `sherpa.review_started` | A confirmed recorded-change review is successfully created. |

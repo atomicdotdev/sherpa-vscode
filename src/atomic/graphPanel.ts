@@ -7,8 +7,13 @@ import { resolveRepositoryPath, type RepositorySession } from './model';
 import { signedSnapshotHtml } from './evidenceHtml';
 import { displayChangeHash } from '../shared/atomicHash';
 import type { IntentGraphData } from '../shared/atomicEvidence';
+import type { ServerInsightsState, ServerInsightsTarget } from '../shared/serverInsights';
 import type { AtomicDiffEditor } from './diffEditor';
 import { trackTelemetry } from '../telemetry';
+import { insightsTelemetryEvent, type InsightsCause } from './serverInsightsTelemetry';
+
+/** Reads a snapshot from the project's server and reports each state it passes through. */
+export type ShowServerInsights = (target: ServerInsightsTarget, publish: (state: ServerInsightsState) => void, force: boolean) => Promise<void>;
 
 export class AtomicGraphPanel implements vscode.Disposable {
   private readonly panel: vscode.WebviewPanel;
@@ -23,13 +28,22 @@ export class AtomicGraphPanel implements vscode.Disposable {
   private interactive = false;
   private navigation = 0;
   private openingHistory = false;
+  private pendingProject = false;
+  private showingProject = false;
+  private insightsRun = 0;
+  private refreshInsights = false;
+  /** The snapshot on screen, if there is one: what a change on the server should read again. */
+  private shownInsights?: ServerInsightsTarget;
 
   private currentView?: string;
+  private readonly repositoryName: string;
 
   constructor(context: vscode.ExtensionContext, session: RepositorySession,
     private readonly isValid: () => boolean, onClosed: () => void, diffs: AtomicDiffEditor,
     onRunReview?: (changeHex: string, viewName?: string) => Promise<void>,
-    onOpenIntentGraph?: (intentId: string, preloaded?: IntentGraphData) => Promise<void>) {
+    onOpenIntentGraph?: (intentId: string, preloaded?: IntentGraphData) => Promise<void>,
+    private readonly serverInsights?: ShowServerInsights) {
+    this.repositoryName = path.basename(session.root);
     const resources = vscode.Uri.joinPath(context.extensionUri, 'dist');
     this.panel = vscode.window.createWebviewPanel('sherpaAtomic.graph', `Atomic Changes: ${path.basename(session.root)}`,
       vscode.ViewColumn.Active, { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [resources] });
@@ -41,6 +55,16 @@ export class AtomicGraphPanel implements vscode.Disposable {
     this.explorer = new EvidenceExplorer(session.root, session.client, (operation) => session.run(operation),
       (event) => {
         if (this.disposed || !this.isValid() || !vscode.workspace.isTrusted) return;
+        // The project page is not a view of the explorer; a late explorer event must not replace it.
+        if (this.showingProject) return;
+        // Only an idle shared view shows a snapshot; anything else cancels one that is still being read.
+        const insightsView = event.type === 'state' && !this.pendingHash && event.state.viewInfo?.scope === 'shared'
+          ? event.state.view : undefined;
+        if (insightsView === undefined) {
+          this.insightsRun++;
+          // A Refresh that ended anywhere without a snapshot is spent; only the steps on the way keep it.
+          if (event.type !== 'busy' && event.type !== 'invalidated') { this.refreshInsights = false; this.shownInsights = undefined; }
+        }
         const revision = ++this.interactionRevision;
         if (event.type === 'state') this.hasChange = false;
         if (event.type === 'selection' && event.selection.kind === 'change') this.hasChange = true;
@@ -58,6 +82,8 @@ export class AtomicGraphPanel implements vscode.Disposable {
             trackTelemetry('sherpa.attestation_inspected');
           }
         });
+        // After the state itself is posted, so the webview already knows which view the snapshot is for.
+        if (insightsView !== undefined) this.showInsights({ scope: 'view', view: insightsView }, history);
         if (event.type === 'state') { this.currentView = event.state.view; this.panel.title = `Atomic Changes: ${event.state.view}`; }
         if (event.type === 'selection' && event.selection.kind === 'change') {
           this.panel.title = `Atomic Change: ${displayChangeHash(event.selection.id).slice(0, 12)}`;
@@ -117,8 +143,11 @@ export class AtomicGraphPanel implements vscode.Disposable {
               })().catch((error) => vscode.window.showErrorMessage(`Atomic: ${String(error)}`));
             }
           } else void vscode.window.showWarningMessage('Atomic: the selected change is no longer available. Select the change again or refresh.');
+        } else if (message?.action === 'refresh' && this.showingProject) {
+          this.refreshInsights = true;
+          this.showInsights({ scope: 'project' });
         } else {
-          if (message?.action === 'refresh') { this.openingHistory = false; this.navigation++; }
+          if (message?.action === 'refresh') { this.openingHistory = false; this.navigation++; this.refreshInsights = true; }
           void this.explorer.handle(message);
         }
       }
@@ -132,16 +161,69 @@ export class AtomicGraphPanel implements vscode.Disposable {
     }));
   }
 
+  /** The webview shows a snapshot only for the target it is currently on, so a stale one is harmless. */
+  private showInsights(target: ServerInsightsTarget, opened = false): void {
+    if (!this.serverInsights || this.disposed || !this.isValid() || !vscode.workspace.isTrusted) return;
+    const run = ++this.insightsRun, force = this.refreshInsights;
+    this.refreshInsights = false;
+    this.shownInsights = target;
+    // What the person did to get here, counted once when its numbers reach the screen.
+    let cause: InsightsCause = force ? 'refreshed' : opened ? 'opened' : undefined;
+    const publish = (state: ServerInsightsState) => {
+      if (run !== this.insightsRun || this.disposed || !this.isValid() || !vscode.workspace.isTrusted) return;
+      const counted = insightsTelemetryEvent(cause, target, state);
+      if (counted) cause = undefined;
+      void this.panel.webview.postMessage({ type: 'serverInsights', target, state }).then((delivered) => {
+        if (counted && delivered && run === this.insightsRun && !this.disposed && this.panel.visible) trackTelemetry(counted);
+      });
+    };
+    void this.serverInsights(target, publish, force).catch((error) => publish({ status: 'unavailable', reason: 'failed',
+      message: error instanceof Error ? error.message : String(error) }));
+  }
+
+  /** The server holds something new for this project, for example after a push: read the snapshot on screen again. */
+  serverChanged(): void { if (this.shownInsights) this.showInsights(this.shownInsights); }
+
   private async navigate(): Promise<void> {
     if (this.disposed || !this.isValid() || !vscode.workspace.isTrusted) return;
+    if (this.pendingProject) {
+      this.pendingProject = false;
+      this.showingProject = true;
+      this.explorer.invalidate(); // Drop whatever view the explorer was reading; its events are ignored from here.
+      this.panel.title = `Atomic Project: ${this.repositoryName}`;
+      const navigation = this.navigation;
+      const delivered = await this.panel.webview.postMessage({ type: 'project', repository: this.repositoryName, interactionRevision: ++this.interactionRevision });
+      // Counted only while the person is still on the page they asked for.
+      const opened = delivered && this.navigation === navigation && !this.disposed;
+      if (opened && this.panel.visible) trackTelemetry('sherpa.project_opened');
+      this.showInsights({ scope: 'project' }, opened);
+      return;
+    }
     const view = this.pendingView;
     this.pendingView = undefined;
     if (view) await this.explorer.inspectView(view, true);
     else await this.explorer.handle({ action: 'ready' });
   }
 
+  /** Show the project itself: what the server holds for it across its views. */
+  revealProject(): void {
+    if (this.disposed || !this.isValid() || !vscode.workspace.isTrusted) return;
+    this.navigation++;
+    this.openingHistory = false;
+    this.interactive = false;
+    this.hasChange = false;
+    this.panel.reveal();
+    this.pendingProject = true;
+    this.pendingView = undefined;
+    this.pendingHash = undefined;
+    if (this.ready) void this.navigate();
+  }
+
   reveal(hash?: Uint8Array, viewName?: string): void {
     if (this.disposed || !this.isValid() || !vscode.workspace.isTrusted) return;
+    this.pendingProject = false;
+    this.showingProject = false;
+    this.shownInsights = undefined;
     this.navigation++;
     this.openingHistory = !hash;
     this.interactive = false;

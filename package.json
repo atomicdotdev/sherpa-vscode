@@ -429,7 +429,7 @@
             "telemetry",
             "usesOnlineServices"
           ],
-          "markdownDescription": "Send content-free Sherpa feature-use events through the Netlify relay to Datadog: intent search and editing, views and sync, diffs and reviews, graphs and blast radius, exports, and editor customization. Enabled by default, with a first-run notice offering opt-out before collection starts. Controlled only by this Sherpa setting; the editor's telemetry setting does not disable or enable it. Turning this off discards queued events and removes the local random installation ID. No code, paths, search text, filter values, intent IDs, prompts, or errors are collected. See the README's analytics privacy notice."
+          "markdownDescription": "Send content-free Sherpa feature-use events through the Netlify relay to Datadog: intent search and editing, views and sync, project and server insights, diffs and reviews, graphs and blast radius, exports, and editor customization. Enabled by default, with a first-run notice offering opt-out before collection starts. Controlled only by this Sherpa setting; the editor's telemetry setting does not disable or enable it. Turning this off discards queued events and removes the local random installation ID. No code, paths, search text, filter values, intent IDs, prompts, or errors are collected. See the README's analytics privacy notice."
         },
         "sherpa.telemetry.endpoint": {
           "type": "string",
@@ -1058,7 +1058,7 @@
     "test:atomic:review:source:native": "bun scripts/atomicSourceReviewNativeSmoke.mjs",
     "test:atomic:review:analysis:native": "bun scripts/atomicReviewAnalysisNativeSmoke.mjs",
     "test:atomic:review:reuse": "bun scripts/atomicReviewReuseNativeSmoke.mjs",
-    "test:atomic:graph": "bun run build:extension:graph && bun scripts/atomicViewHostSmoke.mjs && bun scripts/atomicDiffHostSmoke.mjs && bun scripts/atomicGraphSmoke.mjs",
+    "test:atomic:graph": "bun run build:extension:graph && bun scripts/atomicViewHostSmoke.mjs && bun scripts/atomicInsightsHostSmoke.mjs && bun scripts/atomicDiffHostSmoke.mjs && bun scripts/atomicGraphSmoke.mjs",
     "test:atomic:native": "bun run build:extension:atomic && node scripts/atomicNativeSmoke.mjs",
     "test:atomic:runtime": "node scripts/atomicRuntimeSmoke.mjs --native",
     "test:atomic:compatibility:native": "node scripts/atomicCompatibilityNativeSmoke.mjs",

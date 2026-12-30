@@ -24,14 +24,14 @@ export function reviewHtmlArguments(view: string, output: string): string[] {
 }
 
 /** Never select another CLI from PATH after nodeatomic has selected its runtime. */
-export async function reviewExecutable(runtime: ReviewRuntime): Promise<string> {
+export async function reviewExecutable(runtime: ReviewRuntime, feature = 'Review'): Promise<string> {
   if (!path.isAbsolute(runtime.path)) throw new Error('Atomic returned a non-absolute runtime path.');
   const executable = path.join(path.dirname(await realpath(runtime.path)), process.platform === 'win32' ? 'atomic.exe' : 'atomic');
   try {
     if (!(await stat(executable)).isFile()) throw new Error('not a regular file');
     await access(executable, process.platform === 'win32' ? constants.F_OK : constants.X_OK);
   } catch {
-    throw new Error(`Review requires the Atomic CLI beside the selected library: ${executable}. Install a complete matching Atomic runtime; Sherpa will not use a different CLI from PATH.`);
+    throw new Error(`${feature} requires the Atomic CLI beside the selected library: ${executable}. Install a complete matching Atomic runtime; Sherpa will not use a different CLI from PATH.`);
   }
   return executable;
 }

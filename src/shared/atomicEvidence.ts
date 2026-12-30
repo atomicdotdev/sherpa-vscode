@@ -1,4 +1,5 @@
 import type { ReviewComparison, ReviewFileDiff, ReviewFinding, SourceAnalysis } from './review';
+import type { ServerInsightsEvent } from './serverInsights';
 
 // Presentation-only DTOs. No native objects, byte buffers, service methods, or filesystem access cross this boundary.
 export type EvidenceNode = { id: string; label: string; kind: string; loaded: boolean;
@@ -148,5 +149,8 @@ export type ExplorerEvent = (
   | { type: 'busy'; label: string }
   | { type: 'error'; message: string }
   | { type: 'invalidated' }
+  // The project itself is selected, not one of its views.
+  | { type: 'project'; repository: string }
+  | ServerInsightsEvent
 ) & { interactionRevision?: number };
 export type SignedSnapshot = { intentId: string; revision: string; document: string; signer: string };

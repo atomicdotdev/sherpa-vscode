@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { AtomicRepository, ReviewSubjectBytes } from '@atomicdotdev/nodeatomic' with { 'resolution-mode': 'import' };
 import type { DraftReviewSnapshot } from './reviewSnapshot';
-import { attestationFromError, attestationFromSignedIntent, type SourceAttestation, type SourceReviewDisplay } from '../shared/review';
+import { attestationFromError, attestationFromSignedIntent, type ReviewCriterion, type SourceAttestation, type SourceReviewDisplay } from '../shared/review';
 import { readChangeIntentContext } from './changeIntentContext';
 import { sourceReviewAnalysis } from './sourceReviewAnalysis';
 
@@ -99,10 +99,10 @@ function resultText(value: unknown): string {
   const valueText = JSON.stringify(value, (_key, v) => typeof v === 'number' && Number.isInteger(v) && !Number.isSafeInteger(v) ? '[large integer: see exact JSON export]' : v, 2) || '';
   return valueText.length > 32000 ? `${valueText.slice(0, 32000)}\n[Display limit; export exact JSON for complete evidence.]` : valueText;
 }
-function projectSubject(subject: Obj, pair: SourcePair, subjectRef: string, exact: string): DraftReviewSnapshot {
+function projectSubject(subject: Obj, pair: SourcePair, subjectRef: string, exact: string, retainedViewMatch = false): DraftReviewSnapshot {
   if (subject.schema !== 'atomic.review-workflow.v3') fail('unsupported source review schema');
   const bound = subjectPair(subject);
-  const isViewReview = pair.selectionKind === 'view';
+  const isViewReview = pair.selectionKind === 'view' || retainedViewMatch;
   if (isViewReview) {
     if (bound.change !== undefined || !bound.view || bound.sourceUid !== pair.sourceUid) fail('retained view-snapshot source review does not match the selection');
   } else {
@@ -148,7 +148,9 @@ function projectSubject(subject: Obj, pair: SourcePair, subjectRef: string, exac
     const snapshotSourceRef = text(viewSnapshot.source_ref);
     signals = sourceReviewAnalysis(report, viewSnapshot, snapshotSourceRef, paths, pair.sourceUid);
     extraWarnings.push(
-      `Recorded view-snapshot review for ${pair.sourceId} on view "${text(scope.view)}": change ${pair.change.slice(0, 12)} had no recorded governing plan_id, so no change authorship is claimed.`,
+      retainedViewMatch
+        ? `Retained view-snapshot review for ${pair.sourceId} on view "${text(scope.view)}" covering change ${pair.change.slice(0, 12)}.`
+        : `Recorded view-snapshot review for ${pair.sourceId} on view "${text(scope.view)}": change ${pair.change.slice(0, 12)} had no recorded governing plan_id, so no change authorship is claimed.`,
     );
   } else {
     const selected = list(report.changes).map(obj).find(c => c.hash === pair.change && c.selected_root === true);
@@ -169,13 +171,21 @@ function readStored(response: Awaited<ReturnType<Client['getReview']>>, pair: So
   if (['atomic.review-workflow.v1', 'atomic.review-workflow.v2'].includes(text(subject.schema))) return undefined; // Retained legacy work is not a new pair review.
   if (subject.schema !== 'atomic.review-workflow.v3') fail('unknown retained review schema; lookup is incomplete');
   const bound = subjectPair(subject);
-  const matchesScope = pair.selectionKind === 'view' ? bound.change === undefined : bound.change === pair.change;
-  if (bound.sourceUid !== pair.sourceUid || !matchesScope) return undefined;
   const metadata = obj(detail.frontmatter), node = obj(detail.node), status = text(node.status);
+  const isRetainedViewMatch = pair.selectionKind !== 'view'
+    && status === 'done'
+    && bound.change === undefined
+    && Boolean(bound.view)
+    && Array.isArray(subject.members)
+    && subject.members.includes(pair.change);
+  const matchesScope = pair.selectionKind === 'view'
+    ? bound.change === undefined
+    : bound.change === pair.change || isRetainedViewMatch;
+  if (bound.sourceUid !== pair.sourceUid || !matchesScope) return undefined;
   if (detail.intent !== id || metadata.id !== id || node.kind !== 'review' || metadata.kind !== 'review' || metadata.status !== status || metadata.project !== pair.projectKey) fail('stored review identity mismatch');
   const reviewUid = uid(metadata.uid);
   if (node['@id'] !== `urn:atomic:intent:${reviewUid}` || node.humanKey !== id) fail('canonical stored review identity mismatch');
-  const snapshot = projectSubject(subject, pair, text(response.subjectRef), decoded.json), sr = snapshot.sourceReview!;
+  const snapshot = projectSubject(subject, pair, text(response.subjectRef), decoded.json, isRetainedViewMatch), sr = snapshot.sourceReview!;
   if (text(response.sourceHash) !== detail.source_hash || !response.sourceHash) fail('stored review revision pins disagree');
   const tasks = list(node.hasTask || []).map(obj).filter(t => t.reviewCard != null);
   const seen = new Set<string>();
@@ -199,6 +209,114 @@ export async function sourceAttestation(client: { vault: Pick<Client['vault'], '
 }
 export function withAttestation(snapshot: DraftReviewSnapshot, attestation: SourceAttestation | undefined): DraftReviewSnapshot {
   return attestation && snapshot.sourceReview ? { ...snapshot, sourceReview: { ...snapshot.sourceReview, attestation } } : snapshot;
+}
+
+/** Strictly read-only graphical replay of a recorded change via native GenerateReview.
+ * Works on shared views, already-done intents, deleted draft views, and changes without
+ * a governing plan_id. Never creates review work, mutates the vault, or implies approval. */
+export async function replayChangeReview(
+  client: Pick<AtomicRepository, 'generateReview'>,
+  change: string,
+  options?: { pair?: SourcePair; extraWarnings?: string[] },
+): Promise<DraftReviewSnapshot> {
+  const expectedChange = changeId(change);
+  if (typeof client.generateReview !== 'function') fail('native runtime lacks generateReview for read-only replay');
+  const response = await client.generateReview({ change: expectedChange });
+  const decoded = bundle(response.report, 'atomic.review.report.v1');
+  const report = obj(decoded.value);
+  if (report.schema_version !== 2 || report.independent_approval !== false) fail('unsupported change review report');
+  const selection = obj(report.selection);
+  if (selection.kind !== 'change' || changeId(selection.value) !== expectedChange) fail('replayed report does not match the selected change');
+  const graph = obj(report.graph), graphScope = obj(graph.scope);
+  if (graph.schema !== 'atomic.review-graph.v1') fail('unsupported change review graph');
+  const project = text(graphScope.project);
+  const view = text(graphScope.view);
+  const state = text(graphScope.view_state);
+  const membership = text(graphScope.source_membership_hash);
+  if (!project || !view || !state || !membership) fail('replayed report is missing required scope pins');
+  for (const roots of [graphScope.selected_roots, report.selected_roots]) {
+    const values = strings(roots);
+    if (values.length !== 1 || values[0] !== expectedChange) fail('replayed root does not match the exact change');
+  }
+  const selected = list(report.changes).map(obj).find(c => c.hash === expectedChange && c.selected_root === true);
+  if (!selected) fail('selected recorded change is absent from generated evidence');
+  const paths = strings(selected.paths);
+  const pair = options?.pair;
+  const signals = sourceReviewAnalysis(report, selected, expectedChange, paths, pair?.sourceUid);
+  const criteria: ReviewCriterion[] = Array.isArray(graph.criteria)
+    ? list(graph.criteria).map(value => {
+        const item = obj(value);
+        const assessment = text(item.review_assessment);
+        if (assessment !== 'unknown' && assessment !== 'unmet') fail('unsupported criterion assessment');
+        return {
+          id: text(item.id),
+          intent: text(item.intent),
+          text: text(item.text),
+          declared: text(item.declared_status),
+          assessment: assessment as 'unknown' | 'unmet',
+          sourceHash: text(item.source_hash),
+        };
+      })
+    : [];
+  const passes = Array.isArray(graph.passes)
+    ? list(graph.passes).map(value => {
+        const pass = obj(value);
+        return { id: text(pass.pass), status: text(pass.status), detail: text(pass.detail) };
+      })
+    : [];
+  let sourceHash = '';
+  if (pair?.sourceUid && Array.isArray(report.intents)) {
+    const matched = report.intents.find(value => {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+      const item = value as Obj;
+      const fm = item.frontmatter && typeof item.frontmatter === 'object' && !Array.isArray(item.frontmatter) ? item.frontmatter as Obj : undefined;
+      return fm?.uid === pair.sourceUid || item.id === pair.sourceId;
+    }) as Obj | undefined;
+    if (matched && typeof matched.source_hash === 'string') sourceHash = text(matched.source_hash);
+  }
+  const replayWarnings: string[] = [...(options?.extraWarnings || [])];
+  if (selected.on_current_view === false) {
+    replayWarnings.push(`Change ${expectedChange.slice(0, 12)} is not in the active working-copy view ("${view}"). Switch to a view containing this change to inspect full before/after diffs and source audits.`);
+  }
+  const sourceReview: SourceReviewDisplay = {
+    change: expectedChange,
+    sourceId: pair?.sourceId || '',
+    sourceUid: pair?.sourceUid || '',
+    sourceStatus: pair?.sourceStatus || '',
+    sourceHash,
+    stage: 'replay',
+    subjectRef: '',
+    signature: 'not-verified',
+    criteria: criteria.map(c => ({ id: c.id, text: c.text, anchors: [] })),
+    cards: [],
+    omissions: [],
+    analysis: signals.analysis,
+  };
+  return {
+    view,
+    state,
+    membership,
+    sourceRef: expectedChange,
+    project,
+    reportHash: hash(decoded.json),
+    json: decoded.json,
+    paths,
+    excludedPaths: signals.excludedPaths,
+    rules: signals.rules,
+    checks: signals.checks,
+    findings: signals.findings,
+    criteria,
+    metrics: signals.metrics,
+    measured: signals.measured,
+    risk: signals.risk,
+    passes,
+    intents: [],
+    inventoryHash: sourceHash || membership,
+    warnings: [...replayWarnings, ...strings(report.warnings), ...signals.warnings],
+    generatedAt: new Date().toISOString(),
+    exportKind: 'native-report',
+    sourceReview,
+  };
 }
 
 export async function findSourceReviews(client: Client, pair: SourcePair, active: () => boolean = () => true): Promise<SourceReviewRecord[]> {

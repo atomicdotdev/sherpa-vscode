@@ -67,7 +67,7 @@ export function attestationFromError(error: unknown): SourceAttestation | undefi
 }
 export type SourceReviewDisplay = {
   change: string; sourceId: string; sourceUid: string; sourceStatus: string; sourceHash: string;
-  stage: 'preview' | 'stored'; reviewId?: string; reviewUid?: string; reviewStatus?: string; reviewSourceHash?: string;
+  stage: 'preview' | 'stored' | 'replay'; reviewId?: string; reviewUid?: string; reviewStatus?: string; reviewSourceHash?: string;
   subjectRef: string; signature: 'verified' | 'not-verified';
   /** State of the source intent's own attestation, when the host could read it. Not the review approval signature above. */
   attestation?: SourceAttestation;
@@ -188,7 +188,7 @@ const display = shape({
   exportKind: optional(v => ['native-report', 'stored-review-evidence', 'source-review-subject', 'source-review-detail'].includes(v as string)), reviewLookup: optional(v => v === 'none'),
   analysis: optional(sourceAnalysis),
   sourceReview: optional(shape({ change: str, sourceId: str, sourceUid: str, sourceStatus: str, sourceHash: str,
-    stage: v => v === 'preview' || v === 'stored', reviewId: optional(str), reviewUid: optional(str), reviewStatus: optional(str), reviewSourceHash: optional(str),
+    stage: v => v === 'preview' || v === 'stored' || v === 'replay', reviewId: optional(str), reviewUid: optional(str), reviewStatus: optional(str), reviewSourceHash: optional(str),
     subjectRef: str, signature: v => v === 'verified' || v === 'not-verified',
     attestation: optional(v => v === 'attested' || v === 'stale' || v === 'invalid' || v === 'missing'),
     criteria: list(shape({ id: str, text: str, anchors: strings })),

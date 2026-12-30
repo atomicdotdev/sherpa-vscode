@@ -10,8 +10,8 @@ import { reviewDisplay } from '../src/atomic/reviewDisplay.ts';
 import { reviewEnvelope, denseReviewReport, reviewReport } from './reviewDashboardFixture.mjs';
 import { findDraftReviews, reopenDraftReview } from '../src/atomic/reviewReuse.ts';
 import { storedReview, reviewVault } from './reviewReuseFixture.mjs';
-import { sourceClient, sourceReviewRecord } from './sourceReviewFixture.mjs';
-import { findSourceReviews, inspectSourceReview, SourceReviewOpening } from '../src/atomic/sourceReview.ts';
+import { envelope, sourceClient, sourceReviewRecord } from './sourceReviewFixture.mjs';
+import { findSourceReviews, inspectSourceReview, replayChangeReview, SourceReviewOpening } from '../src/atomic/sourceReview.ts';
 
 const build = Bun.spawnSync(['bun', 'scripts/build-review.mjs'], { stdout: 'inherit', stderr: 'inherit' });
 assert.equal(build.exitCode, 0);
@@ -518,6 +518,21 @@ try {
   assert.match(await page.$eval('.source-review', el => el.textContent), /Read-only preview/);
   await click('#begin-review'); assert.deepEqual(messages.at(-1), { type: 'review/action', revision: data.revision, action: 'beginReview' });
   assert.equal(source.calls.some(c => c[0] === 'open'), false, 'Browser only requests a fixed host action');
+
+  phase = 'read-only historical change review replay (closed PR mode)';
+  const replaySnapshot = await replayChangeReview(
+    { generateReview: async () => ({ report: envelope('atomic.review.report.v1', richReport) }) },
+    source.pair.change,
+    { pair: { ...source.pair, sourceStatus: 'done' } },
+  );
+  data = reviewDisplay(replaySnapshot, '/replay', { openReview: false, openIntent: true, chooseReview: false, beginReview: false, inspectChange: true, openLocation: true });
+  await page.reload(); await page.waitForSelector('#source-overview'); await settle();
+  assert.match(await page.$eval('.source-review', el => el.textContent), /Read-only replay/);
+  assert.match(await page.$eval('.review-stage-note', el => el.textContent), /closed pull request/);
+  assert.equal(await page.$('#begin-review'), null, 'Replay mode must never offer Start review');
+  assert.equal(await page.$$eval('.source-tabs > vscode-tab-header', els => els.length), 4);
+  await select(3); await settle();
+  assert.ok(await page.$('#source-impact [data-viz="call-flow"] svg.viz-svg'), 'Replay Blast radius tab renders Call-Flow SVG');
 
   phase = 'small single-file change (baseline metrics & module-level blast radius)';
   const smallSnap = structuredClone(sourcePreview.snapshot);

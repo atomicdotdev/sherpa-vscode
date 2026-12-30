@@ -51,7 +51,7 @@ export function ReviewApp({ data, preserveTab = false }: { data: ReviewData; pre
   }, []);
   const act = (action: ReviewAction) => {
     bridge.post({ type: 'review/action', revision: data.revision, action });
-    if (action === 'exportJson') setStatus(`Choose where to save the exact ${s.sourceReview ? 'native source review evidence' : s.exportKind === 'stored-review-evidence' ? 'stored review evidence' : 'native snapshot'} JSON.`);
+    if (action === 'exportJson') setStatus(`Choose where to save the exact ${s.sourceReview?.stage === 'replay' ? 'native change review report' : s.sourceReview ? 'native source review evidence' : s.exportKind === 'stored-review-evidence' ? 'stored review evidence' : 'native snapshot'} JSON.`);
   };
   const openLocation = (path: string, line: number, endLine?: number) => {
     const start = Math.max(1, Math.trunc(line || 1));

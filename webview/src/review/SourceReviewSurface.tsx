@@ -16,7 +16,7 @@ export function SourceReviewSurface({
   act: (action: ReviewAction) => void;
   openLocation: (path: string, line: number, endLine?: number) => void;
 }) {
-  const s = data.snapshot, r = s.sourceReview!, preview = r.stage === 'preview', done = r.reviewStatus === 'done', state = { ui, update };
+  const s = data.snapshot, r = s.sourceReview!, preview = r.stage === 'preview', replay = r.stage === 'replay', done = r.reviewStatus === 'done', state = { ui, update };
   const intentCard = r.analysis?.intentCard;
   const auditCount = s.checks.filter(c => c.rule !== 'recorded-baseline').length;
   const [selectedFile, setSelectedFile] = useState<string | undefined>(undefined);
@@ -30,32 +30,40 @@ export function SourceReviewSurface({
     select('audits');
     openLocation(path, line);
   };
-  const pins = [['Recorded change', r.change], ['Source intent', r.sourceId], ['Source UID', r.sourceUid], ['Source status', r.sourceStatus],
-    ['Pinned source hash', r.sourceHash], ['Review intent', r.reviewId || 'Preview only'], ['Review status', r.reviewStatus || 'Not opened'],
-    ['Review revision', r.reviewSourceHash || 'Not opened'], ['Retained subject', r.subjectRef], ['Project', s.project], ['Evidence view context', s.view],
+  const pins = [['Recorded change', r.change], ['Source intent', r.sourceId || 'None recorded'], ['Source UID', r.sourceUid || 'None'], ['Source status', r.sourceStatus || 'None'],
+    ['Pinned source hash', r.sourceHash || 'Not pinned'], ['Review intent', r.reviewId || (replay ? 'Read-only replay (none)' : 'Preview only')], ['Review status', r.reviewStatus || (replay ? 'Read-only replay' : 'Not opened')],
+    ['Review revision', r.reviewSourceHash || 'Not opened'], ['Retained subject', r.subjectRef || 'None (replayed from recorded change)'], ['Project', s.project], ['Evidence view context', s.view],
     ['Pinned context state', s.state], ['Pinned membership', s.membership], ['Export format', s.exportKind || 'unknown'], ['Export SHA-256', s.reportHash]];
   const intentStatusText = (intentCard?.status || r.sourceStatus || '').replace(/[_-]/g, ' ').trim();
   const priority = intentCard?.priority;
-  const heroTitle = intentCard?.title || r.analysis?.title || `Review ${r.sourceId}`;
+  const heroTitle = intentCard?.title || r.analysis?.title || (r.sourceId ? `Review ${r.sourceId}` : `Replay ${r.change.slice(0, 12)}`);
   const selectedIndex = Math.max(0, sourceTabs.indexOf(ui.tab));
+  const stageBadge = done ? 'Completed review' : replay ? 'Read-only replay' : preview ? 'Read-only preview' : 'Existing review';
+  const stageNote = replay
+    ? 'Read-only historical replay of this recorded change—like inspecting a closed pull request. No review intent was created and no approval is implied.'
+    : preview
+      ? 'Start a review to create tasks from this exact evidence. No approval is implied.'
+      : done
+        ? 'Showing the completed review—not generating a new one. Judgments and retained evidence are preserved.'
+        : 'Continuing the same review. Earlier judgments and retained evidence are kept.';
 
-  return <div className="source-review"><header className="review-header"><div className="breadcrumb"><strong>{r.sourceId}</strong><span>/</span><span>review</span><code title={r.change}>{r.change.slice(0, 12)}</code></div>
+  return <div className="source-review"><header className="review-header"><div className="breadcrumb"><strong>{r.sourceId || r.change.slice(0, 12)}</strong><span>/</span><span>{replay ? 'replay' : 'review'}</span><code title={r.change}>{r.change.slice(0, 12)}</code></div>
     <div className="header-actions"><button type="button" className="header-ghost-btn" id="source-scope-button" aria-controls="source-scope" aria-expanded={ui.scopeOpen} onClick={() => update(s => ({ ...s, scopeOpen: !s.scopeOpen }))}>Scope &amp; provenance</button><button type="button" className="header-ghost-btn" id="export-json" onClick={() => act('exportJson')}>JSON</button></div></header>
     <main className="review-layout">
       <div className="review-intro source-intro review-hero">
         <div className="review-hero-left">
           <div className="intro-label review-hero-badges">
-            <Badge tone={done ? 'success' : preview ? 'quiet' : 'purple'}>{done ? 'Completed review' : preview ? 'Read-only preview' : 'Existing review'}</Badge>
+            <Badge tone={done ? 'success' : preview || replay ? 'quiet' : 'purple'}>{stageBadge}</Badge>
             {intentStatusText && <Badge tone={intentStatusText.toLowerCase() === 'done' ? 'success' : 'quiet'}>{intentStatusText}</Badge>}
             {r.attestation && <Badge tone={r.attestation === 'attested' ? 'success' : 'partial'}>{{ attested: 'Intent attested', stale: 'Attestation stale', invalid: 'Attestation invalid', missing: 'Not attested' }[r.attestation]}</Badge>}
             {priority && <Badge tone={priority === 'high' || priority === 'critical' ? 'danger' : 'partial'}>{`Priority ${priority}`}</Badge>}
-            <span className="hero-review-id">{r.reviewId || r.sourceId}</span>
+            <span className="hero-review-id">{r.reviewId || r.sourceId || r.change.slice(0, 12)}</span>
           </div>
           <h1>{heroTitle}</h1>
           {intentCard?.description && (
             <p className="review-hero-desc" data-viz="intent-card">{intentCard.description}</p>
           )}
-          <p className="review-stage-note">{preview ? 'Start a review to create tasks from this exact evidence. No approval is implied.' : done ? 'Showing the completed review—not generating a new one. Judgments and retained evidence are preserved.' : 'Continuing the same review. Earlier judgments and retained evidence are kept.'}</p>
+          <p className="review-stage-note">{stageNote}</p>
         </div>
         <div className="review-hero-actions">
           {data.actions.openReview && <button type="button" className="hero-primary-btn" id="open-review" onClick={() => act('openReview')}>Open review judgments</button>}

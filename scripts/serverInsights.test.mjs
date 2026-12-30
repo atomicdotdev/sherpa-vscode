@@ -1,8 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 import { ServerInsightsError, projectWork, readServerInsights, usageSnapshot } from '../src/atomic/serverInsights.ts';
 import { ServerInsightsReader } from '../src/atomic/serverInsightsReader.ts';
-import { ServerTokens } from '../src/atomic/serverToken.ts';
-import { fakeCli, fakeServer, identity, intentList, usageReport } from './serverInsightsFixture.mjs';
+import { ServerIdentityError, ServerTokens, atomicCli } from '../src/atomic/serverToken.ts';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fakeCli, fakeServer, identity, intentList, usageReport, verifyToken } from './serverInsightsFixture.mjs';
 
 const project = { origin: 'https://acme.atomic.storage', audience: 'https://atomic.storage', workspace: 'platform', project: 'web-app' };
 const at = '/workspaces/platform/projects/web-app';
@@ -322,5 +325,128 @@ describe('Reading snapshots while people click around', () => {
     expect(f.server.requests).toHaveLength(before);
     await f.show({ scope: 'view', view: 'v0' });
     expect(f.server.requests).toHaveLength(before + 1);
+  });
+
+  test('switching identity never serves or shares a cached or in-flight snapshot from another identity', async () => {
+    const alice = identity('alice'), bob = identity('bob');
+    let current = alice.name;
+    const now = 1_800_000_000_000, started = Promise.withResolvers(), gate = Promise.withResolvers();
+    const server = fakeServer(routes, { now: () => now });
+    let requestsEntered = 0;
+    const wrappedFetch = async (url, init) => {
+      requestsEntered++;
+      const token = /^Bearer (.+)$/.exec(init.headers.authorization ?? '')?.[1] ?? '';
+      if (verifyToken(token, now).header.kid === alice.publicKey) { started.resolve(); await gate.promise; }
+      return server.fetcher(url, init);
+    };
+    const f = setup({ identities: [alice, bob], userIdentity: async () => current });
+    const reader = new ServerInsightsReader({ remotes: async () => [remote], cli: async () => f.cli.cli,
+      userIdentity: async () => current }, wrappedFetch, () => now);
+
+    const asAlice = reader.show({ scope: 'view', view: 'dev' }, () => undefined);
+    await started.promise;
+    // Switch to Bob within the one-minute cache window while Alice's request is still in flight.
+    current = bob.name;
+    const bobStates = [];
+    await reader.show({ scope: 'view', view: 'dev' }, (state) => bobStates.push(state));
+    expect(bobStates.at(-1)).toMatchObject({ status: 'ready', snapshot: { identity: 'bob' } });
+    expect(requestsEntered).toBe(2); // Bob made his own request instead of joining Alice's.
+    expect(server.requests.at(-1).token.header.kid).toBe(bob.publicKey);
+
+    // Alice finishing later must not overwrite Bob's cache entry, and returning to Alice uses Alice's own entry.
+    gate.resolve();
+    await asAlice;
+    const againBob = [];
+    await reader.show({ scope: 'view', view: 'dev' }, (state) => againBob.push(state));
+    expect(againBob.at(-1).snapshot.identity).toBe(bob.name);
+    current = alice.name;
+    const againAlice = [];
+    await reader.show({ scope: 'view', view: 'dev' }, (state) => againAlice.push(state));
+    expect(againAlice.at(-1).snapshot.identity).toBe(alice.name);
+  });
+
+  test('a fresh identity never receives an already-cached snapshot from another identity', async () => {
+    let current = 'alice';
+    const f = setup({ identities: [identity('alice'), identity('bob')], userIdentity: async () => current });
+    await f.show();
+    expect(f.states.at(-1).snapshot.identity).toBe('alice');
+    current = 'bob';
+    await f.show(); // Within the cache TTL; must read from the server as Bob, not serve Alice's memory.
+    expect(f.states.at(-1)).toMatchObject({ status: 'ready', snapshot: { identity: 'bob' } });
+    expect(f.server.requests).toHaveLength(2);
+    expect(f.server.requests[1].token.header.kid).toBe(f.identities[1].publicKey);
+  });
+
+  test('a failed read started before a push cannot evict a newer cached snapshot', async () => {
+    const server = fakeServer(routes);
+    let releaseFirst, firstReached;
+    const reached = Promise.withResolvers(), gate = Promise.withResolvers();
+    firstReached = reached.resolve; releaseFirst = gate.resolve;
+    let calls = 0;
+    const fetcher = async (url, init) => {
+      calls++;
+      if (calls === 1) { reached.resolve(); await gate.promise; throw new TypeError('fetch failed'); }
+      return server.fetcher(url, init);
+    };
+    const f = setup();
+    const reader = new ServerInsightsReader({ remotes: async () => [remote], cli: async () => f.cli.cli, userIdentity: async () => 'owner' },
+      fetcher, () => Date.now());
+    const target = { scope: 'view', view: 'dev' };
+    const stale = reader.show(target, () => undefined);
+    await reached.promise;
+    reader.invalidate();
+    const freshStates = [];
+    await reader.show(target, (state) => freshStates.push(state));
+    const serverCallsAfterFresh = server.requests.length;
+    expect(serverCallsAfterFresh).toBe(1);
+    releaseFirst();
+    await stale;
+    const afterStates = [];
+    await reader.show(target, (state) => afterStates.push(state));
+    expect(afterStates.at(-1)).toMatchObject({ status: 'ready', snapshot: freshStates.at(-1).snapshot });
+    expect(server.requests.length).toBe(serverCallsAfterFresh); // Newer cache survived the older failure.
+  });
+
+  test('ambiguous remotes give default-remote advice, and identity lookup failures are shown as identity problems', async () => {
+    const ambiguous = setup({ remotes: [
+      { name: 'work', url: 'https://acme.atomic.storage/workspaces/platform/projects/web-app/code' },
+      { name: 'mirror', url: 'https://other.atomic.storage/workspaces/platform/projects/web-app/code' },
+    ] });
+    await ambiguous.show();
+    expect(ambiguous.states).toEqual([expect.objectContaining({ status: 'unavailable', reason: 'no-remote' })]);
+    expect(ambiguous.states[0].message).toMatch(/Several remotes/);
+    expect(ambiguous.states[0].message).not.toMatch(/not pushed to a server yet/);
+    expect(ambiguous.server.requests).toHaveLength(0);
+
+    const failingIdentity = setup({ userIdentity: async () => { throw new ServerIdentityError('The identity for this server is missing.'); } });
+    await failingIdentity.show(); // Must resolve with a state, not reject into graphPanel.
+    expect(failingIdentity.states.at(-1)).toMatchObject({ status: 'unavailable', reason: 'identity' });
+    expect(failingIdentity.server.requests).toHaveLength(0);
+  });
+});
+
+describe('The Atomic CLI runner reports failures cleanly', () => {
+  test('timeouts, silent exits and stderr failures never leak command lines and label timeouts as timeouts', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'sherpa-cli-'));
+    const script = join(dir, 'standin.mjs');
+    await writeFile(script, `const mode = process.argv[2];
+if (mode === 'hang') setInterval(() => {}, 60000);
+else if (mode === 'silent') process.exit(7);
+else if (mode === 'stderr') { process.stderr.write('\\u001b[31mIdentity expired\\u001b[0m\\nsecond detail line\\n'); process.exit(3); }
+`);
+    try {
+      await expect(atomicCli(process.execPath, dir, 300)([script, 'hang'])).rejects.toThrow(/timed out while reading or signing/);
+      let silentError;
+      try { await atomicCli(process.execPath, dir, 5_000)([script, 'silent']); } catch (error) { silentError = error; }
+      expect(silentError).toBeInstanceOf(ServerIdentityError);
+      expect(silentError.message).not.toContain('Command failed');
+      expect(silentError.message).not.toContain('standin.mjs');
+
+      let stderrError;
+      try { await atomicCli(process.execPath, dir, 5_000)([script, 'stderr']); } catch (error) { stderrError = error; }
+      expect(stderrError.message).toContain('Identity expired');
+      expect(stderrError.message).not.toContain('second detail line');
+      expect(stderrError.message).not.toContain('\u001b[');
+    } finally { await rm(dir, { recursive: true, force: true }); }
   });
 });

@@ -91,16 +91,24 @@ export class ServerTokens {
 }
 
 /** Never falls back to another `atomic` on PATH: `executable` comes from the selected runtime. */
-export function atomicCli(executable: string, cwd: string): AtomicCli {
-  return (args, input) => new Promise((resolve, reject) => {
-    const child = execFile(executable, args, { cwd, encoding: 'utf8', windowsHide: true, timeout: 15_000, maxBuffer: 256 * 1024 },
+export function atomicCli(executable: string, cwd: string, timeoutMs = 15_000): AtomicCli {
+  return (args, input) => {
+    const { promise, resolve, reject } = Promise.withResolvers<string>();
+    const child = execFile(executable, args, { cwd, encoding: 'utf8', windowsHide: true, timeout: timeoutMs, maxBuffer: 256 * 1024 },
       (error, stdout, stderr) => {
         if (!error) { resolve(stdout); return; }
-        // The CLI reports a missing identity on stdout with a zero exit in some versions; stderr otherwise.
-        const detail = (stderr || stdout || error.message).replace(/\u001b\[[0-9;]*m/g, '').trim().split(/\r?\n/)[0] ?? '';
-        reject(new ServerIdentityError(detail ? `Atomic could not sign in as this identity: ${detail}` : 'Atomic could not sign in as this identity.'));
+        if (error.killed) {
+          reject(new ServerIdentityError('Atomic timed out while reading or signing with this identity. Try again.'));
+          return;
+        }
+        // Never fall back to error.message: Node prefixes it with the full command line. The CLI reports a
+        // missing identity on stdout with a zero exit in some versions, and on stderr otherwise.
+        const detail = (stderr || stdout || '').replace(/\u001b\[[0-9;]*m/g, '').trim().split(/\r?\n/)[0] ?? '';
+        reject(new ServerIdentityError(detail ? `Atomic could not read or sign with this identity: ${detail}`
+          : 'Atomic could not read or sign with this identity. Check the Atomic installation and try again.'));
       });
     child.stdin?.on('error', () => undefined); // The process may exit before reading; its own error is reported above.
     child.stdin?.end(input ?? '');
-  });
+    return promise;
+  };
 }

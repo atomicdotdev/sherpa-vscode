@@ -196,7 +196,9 @@ export class AtomicGraphPanel implements vscode.Disposable {
       // Counted only while the person is still on the page they asked for.
       const opened = delivered && this.navigation === navigation && !this.disposed;
       if (opened && this.panel.visible) trackTelemetry('sherpa.project_opened');
-      this.showInsights({ scope: 'project' }, opened);
+      // Only start project insights when the person is still on the project page: an older navigation may
+      // have moved them to a view (possibly a draft view, which must never ask the server).
+      if (opened && this.showingProject && this.navigation === navigation) this.showInsights({ scope: 'project' }, opened);
       return;
     }
     const view = this.pendingView;

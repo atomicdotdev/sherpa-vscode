@@ -1,6 +1,6 @@
 # Atomic Sherpa
 
-## Unreleased
+## 0.4.2 - 2026-12-30
 - Include the host editor version (`vscode.version`, validated to a short version format) as optional `editorVersion` in telemetry envelopes forwarded to Datadog as `@context.editorVersion`, alongside the existing `editor` family (`vscode`, `vscodium`, `cursor`, `windsurf`, `other`). The relay accepts both six-field and seven-field envelopes so existing clients remain compatible. Malformed editor versions are omitted rather than sent or disabling collection.
 
 ## 0.4.1 - 2026-12-30

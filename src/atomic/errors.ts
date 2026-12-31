@@ -20,7 +20,7 @@ export function describeAtomicError(error: unknown): AtomicIssue {
     return {
       title: 'Atomic reviews require a compatible runtime',
       detail,
-      recovery: 'Ordinary Atomic version control remains available. Open Atomic: Installation Guide or View Diagnostics. Reviews require the complete native ReviewService contract, available in the published Atomic 0.23.0 release. A verified development runtime with that contract can also support reviews. Install or activate a compatible complete runtime on the extension host, then fully restart the editor; Remote SSH/WSL/containers need the remote installation. Sherpa does not install, update, retry or repair Atomic automatically.',
+      recovery: 'Ordinary Atomic version control remains available. Open Atomic: Installation Guide or View Diagnostics. Reviews require the complete compatible native ReviewService contract, verified in the published Atomic 0.24.0 and 0.25.0 releases for this build. A verified development runtime with that contract can also support reviews. Install or activate a compatible complete runtime on the extension host, then fully restart the editor; Remote SSH/WSL/containers need the remote installation. Sherpa does not install, update, retry or repair Atomic automatically.',
       requiresUpgrade: false,
       requiresRuntimeSetup: true,
     };

@@ -1,5 +1,8 @@
 # Atomic Sherpa
 
+## 0.4.2 - 2026-12-30
+- Include the host editor version (`vscode.version`, validated to a short version format) as optional `editorVersion` in telemetry envelopes forwarded to Datadog as `@context.editorVersion`, alongside the existing `editor` family (`vscode`, `vscodium`, `cursor`, `windsurf`, `other`). The relay accepts both six-field and seven-field envelopes so existing clients remain compatible. Malformed editor versions are omitted rather than sent or disabling collection.
+
 ## 0.4.1 - 2026-12-30
 - Update bundled `@atomicdotdev/nodeatomic` to **0.3.0** (generated from the verified Atomic v0.25.0 producer), adding support for Atomic **0.25.0** SCM and reviews (`PrepareSourceReview` contract plus per-method `findSourceReviews`) while keeping core reviews and SCM recording working on **Atomic 0.24.0** through the SDK's audited alternate. Update documented supported published runtime baseline to Atomic 0.24.0 and 0.25.0 to match verified native contracts.
 

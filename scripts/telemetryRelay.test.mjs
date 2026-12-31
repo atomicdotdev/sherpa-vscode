@@ -77,6 +77,26 @@ test('accepts and forwards the allowlisted update prompt funnel events without e
   expect(calls).toHaveLength(2);
 });
 
+test('accepts six-field and seven-field editorVersion envelopes and forwards allowlisted context', async () => {
+  for (const editorVersion of [undefined, '1.151.1', '1.152.0-insider']) {
+    const { handle, calls } = relay();
+    const body = editorVersion ? { ...fixture, editor: 'vscodium', editorVersion } : fixture;
+    await expectSafeResponse(await handle(request(body)), 202);
+    expect(calls).toHaveLength(1);
+    const sent = JSON.parse(String(calls[0][1]?.body || ''));
+    expect(sent.context).toEqual({
+      schema: 1, extensionVersion: fixture.extensionVersion, os: fixture.os,
+      editor: editorVersion ? 'vscodium' : fixture.editor,
+      ...(editorVersion ? { editorVersion } : {}),
+    });
+  }
+  const { handle, calls } = relay();
+  for (const editorVersion of ['1.151', 'evil string', '', 123]) {
+    await expectSafeResponse(await handle(request({ ...fixture, editorVersion })), 400);
+  }
+  expect(calls).toHaveLength(0);
+});
+
 test('rejects the default function route and other aliases even on direct invocation', async () => {
   const { handle, calls } = relay();
   for (const path of ['/.netlify/functions/sherpa-telemetry', '/api/sherpa-telemetry/', '/other']) {

@@ -81,6 +81,7 @@ export function createTelemetryHandler(dependencies: {
             extensionVersion: event.extensionVersion,
             os: event.os,
             editor: event.editor,
+            ...(event.editorVersion !== undefined ? { editorVersion: event.editorVersion } : {}),
           },
         }),
       });

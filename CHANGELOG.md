@@ -1,6 +1,6 @@
 # Atomic Sherpa
 
-## Unreleased
+## 0.4.1 - 2026-12-30
 - Update bundled `@atomicdotdev/nodeatomic` to **0.3.0** (generated from the verified Atomic v0.25.0 producer), adding support for Atomic **0.25.0** SCM and reviews (`PrepareSourceReview` contract plus per-method `findSourceReviews`) while keeping core reviews and SCM recording working on **Atomic 0.24.0** through the SDK's audited alternate. Update documented supported published runtime baseline to Atomic 0.24.0 and 0.25.0 to match verified native contracts.
 
 ## 0.4.0 - 2026-12-30

@@ -1,5 +1,8 @@
 # Atomic Sherpa
 
+## 0.4.3 - 2026-12-30
+- Report `APPROVAL UNVERIFIED` with the underlying native verification error when a stored review intent is `done` and `inspectReviews()` fails or does not return a matching verified approval (for example, `review workflow: foreign review approval project` after a repository identity fork), instead of silently falling back to `REVIEW IN PROGRESS`. Surface the same native inspection error detail in the Review panel warnings, prefer `done` reviews over open reviews, verify subject/project pins when present, and match completed view-snapshot reviews covering the selected change.
+
 ## 0.4.2 - 2026-12-30
 - Include the host editor version (`vscode.version`, validated to a short version format) as optional `editorVersion` in telemetry envelopes forwarded to Datadog as `@context.editorVersion`, alongside the existing `editor` family (`vscode`, `vscodium`, `cursor`, `windsurf`, `other`). The relay accepts both six-field and seven-field envelopes so existing clients remain compatible. Malformed editor versions are omitted rather than sent or disabling collection.
 

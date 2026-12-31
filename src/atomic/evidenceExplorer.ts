@@ -63,40 +63,45 @@ export class EvidenceExplorer {
 
   private async enrichFileAnalysis(hash: string, change: ChangeEvidence, token: number): Promise<void> {
     if (typeof this.client.generateReview !== 'function') return;
+    const base32 = displayChangeHash(hash);
+    let report: Record<string, unknown> = {};
     try {
-      const base32 = displayChangeHash(hash);
       const response = await this.client.generateReview({ change: base32 });
-      if (token !== this.generation || !response?.report?.payload) return;
-      const report = JSON.parse(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(response.report.payload)) as Record<string, unknown>;
-      const changesList = Array.isArray(report.changes) ? report.changes : [];
-      const selected = changesList.find((c): c is Record<string, unknown> => !!c && typeof c === 'object' && (c as Record<string, unknown>).hash === base32 && (c as Record<string, unknown>).selected_root === true);
-      if (!selected || !Array.isArray(selected.paths)) return;
-      const paths = selected.paths.filter((p): p is string => typeof p === 'string');
-      const projected = sourceReviewAnalysis(report, selected, base32, paths);
       if (token !== this.generation) return;
-      change.fileAnalysis = {
-        findings: projected.findings,
-        comparisons: projected.analysis.comparisons,
-        ...(projected.analysis.metricDefinitions ? { metricDefinitions: projected.analysis.metricDefinitions } : {}),
-      };
-      if (projected.analysis.fileDiffs?.length) {
-        change.fileDiffs = projected.analysis.fileDiffs;
-      } else {
-        const cached = this.diffs.get(hash);
-        if (cached?.size) {
-          const diffs = [];
-          for (const diff of cached.values()) {
-            if (diffs.length >= 100) break;
-            try { diffs.push(computeFileDiff(diff)); } catch { /* Skip uncomputable diffs safely. */ }
+      if (response?.report?.payload) {
+        report = JSON.parse(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(response.report.payload)) as Record<string, unknown>;
+        const changesList = Array.isArray(report.changes) ? report.changes : [];
+        const selected = changesList.find((c): c is Record<string, unknown> => !!c && typeof c === 'object' && (c as Record<string, unknown>).hash === base32 && (c as Record<string, unknown>).selected_root === true);
+        if (selected && Array.isArray(selected.paths)) {
+          const paths = selected.paths.filter((p): p is string => typeof p === 'string');
+          const projected = sourceReviewAnalysis(report, selected, base32, paths);
+          if (token !== this.generation) return;
+          change.fileAnalysis = {
+            findings: projected.findings,
+            comparisons: projected.analysis.comparisons,
+            ...(projected.analysis.metricDefinitions ? { metricDefinitions: projected.analysis.metricDefinitions } : {}),
+          };
+          if (projected.analysis.fileDiffs?.length) {
+            change.fileDiffs = projected.analysis.fileDiffs;
+          } else {
+            const cached = this.diffs.get(hash);
+            if (cached?.size) {
+              const diffs = [];
+              for (const diff of cached.values()) {
+                if (diffs.length >= 100) break;
+                try { diffs.push(computeFileDiff(diff)); } catch { /* Skip uncomputable diffs safely. */ }
+              }
+              if (diffs.length) change.fileDiffs = diffs;
+            }
           }
-          if (diffs.length) change.fileDiffs = diffs;
         }
       }
-      await Promise.all([
-        this.enrichTrustSummary(base32, report, change, token),
-        this.enrichIntentGraph(change, token),
-      ]);
     } catch { /* Read-only analysis enrichment is optional; omit cleanly when unavailable. */ }
+    if (token !== this.generation) return;
+    await Promise.all([
+      this.enrichTrustSummary(base32, report, change, token),
+      this.enrichIntentGraph(change, token),
+    ]);
   }
 
   private async enrichIntentGraph(change: ChangeEvidence, token: number): Promise<void> {
@@ -129,14 +134,20 @@ export class EvidenceExplorer {
       const intentStatus = typeof fm?.status === 'string' ? fm.status : undefined;
       const intentTitle = typeof fm?.title === 'string' ? fm.title : primary.identity?.title;
 
-      let reviewStatus: 'none' | 'in_progress' | 'approved' = 'none';
+      let reviewStatus: 'none' | 'in_progress' | 'approved' | 'unverified' = 'none';
       let reviewId: string | undefined;
+      let reviewVerificationError: string | undefined;
+      const formatError = (error: unknown): string => {
+        const message = (error instanceof Error ? error.message : String(error)).replace(/\s+/g, ' ').trim();
+        return message.length > 300 ? `${message.slice(0, 297)}...` : message;
+      };
       if (typeof this.client.vault.listIntents === 'function' && typeof this.client.getReview === 'function') {
         try {
           const listing = await this.client.vault.listIntents();
           if (token !== this.generation) return;
-          const reviewCandidates = listing.entries.filter((e) => e.manifestKind === 'review').slice(0, 50);
-          let approvedReviewUid: string | undefined;
+          const reviewCandidates = listing.entries.filter((e) => e.manifestKind === 'review').slice(0, 500);
+          const doneReviews: Array<{ id: string; uid?: string; subjectRef?: string; project?: string }> = [];
+          const openReviews: Array<{ id: string }> = [];
           for (const candidate of reviewCandidates) {
             if (!candidate.id) continue;
             try {
@@ -145,38 +156,69 @@ export class EvidenceExplorer {
               if (!rev.detail?.payload) continue;
               const det = JSON.parse(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(rev.detail.payload)) as Record<string, unknown>;
               const subj = det.subject as Record<string, unknown> | undefined;
+              const scope = subj?.scope as Record<string, unknown> | undefined;
               const rep = subj?.report as Record<string, unknown> | undefined;
               const sel = rep?.selection as Record<string, unknown> | undefined;
               const work = Array.isArray(subj?.work) ? subj.work[0] as Record<string, unknown> | undefined : undefined;
               const revFm = det.frontmatter as Record<string, unknown> | undefined;
-              const matchesChange = sel?.kind === 'change' && sel?.value === base32;
+              const isDone = revFm?.status === 'done';
+              const matchesDirectChange = sel?.kind === 'change' && sel?.value === base32;
+              const matchesRetainedView = isDone && sel?.kind === 'view' && Array.isArray(subj?.members) && subj.members.includes(base32);
               const matchesIntent = work?.key === primary.id || (primary.identity?.uid && work?.intent === `urn:atomic:intent:${primary.identity.uid}`);
-              if (!matchesChange || !matchesIntent) continue;
-              reviewId = candidate.id;
-              if (revFm?.status === 'done' && typeof revFm?.uid === 'string') {
-                approvedReviewUid = revFm.uid;
+              if ((!matchesDirectChange && !matchesRetainedView) || !matchesIntent) continue;
+              if (isDone) {
+                doneReviews.push({
+                  id: candidate.id,
+                  uid: typeof revFm?.uid === 'string' ? revFm.uid : undefined,
+                  subjectRef: typeof rev.subjectRef === 'string' && rev.subjectRef ? rev.subjectRef : undefined,
+                  project: typeof scope?.project === 'string' && scope.project ? scope.project : undefined,
+                });
               } else {
-                reviewStatus = 'in_progress';
+                openReviews.push({ id: candidate.id });
               }
             } catch { /* Skip unreadable review candidate. */ }
           }
-          if (approvedReviewUid && typeof this.client.inspectReviews === 'function') {
-            try {
-              const inv = await this.client.inspectReviews();
-              if (token !== this.generation) return;
-              if (inv.inventory?.payload) {
-                const entries = JSON.parse(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(inv.inventory.payload));
-                if (Array.isArray(entries) && entries.some((entry: Record<string, unknown>) => {
-                  const doc = entry?.document as Record<string, unknown> | undefined;
-                  return entry?.kind === 'review_intent_approval' && entry?.signature_verified === true &&
-                    doc?.outcome === 'approved' && doc?.review === `urn:atomic:intent:${approvedReviewUid}`;
-                })) {
-                  reviewStatus = 'approved';
+          if (doneReviews.length > 0) {
+            doneReviews.sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }));
+            reviewId = doneReviews[doneReviews.length - 1].id;
+            if (typeof this.client.inspectReviews === 'function') {
+              try {
+                const inv = await this.client.inspectReviews();
+                if (token !== this.generation) return;
+                if (inv.inventory?.payload) {
+                  const entries = JSON.parse(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(inv.inventory.payload));
+                  const verifiedDone = Array.isArray(entries)
+                    ? doneReviews.find((doneRev) => doneRev.uid && entries.some((entry: Record<string, unknown>) => {
+                      const doc = entry?.document as Record<string, unknown> | undefined;
+                      if (entry?.kind !== 'review_intent_approval' || entry?.signature_verified !== true) return false;
+                      if (doc?.outcome !== 'approved' || doc?.review !== `urn:atomic:intent:${doneRev.uid}`) return false;
+                      if (doneRev.subjectRef && typeof doc?.subject === 'string' && doc.subject !== doneRev.subjectRef) return false;
+                      if (doneRev.project && typeof doc?.project === 'string' && doc.project !== doneRev.project) return false;
+                      return true;
+                    }))
+                    : undefined;
+                  if (verifiedDone) {
+                    reviewStatus = 'approved';
+                    reviewId = verifiedDone.id;
+                  } else {
+                    reviewStatus = 'unverified';
+                  }
                 } else {
-                  reviewStatus = 'in_progress';
+                  reviewStatus = 'unverified';
+                  reviewVerificationError = 'Native approval inspection returned no review inventory.';
                 }
+              } catch (error) {
+                reviewStatus = 'unverified';
+                reviewVerificationError = formatError(error) || 'Native approval inspection failed.';
               }
-            } catch { reviewStatus = 'in_progress'; }
+            } else {
+              reviewStatus = 'unverified';
+              reviewVerificationError = 'Native approval inspection is unavailable in this Atomic runtime.';
+            }
+          } else if (openReviews.length > 0) {
+            openReviews.sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }));
+            reviewId = openReviews[openReviews.length - 1].id;
+            reviewStatus = 'in_progress';
           }
         } catch { /* Review lookup optional. */ }
       }
@@ -190,6 +232,7 @@ export class EvidenceExplorer {
         ...(signed.signerDid ? { signerDid: signed.signerDid } : {}),
         reviewStatus,
         ...(reviewId ? { reviewId } : {}),
+        ...(reviewVerificationError ? { reviewVerificationError } : {}),
       };
     } catch { /* Omit trustSummary when signed intent verification is unavailable. */ }
   }

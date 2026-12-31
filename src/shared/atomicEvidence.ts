@@ -99,8 +99,9 @@ export type ChangeTrustSummary = {
   signatureValid: boolean;
   sourceFresh: boolean;
   signerDid?: string;
-  reviewStatus: 'none' | 'in_progress' | 'approved';
+  reviewStatus: 'none' | 'in_progress' | 'approved' | 'unverified';
   reviewId?: string;
+  reviewVerificationError?: string;
 };
 export type ChangeEvidence = {
   kind: 'change';

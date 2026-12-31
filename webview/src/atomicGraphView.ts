@@ -333,6 +333,12 @@ export function mountAtomicGraph(root: HTMLElement, send: (message: unknown) => 
       }
       if (ts.reviewStatus === 'approved') {
         eyebrow.append(el('span', 'Review approved', 'hero-review hero-badge-green'));
+      } else if (ts.reviewStatus === 'unverified') {
+        const badge = el('span', 'Approval unverified', 'hero-review hero-badge-danger');
+        badge.title = ts.reviewVerificationError
+          ? `Review ${ts.reviewId || ''} is marked done, but native approval verification failed: ${ts.reviewVerificationError}`.trim()
+          : `Review ${ts.reviewId || ''} is marked done, but no verified approval record matched in the repository review inventory.`.trim();
+        eyebrow.append(badge);
       } else if (ts.reviewStatus === 'in_progress') {
         eyebrow.append(el('span', 'Review in progress', 'hero-review hero-badge-amber'));
       } else {
@@ -710,10 +716,21 @@ export function mountAtomicGraph(root: HTMLElement, send: (message: unknown) => 
     const isAttestedFresh = !!ts?.signatureValid && ts.sourceFresh;
     const isAttestedStale = !!ts?.signatureValid && !ts.sourceFresh;
     const isApproved = ts?.reviewStatus === 'approved';
+    const isUnverified = ts?.reviewStatus === 'unverified';
     const isInProgress = ts?.reviewStatus === 'in_progress';
 
     // 1. Primary Review-Completion Call-to-Action Banner
-    const cta = el('div', undefined, isApproved ? 'trust-cta-banner is-approved' : isAttestedFresh ? 'trust-cta-banner is-attested' : 'trust-cta-banner');
+    const cta = el(
+      'div',
+      undefined,
+      isApproved
+        ? 'trust-cta-banner is-approved'
+        : isUnverified
+          ? 'trust-cta-banner is-danger'
+          : isAttestedFresh
+            ? 'trust-cta-banner is-attested'
+            : 'trust-cta-banner',
+    );
     const ctaBody = el('div', undefined, 'trust-cta-body');
 
     const badges = el('div', undefined, 'trust-cta-badges');
@@ -726,8 +743,8 @@ export function mountAtomicGraph(root: HTMLElement, send: (message: unknown) => 
         ),
         el(
           'span',
-          isApproved ? 'REVIEW APPROVED' : isInProgress ? 'REVIEW IN PROGRESS' : 'REVIEW REQUIRED',
-          isApproved ? 'wc-box-pill is-green' : 'wc-box-pill is-amber',
+          isApproved ? 'REVIEW APPROVED' : isUnverified ? 'APPROVAL UNVERIFIED' : isInProgress ? 'REVIEW IN PROGRESS' : 'REVIEW REQUIRED',
+          isApproved ? 'wc-box-pill is-green' : isUnverified ? 'wc-box-pill is-danger' : 'wc-box-pill is-amber',
         ),
       );
       ctaBody.append(badges);
@@ -735,34 +752,48 @@ export function mountAtomicGraph(root: HTMLElement, send: (message: unknown) => 
 
     const headline = isApproved
       ? 'Intent attested & independently reviewed'
-      : isAttestedFresh
-        ? 'Intent is attested — run a review to complete it'
-        : isAttestedStale
-          ? 'Intent attestation is stale — review required to complete'
-          : 'Run a review to verify & complete this intent';
+      : isUnverified
+        ? (ts?.reviewVerificationError ? 'Review is done, but approval verification failed' : 'Review is done, but approval is not verified')
+        : isAttestedFresh
+          ? 'Intent is attested — run a review to complete it'
+          : isAttestedStale
+            ? 'Intent attestation is stale — review required to complete'
+            : 'Run a review to verify & complete this intent';
     ctaBody.append(el('h3', headline, 'trust-cta-title'));
 
     const stateSummary = ts
       ? isApproved
         ? `Intent cryptographically attested · review ${ts.reviewId || ''} approved`.trim()
-        : isAttestedFresh
-          ? 'Intent cryptographically attested · independent review required to complete'
-          : 'Intent attestation incomplete · independent review required'
+        : isUnverified
+          ? (ts.reviewVerificationError
+            ? `Review ${ts.reviewId || ''} is marked done · native approval inspection failed`.trim()
+            : `Review ${ts.reviewId || ''} is marked done · no verified approval record found`.trim())
+          : isAttestedFresh
+            ? 'Intent cryptographically attested · independent review required to complete'
+            : 'Intent attestation incomplete · independent review required'
       : 'Recorded evidence · verification incomplete';
-    const stateLabel = el('p', stateSummary, ts ? (isApproved ? 'trust-state is-green' : 'trust-state is-attested') : 'trust-state');
+    const stateLabel = el(
+      'p',
+      stateSummary,
+      ts ? (isApproved ? 'trust-state is-green' : isUnverified ? 'trust-state is-danger' : 'trust-state is-attested') : 'trust-state',
+    );
     ctaBody.append(stateLabel);
 
     const explanation = isApproved
       ? `The governing intent (${ts!.intentId}) carries a verified author signature and an independently verified review approval (${ts!.reviewId || 'approved'}).`
-      : isAttestedFresh && isInProgress
-        ? `You can trust the recorded intent provenance — ${ts!.intentId} has a valid, fresh author signature. Review ${ts!.reviewId || ''} is in progress; open it to finish checking criteria and approve completion.`
-        : isAttestedFresh
-          ? `You can trust the recorded intent provenance — ${ts!.intentId} carries a valid, fresh author signature. Author attestation proves provenance, not independent acceptance; run a review to verify criteria and complete the intent.`
-          : 'Recorded provenance and signatures are shown below. Run an Atomic review to evaluate blast radius, code risk, and acceptance criteria before completing this intent.';
+      : isUnverified
+        ? (ts!.reviewVerificationError
+          ? `Review ${ts!.reviewId || ''} is stored with status done, but native approval verification failed: ${ts!.reviewVerificationError}. Stored status alone does not establish verified approval.`.trim()
+          : `Review ${ts!.reviewId || ''} is stored with status done, but no matching verified approval record was found in the repository review inventory. Stored status alone does not establish verified approval.`.trim())
+        : isAttestedFresh && isInProgress
+          ? `You can trust the recorded intent provenance — ${ts!.intentId} has a valid, fresh author signature. Review ${ts!.reviewId || ''} is in progress; open it to finish checking criteria and approve completion.`
+          : isAttestedFresh
+            ? `You can trust the recorded intent provenance — ${ts!.intentId} carries a valid, fresh author signature. Author attestation proves provenance, not independent acceptance; run a review to verify criteria and complete the intent.`
+            : 'Recorded provenance and signatures are shown below. Run an Atomic review to evaluate blast radius, code risk, and acceptance criteria before completing this intent.';
     ctaBody.append(el('p', explanation, 'trust-cta-copy'));
 
     const actions = el('div', undefined, 'trust-actions');
-    const reviewLabel = isApproved
+    const reviewLabel = isApproved || isUnverified
       ? 'Open review'
       : isInProgress
         ? 'Continue review'
@@ -796,7 +827,7 @@ export function mountAtomicGraph(root: HTMLElement, send: (message: unknown) => 
 
     // 2. 2×2 Trust Verification Grid
     const grid = el('div', undefined, 'trust-grid');
-    const card = (kicker: string, pill: string, pillTone: 'green' | 'amber' | 'violet' | 'muted', value: string, detail: string, mono = false) => {
+    const card = (kicker: string, pill: string, pillTone: 'green' | 'amber' | 'danger' | 'violet' | 'muted', value: string, detail: string, mono = false) => {
       const box = el('article', undefined, `trust-card-item is-${pillTone}`);
       const head = el('div', undefined, 'trust-card-item-head');
       head.append(el('span', kicker, 'section-kicker'), el('span', pill, `trust-pill is-${pillTone}`));
@@ -836,19 +867,25 @@ export function mountAtomicGraph(root: HTMLElement, send: (message: unknown) => 
 
     card(
       'Independent review',
-      isApproved ? 'APPROVED' : isInProgress ? 'IN PROGRESS' : 'REQUIRED',
-      isApproved ? 'green' : 'amber',
+      isApproved ? 'APPROVED' : isUnverified ? 'UNVERIFIED' : isInProgress ? 'IN PROGRESS' : 'REQUIRED',
+      isApproved ? 'green' : isUnverified ? 'danger' : 'amber',
       isApproved
         ? `${ts!.reviewId || 'Review'} · verified approval`
-        : isInProgress
-          ? `${ts!.reviewId || 'Review'} · awaiting approval`
-          : 'No completed review yet',
+        : isUnverified
+          ? `${ts!.reviewId || 'Review'} · done (approval unverified)`
+          : isInProgress
+            ? `${ts!.reviewId || 'Review'} · awaiting approval`
+            : 'No completed review yet',
       isApproved
         ? 'Independent review approval signature verified in the repository review inventory.'
-        : isInProgress
-          ? 'A review exists for this change and governing intent, but has not been approved and published yet.'
-          : 'Run an Atomic review to inspect blast radius, code risk, and acceptance criteria and sign completion.',
-      isApproved || isInProgress,
+        : isUnverified
+          ? (ts!.reviewVerificationError
+            ? `Native approval verification failed: ${ts!.reviewVerificationError}`
+            : 'The review intent is marked done, but no verified approval signature matched in the repository review inventory.')
+          : isInProgress
+            ? 'A review exists for this change and governing intent, but has not been approved and published yet.'
+            : 'Run an Atomic review to inspect blast radius, code risk, and acceptance criteria and sign completion.',
+      isApproved || isUnverified || isInProgress,
     );
 
     card(

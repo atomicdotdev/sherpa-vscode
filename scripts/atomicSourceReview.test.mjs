@@ -154,6 +154,18 @@ describe('Change / original-intent source reviews', () => {
     expect(await findSourceReviews(f.client, other)).toEqual([]);
   });
 
+  test('inspectSourceReview surfaces native approval verification error without claiming verified approval', async () => {
+    const f = sourceClient([sourceReviewRecord({ status: 'done' })]);
+    const found = await findSourceReviews(f.client, { ...f.pair, sourceStatus: 'done' });
+    expect(found).toHaveLength(1);
+    f.client.inspectReviews = async () => {
+      throw new Error('Invalid operation: review workflow: foreign review approval project');
+    };
+    await inspectSourceReview(f.client, found[0]);
+    expect(found[0].snapshot.sourceReview.signature).toBe('not-verified');
+    expect(found[0].snapshot.warnings.some((w) => w.includes('foreign review approval project'))).toBe(true);
+  });
+
   test('replayChangeReview produces a strictly read-only graphical replay with or without a governing intent', async () => {
     const baseReport = sourceSubject().report;
     baseReport.graph.criteria = [{

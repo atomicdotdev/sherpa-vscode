@@ -177,6 +177,41 @@ describe('Reference-led selected-change dashboard', () => {
     expect(inProgress.root.querySelector('.hero-badge-amber').textContent).toBe('Review in progress');
     expect(inProgress.root.querySelector('.trust-review-button').textContent).toBe('Continue review');
     inProgress.close();
+
+    const unverifiedWithError = setup(change({
+      trustSummary: {
+        intentId: 'DEMO::lee::1',
+        signatureValid: true,
+        sourceFresh: true,
+        signerDid: 'did:atomic:TESTSIGNER',
+        reviewStatus: 'unverified',
+        reviewId: 'DEMO::lee::28',
+        reviewVerificationError: 'Invalid operation: review workflow: foreign review approval project <script>bad()</script>',
+      },
+    }));
+    expect(unverifiedWithError.root.querySelector('.hero-badge-danger').textContent).toBe('Approval unverified');
+    expect(unverifiedWithError.root.querySelector('.hero-badge-danger').title).toContain('foreign review approval project');
+    expect(unverifiedWithError.root.querySelector('.trust-cta-title').textContent).toContain('approval verification failed');
+    expect(unverifiedWithError.root.querySelector('.trust-review-button').textContent).toBe('Open review');
+    expect(unverifiedWithError.root.querySelector('.trust-card').textContent).toContain('foreign review approval project');
+    expect(unverifiedWithError.root.querySelector('.trust-card').textContent).not.toContain('Review in progress');
+    expect(unverifiedWithError.root.querySelector('script')).toBeNull();
+    unverifiedWithError.close();
+
+    const unverifiedNoError = setup(change({
+      trustSummary: {
+        intentId: 'DEMO::lee::1',
+        signatureValid: true,
+        sourceFresh: true,
+        signerDid: 'did:atomic:TESTSIGNER',
+        reviewStatus: 'unverified',
+        reviewId: 'DEMO::lee::28',
+      },
+    }));
+    expect(unverifiedNoError.root.querySelector('.hero-badge-danger').textContent).toBe('Approval unverified');
+    expect(unverifiedNoError.root.querySelector('.trust-cta-title').textContent).toContain('approval is not verified');
+    expect(unverifiedNoError.root.querySelector('.trust-card').textContent).toContain('done (approval unverified)');
+    unverifiedNoError.close();
   });
   test('renders vault-only changes inside the 2-column What changed workspace instead of legacy fallback', () => {
     const vaultOnly = setup(change({

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { Window } from 'happy-dom';
+import { displayChangeHash } from '../src/shared/atomicHash.ts';
 import { changeEvidence, dependencyGraph, intentEvidence, parseProvenance } from '../src/atomic/evidence.ts';
 import { EvidenceExplorer } from '../src/atomic/evidenceExplorer.ts';
 import { signedSnapshotHtml } from '../src/atomic/evidenceHtml.ts';
@@ -192,6 +193,141 @@ describe('Evidence explorer request boundary', () => {
     await explorer.handle({ action: 'more' });
     expect(calls.filter(([name]) => name === 'log').at(-1)[1]).toEqual({ view: 'dev', allViews: false, cursor, budget: { maxItems: 30 } });
     expect(events.at(-1).state.view).toBe('dev');
+  });
+  test('done review reports unverified with native error when inspectReviews throws instead of falling back to in_progress', async () => {
+    const base32 = displayChangeHash(hex(1));
+    const reviewUid = '01M8S35CKZ3NC20XEBSR72VMGT';
+    const subjectRef = `urn:atomic:review-subject:${'A'.repeat(52)}`;
+    const makeEnv = (reviews, inspectImpl) => {
+      const f = fixture();
+      f.client.vault.getSignedIntent = async () => ({
+        valid: true, signatureValid: true, sourceFresh: true, signerDid: 'did:atomic:AUTHOR',
+      });
+      f.client.vault.listIntents = async () => ({
+        entries: reviews.map((r) => ({ id: r.id, manifestKind: 'review' })),
+      });
+      f.client.generateReview = async () => ({
+        report: {
+          schema: 'atomic.review.report.v1',
+          payload: Buffer.from(JSON.stringify({
+            changes: [{ hash: base32, selected_root: true, paths: ['src/work.ts'], analysis: { checks: [], metrics: [] } }],
+            intents: [{ frontmatter: { id: 'TEST::1', title: 'Intent 1', status: 'done' } }],
+          })),
+        },
+      });
+      f.client.getReview = async (id) => {
+        const rec = reviews.find((r) => r.id === id);
+        return {
+          subjectRef: rec.subjectRef || subjectRef,
+          detail: {
+            schema: 'atomic.review.detail.v1',
+            payload: Buffer.from(JSON.stringify({
+              frontmatter: { id: rec.id, uid: rec.uid, status: rec.status },
+              subject: {
+                scope: { project: rec.project || 'urn:atomic:project:NEW' },
+                members: rec.members || [base32],
+                report: { selection: rec.selection || { kind: 'change', value: base32 } },
+                work: [{ key: 'TEST::1', intent: 'urn:atomic:intent:01M8SJD7CYV9EXDCR5K527H6TM' }],
+              },
+            })),
+          },
+        };
+      };
+      f.client.inspectReviews = inspectImpl;
+      return f;
+    };
+
+    // 1. inspectReviews throws foreign review approval project after repo identity fork
+    const forked = makeEnv(
+      [{ id: 'TEST::review::28', uid: reviewUid, status: 'done' }],
+      async () => { throw new Error('Invalid operation: review workflow: foreign review approval project'); },
+    );
+    await forked.explorer.handle({ action: 'ready' });
+    await forked.explorer.inspectHistoryHash(hex(1));
+    const forkedSummary = forked.events.filter((e) => e.type === 'selection').at(-1).selection.trustSummary;
+    expect(forkedSummary.reviewStatus).toBe('unverified');
+    expect(forkedSummary.reviewId).toBe('TEST::review::28');
+    expect(forkedSummary.reviewVerificationError).toContain('foreign review approval project');
+
+    // 2. inspectReviews succeeds with verified approval matching UID, subject, and project
+    const approved = makeEnv(
+      [
+        { id: 'TEST::review::27', uid: '01M8S35CKZ3NC20XEBSR72VMGA', status: 'in_progress' },
+        { id: 'TEST::review::28', uid: reviewUid, status: 'done' },
+      ],
+      async () => ({
+        inventory: {
+          schema: 'atomic.review.inventory.v1',
+          payload: Buffer.from(JSON.stringify([{
+            kind: 'review_intent_approval',
+            signature_verified: true,
+            document: {
+              review: `urn:atomic:intent:${reviewUid}`,
+              subject: subjectRef,
+              project: 'urn:atomic:project:NEW',
+              outcome: 'approved',
+            },
+          }])),
+        },
+      }),
+    );
+    await approved.explorer.handle({ action: 'ready' });
+    await approved.explorer.inspectHistoryHash(hex(1));
+    const approvedSummary = approved.events.filter((e) => e.type === 'selection').at(-1).selection.trustSummary;
+    expect(approvedSummary.reviewStatus).toBe('approved');
+    expect(approvedSummary.reviewId).toBe('TEST::review::28');
+    expect(approvedSummary.reviewVerificationError).toBeUndefined();
+
+    // 3. inspectReviews succeeds but approval pins a different project -> unverified (never approved or in_progress)
+    const foreignDoc = makeEnv(
+      [{ id: 'TEST::review::28', uid: reviewUid, status: 'done', project: 'urn:atomic:project:NEW' }],
+      async () => ({
+        inventory: {
+          schema: 'atomic.review.inventory.v1',
+          payload: Buffer.from(JSON.stringify([{
+            kind: 'review_intent_approval',
+            signature_verified: true,
+            document: {
+              review: `urn:atomic:intent:${reviewUid}`,
+              subject: subjectRef,
+              project: 'urn:atomic:project:PREFORK',
+              outcome: 'approved',
+            },
+          }])),
+        },
+      }),
+    );
+    await foreignDoc.explorer.handle({ action: 'ready' });
+    await foreignDoc.explorer.inspectHistoryHash(hex(1));
+    const foreignSummary = foreignDoc.events.filter((e) => e.type === 'selection').at(-1).selection.trustSummary;
+    expect(foreignSummary.reviewStatus).toBe('unverified');
+    expect(foreignSummary.reviewId).toBe('TEST::review::28');
+    expect(foreignSummary.reviewVerificationError).toBeUndefined();
+
+    // 4. Completed view-snapshot review whose members include the change is recognized and verified
+    const viewReview = makeEnv(
+      [{ id: 'TEST::review::29', uid: reviewUid, status: 'done', selection: { kind: 'view', value: 'dev' }, members: [base32] }],
+      async () => ({
+        inventory: {
+          schema: 'atomic.review.inventory.v1',
+          payload: Buffer.from(JSON.stringify([{
+            kind: 'review_intent_approval',
+            signature_verified: true,
+            document: {
+              review: `urn:atomic:intent:${reviewUid}`,
+              subject: subjectRef,
+              project: 'urn:atomic:project:NEW',
+              outcome: 'approved',
+            },
+          }])),
+        },
+      }),
+    );
+    await viewReview.explorer.handle({ action: 'ready' });
+    await viewReview.explorer.inspectHistoryHash(hex(1));
+    const viewSummary = viewReview.events.filter((e) => e.type === 'selection').at(-1).selection.trustSummary;
+    expect(viewSummary.reviewStatus).toBe('approved');
+    expect(viewSummary.reviewId).toBe('TEST::review::29');
   });
 });
 

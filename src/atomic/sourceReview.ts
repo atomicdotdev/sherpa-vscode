@@ -342,7 +342,15 @@ export async function inspectSourceReview(client: Client, record: SourceReviewRe
       const doc = obj(entry.document);
       return doc.review === `urn:atomic:intent:${record.uid}` && doc.subject === sr.subjectRef && doc.project === record.snapshot.project && doc.outcome === 'approved';
     }) ? 'verified' : 'not-verified';
-  } catch { record.snapshot.warnings.push('Native approval inspection is unavailable. Stored status is shown without asserting a verified approval or current applicability.'); }
+  } catch (error) {
+    const detail = (error instanceof Error ? error.message : String(error)).replace(/\s+/g, ' ').trim();
+    const bounded = detail.length > 300 ? `${detail.slice(0, 297)}...` : detail;
+    record.snapshot.warnings.push(
+      bounded
+        ? `Native approval inspection failed (${bounded}). Stored status is shown without asserting a verified approval or current applicability.`
+        : 'Native approval inspection is unavailable. Stored status is shown without asserting a verified approval or current applicability.',
+    );
+  }
 }
 
 /** Host-only exact request retention. An uncertain outcome is retried only by an

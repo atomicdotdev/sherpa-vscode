@@ -26,6 +26,7 @@ function fixture(options = {}) {
   };
   const collector = new TelemetryCollector({
     extensionId: 'atomicdotdev.atomic-sherpa', extensionVersion: options.version ?? '0.1.2',
+    editorVersion: Object.hasOwn(options, 'editorVersion') ? options.editorVersion : '1.151.1',
     appName: options.appName ?? 'Visual Studio Code', platform: options.platform ?? 'darwin',
     readSettings: () => {
       if (state.settingsFailure) throw new Error('host configuration unavailable');
@@ -82,7 +83,7 @@ test('collected events produce only the allowlisted content-free envelope', asyn
     await until(() => f.requests.length === 1);
     expect(payload(f)).toEqual({
       schema: 1, event: 'sherpa.activation', installationId: FIRST_ID,
-      extensionVersion: '0.1.2', os: 'darwin', editor: 'vscode',
+      extensionVersion: '0.1.2', os: 'darwin', editor: 'vscode', editorVersion: '1.151.1',
     });
     f.complete(0);
     await settle();
@@ -273,7 +274,22 @@ test('only coarse allowlisted OS and editor categories are sent, never raw host 
     await withFixture({ platform, appName }, async f => {
       await until(() => f.requests.length === 1);
       expect(payload(f)).toMatchObject({ os, editor });
-      expect(Object.keys(payload(f)).sort()).toEqual(['editor', 'event', 'extensionVersion', 'installationId', 'os', 'schema']);
+      expect(Object.keys(payload(f)).sort()).toEqual(['editor', 'editorVersion', 'event', 'extensionVersion', 'installationId', 'os', 'schema']);
+    });
+  }
+});
+
+test('editor version is sent when allowlisted and cleanly omitted when absent or malformed', async () => {
+  await withFixture({ editorVersion: '1.152.0-insider', appName: 'VSCodium' }, async f => {
+    await until(() => f.requests.length === 1);
+    expect(payload(f)).toMatchObject({ editor: 'vscodium', editorVersion: '1.152.0-insider' });
+  });
+  for (const editorVersion of [undefined, '1.151.1/private path', '']) {
+    await withFixture({ editorVersion }, async f => {
+      await until(() => f.requests.length === 1);
+      const body = payload(f);
+      expect('editorVersion' in body).toBe(false);
+      expect(Object.keys(body).sort()).toEqual(['editor', 'event', 'extensionVersion', 'installationId', 'os', 'schema']);
     });
   }
 });

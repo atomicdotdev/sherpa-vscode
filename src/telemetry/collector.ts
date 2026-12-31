@@ -1,5 +1,5 @@
 import {
-  isTelemetryEvent, isTelemetryEventName, MAX_TELEMETRY_BYTES,
+  cleanTelemetryEditorVersion, isTelemetryEvent, isTelemetryEventName, MAX_TELEMETRY_BYTES,
   type TelemetryEditor, type TelemetryEvent, type TelemetryEventName, type TelemetryOs,
 } from '../shared/telemetryContract';
 
@@ -12,6 +12,7 @@ type Disposable = { dispose(): void };
 export type TelemetryDependencies = {
   extensionId: string;
   extensionVersion: unknown;
+  editorVersion?: unknown;
   appName: string;
   platform: string;
   readSettings(): { enabled: boolean; endpoint: string };
@@ -47,7 +48,7 @@ function httpsEndpoint(value: unknown): string | undefined {
 
 /** No editor APIs, network globals, or process-global test doubles are needed by this core. */
 export class TelemetryCollector implements Disposable {
-  private readonly metadata: Pick<TelemetryEvent, 'schema' | 'extensionVersion' | 'os' | 'editor'>;
+  private readonly metadata: Omit<TelemetryEvent, 'event' | 'installationId'>;
   private endpoint: string | undefined;
   private allowed = false;
   private disposed = false;
@@ -62,11 +63,13 @@ export class TelemetryCollector implements Disposable {
 
   constructor(private readonly dependencies: TelemetryDependencies) {
     const appName = dependencies.appName.toLowerCase();
+    const editorVersion = cleanTelemetryEditorVersion(dependencies.editorVersion);
     this.metadata = {
       schema: 1,
       extensionVersion: typeof dependencies.extensionVersion === 'string' ? dependencies.extensionVersion : '',
       os: Object.hasOwn(operatingSystems, dependencies.platform) ? operatingSystems[dependencies.platform] : 'other',
       editor: Object.hasOwn(editorNames, appName) ? editorNames[appName] : 'other',
+      ...(editorVersion ? { editorVersion } : {}),
     };
     this.refresh();
   }

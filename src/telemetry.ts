@@ -32,6 +32,7 @@ export function initializeTelemetry(context: vscode.ExtensionContext): void {
     collector = new TelemetryCollector({
       extensionId: context.extension.id,
       extensionVersion: context.extension.packageJSON.version,
+      editorVersion: vscode.version,
       appName: vscode.env.appName,
       platform: process.platform,
       readSettings: () => {
